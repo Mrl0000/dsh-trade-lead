@@ -1,0 +1,4 @@
+# dsh-trade-lead bundle patch：Host 半片负责数据模型、阶段机、评分与路由，Client 半片负责面板
+- insert:
+    - id: trade-lead
+      name: 'dsh-trade-lead'

@@ -1,0 +1,212 @@
+// 渲染测试 v2：把新增的两块（多产品线评分卡、关键人可信度与渠道面板）也真跑一遍。
+// 复用 render.mjs 的仿真 React 思路，但数据换成多产品线 + 带渠道与可信度的人员。
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const src = readFileSync(join(here, '..', 'lib', 'client.js'), 'utf8')
+
+const hooks = { states: [], cursor: 0, effects: [] }
+function makeReact() {
+  const createElement = (type, props, ...children) => ({
+    $$el: true, type, props: props || {},
+    children: children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false),
+  })
+  const React = {
+    createElement,
+    useState(initial) {
+      const i = hooks.cursor++
+      if (!(i in hooks.states)) hooks.states[i] = initial
+      return [hooks.states[i], (next) => {
+        hooks.states[i] = typeof next === 'function' ? next(hooks.states[i]) : next
+      }]
+    },
+    useEffect(fn) { hooks.effects.push(fn) },
+    useCallback(fn) { return fn },
+    useMemo(fn) { return fn() },
+    useRef(v) { return { current: v } },
+  }
+  React.default = React
+  return React
+}
+
+const captured = {}
+globalThis.window = { __ModuleLoader__: { load: (e) => { captured.entry = e } } }
+globalThis.document = {
+  createElement: () => ({ setAttribute() {}, style: {} }),
+  head: { appendChild() {}, removeChild() {} },
+}
+Object.defineProperty(globalThis, 'navigator', {
+  value: { language: 'zh-CN' }, configurable: true, writable: true,
+})
+
+await import(`data:text/javascript;base64,${Buffer.from(src).toString('base64')}`)
+
+const results = []
+const test = async (label, fn) => {
+  try { await fn(); results.push(['ok', label]) } catch (e) { results.push(['fail', label, e.message]) }
+}
+
+const React = makeReact()
+const plugin = captured.entry.factory((n) => {
+  if (n === 'react') return React
+  throw new Error(`unexpected require ${n}`)
+})
+
+let Panel = null
+plugin.apply({
+  slots: {
+    inject(_k, cb) { cb() },
+    register(desc, component) {
+      if (desc.name === 'main') Panel = component
+      return () => {}
+    },
+  },
+})
+
+// ---------- 准备多产品线数据 ----------
+process.env.DSH_HOME = await mkdtemp(join(tmpdir(), 'trade-lead-render2-'))
+const { TradeLeadService } = await import('../lib/service.js')
+const { resolveConfig } = await import('../lib/config.js')
+
+const home = process.env.DSH_HOME
+const service = new TradeLeadService(resolveConfig({}))
+service.store.root = home
+service.store.file = join(home, 'state.json')
+service.store.state = null
+service.store.mtimeMs = 0
+
+const ssd = await service.createBatch({ name: 'SSD 批', productLine: 'SATA-SSD', country: '马来西亚' })
+const dimm = await service.createBatch({ name: 'RDIMM 批', productLine: 'RDIMM', country: '印度' })
+
+await service.importRows(ssd.id, [{
+  name: 'Aurora Storage', domain: 'aurora.example', hsCode: '85235111',
+  description: 'SATA SOLID STATE DRIVE 2.5 INCH', shipmentCount: 12, daysSinceLastShipment: 30,
+  supplierCount: 4, sourceUrl: 'https://example.com/a',
+}])
+await service.importRows(dimm.id, [{
+  name: 'Dimm Buyer Pvt', domain: 'dimmbuyer.example', hsCode: '84733090',
+  description: 'RDIMM DDR5 32GB SERVER MEMORY', shipmentCount: 9, daysSinceLastShipment: 25,
+  supplierCount: 3,
+}])
+await service.scoreBatch()
+
+const state = await service.state()
+const aurora = Object.values(state.accounts).find((a) => a.name.includes('Aurora'))
+await service.store.mutate((s) => {
+  s.accounts[aurora.id].productionVerified = true
+  s.accounts[aurora.id].entityNature = 'terminal'
+})
+await service.scoreBatch()
+
+const contact = await service.upsertContact({
+  accountId: aurora.id,
+  name: 'Lim Wei Ming',
+  title: 'Purchasing Manager',
+  emails: ['weiming@aurora.example'],
+  linkedin: 'https://linkedin.com/in/x',
+  channel: 'official_site',
+  sourceUrl: 'https://aurora.example/team',
+})
+await service.updateEmailVerification(contact.id, 'weiming@aurora.example', 'smtp_valid')
+
+const overview = {
+  ok: true,
+  config: { activeProductLine: 'SATA-SSD', targets: resolveConfig({}).targets, staleness: {} },
+  batches: await service.listBatches(),
+  dashboard: await service.dashboard(),
+  kpi: await service.kpi(),
+}
+const scorecard = { ok: true, ...(await service.scorecard()) }
+const detail = {
+  ok: true,
+  ...(await service.accountDetail(aurora.id)),
+  quality: await service.contactQuality(aurora.id),
+}
+const channels = { ok: true, ...service.contactChannels() }
+
+const calls = []
+globalThis.fetch = async (url) => {
+  calls.push(url)
+  let body
+  if (url.startsWith('/trade-lead/overview')) body = overview
+  else if (url.startsWith('/trade-lead/scorecard')) body = scorecard
+  else if (url.startsWith('/trade-lead/account')) body = detail
+  else if (url.startsWith('/trade-lead/contact-quality')) body = detail.quality
+  else if (url.startsWith('/trade-lead/channels')) body = channels
+  else body = { ok: false, error: 'unknown' }
+  return { ok: true, status: 200, json: async () => body }
+}
+
+function renderTree(node, depth = 0) {
+  if (depth > 200) throw new Error('渲染深度超限')
+  if (node === null || node === undefined || node === false) return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map((n) => renderTree(n, depth + 1)).join('')
+  if (!node.$$el) return String(node)
+  if (typeof node.type === 'function') {
+    hooks.cursor = 0
+    return renderTree(node.type({ ...node.props, children: node.children }), depth + 1)
+  }
+  return `${node.type}>${node.children.map((c) => renderTree(c, depth + 1)).join('')}`
+}
+
+await test('多产品线数据本身是对的', () => {
+  assert.equal(overview.dashboard.total, 2)
+  assert.ok(scorecard.rules['SATA-SSD'], '缺 SSD 规则')
+  assert.ok(scorecard.rules.RDIMM, '缺 RDIMM 规则')
+  assert.equal(Object.keys(scorecard.byLine).length, 2)
+})
+
+await test('评分卡数据含按产品线分组信息', () => {
+  const ssdRule = scorecard.rules['SATA-SSD']
+  const dimmRule = scorecard.rules.RDIMM
+  assert.ok(ssdRule.A.includes('画像分'))
+  assert.ok(dimmRule.A.includes('画像分'))
+  // 两条线阈值不同，所以规则文案里数字应该不一样（或至少结构正确）
+  assert.ok(typeof ssdRule.label === 'string' && typeof dimmRule.label === 'string')
+})
+
+await test('关键人可信度数据完整', () => {
+  const q = detail.quality
+  assert.equal(q.ready, true, `应就绪，gaps: ${q.gaps.join('/')}`)
+  const top = q.rows[0]
+  assert.ok(top.quality.score >= 60)
+  assert.equal(top.quality.label, 'high')
+  assert.equal(top.emails[0].channelTrust, 0.9)
+  for (const k of ['roleConfidence', 'channelTrust', 'verifyStrength', 'completeness']) {
+    assert.ok(k in top.quality.factors, `缺因子 ${k}`)
+  }
+  assert.ok(top.quality.reason.length > 0, '缺说明')
+})
+
+await test('渠道清单数据可用于渲染', () => {
+  assert.ok(channels.channels.length >= 5)
+  const top = channels.channels[0]
+  assert.ok(top.label && top.note && top.trust > 0)
+  assert.equal(channels.waterfall[0], 'official_site')
+})
+
+await test('主面板能加载并渲染出两个批次的账户', async () => {
+  hooks.states = []; hooks.cursor = 0; hooks.effects = []
+  renderTree(React.createElement(Panel, {}))
+  for (const fn of hooks.effects.slice()) { try { fn() } catch { /* 异步 */ } }
+  await new Promise((r) => setTimeout(r, 30))
+  hooks.cursor = 0; hooks.effects = []
+  const out = renderTree(React.createElement(Panel, {}))
+  assert.ok(out.includes('Aurora Storage'), '没渲染出 SSD 账户')
+  assert.ok(out.includes('Dimm Buyer'), '没渲染出 RDIMM 账户')
+})
+
+await rm(home, { recursive: true, force: true })
+
+const failed = results.filter(([s]) => s === 'fail')
+for (const [status, label, message] of results) {
+  console.log(`${status === 'ok' ? 'PASS' : 'FAIL'}  ${label}${message ? `\n        ${message}` : ''}`)
+}
+console.log(`\n${results.length - failed.length}/${results.length} 通过`)
+if (failed.length > 0) process.exitCode = 1

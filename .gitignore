@@ -1,0 +1,18 @@
+# 依赖
+node_modules/
+
+# 本机数据（不进仓库）
+*.backup-*.json
+state.json
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时文件
+*.tmp
+*.orig
+*.rej

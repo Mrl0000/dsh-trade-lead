@@ -1,0 +1,14 @@
+session = wxua
+登录 = {"url":"https://g6.globalwits.cn/tradesearch/index","isLogin":false}
+panelX = {"raw":0}
+
+=== 初始 ===
+{"found":true,"tagCount":0,"tags":[],"dropdownDisplay":"none","optionCount":0,"options":[]}
+
+=== 1. 输入编码 ===
+{"ok":true,"value":"85235111"}
+输入后 = {"found":true,"tagCount":0,"tags":[],"dropdownDisplay":"none","optionCount":1,"options":["85235111"]}
+
+=== 2. 直接点下拉选项 ===
+点击 = {"ok":true,"clicked":"85235111","cls":"el-select-dropdown__item","rect":null}
+点后 = {"found":true,"tagCount":1,"tags":["85235111"],"dropdownDisplay":"none","optionCount":0,"options":[]}

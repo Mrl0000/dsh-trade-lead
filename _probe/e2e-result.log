@@ -1,0 +1,23 @@
+session = ufig
+登录 = {"url":"https://g6.globalwits.cn/tradesearch/index","isLogin":false}
+面板 x = {"raw":0}
+数据源 = {"tags":["越南"]}
+日期 = {"ok":true,"r":{"a":["202401","202406"],"searchModelTouched":1}}
+海关编码 = {"tags":["85235111"]}
+
+=== 提交 ===
+结果行数 = 10 当前页 = 1
+顶部回显 = {"monthEcho":"月份在 202401 到 202406 之间","dataSourceEcho":"数据源=越南","hsEcho":"海关编码以85235111开头"}
+分页器 = {
+ "found": true,
+ "numberCount": 11,
+ "lastPage": "267",
+ "activePage": "1",
+ "totalText": null,
+ "hasTotalEl": false,
+ "jumpValue": "1",
+ "sizeValue": "10条/页",
+ "nextDisabled": false,
+ "fullText": "12345678910267 前往页",
+ "parentCls": "pagination-container notranslate dataSizeLimit"
+}

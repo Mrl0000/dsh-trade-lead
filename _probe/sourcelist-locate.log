@@ -1,0 +1,218 @@
+session = oqww
+
+=== 1. country 模块 state ===
+{
+ "tree": {
+  "type": "array",
+  "len": 2,
+  "sample": "{\"type\":0,\"titleCN\":\"进口国\",\"titleEN\":\"Importing Country\",\"value\":\"0\",\"order\":0,\"children\":[{\"type\":1,\"titleCN\":\"北美和大洋洲\",\""
+ },
+ "dic": {
+  "type": "object",
+  "keyCount": 310,
+  "keys": [
+   "100",
+   "101",
+   "102",
+   "103",
+   "105",
+   "107",
+   "109",
+   "111",
+   "113",
+   "115"
+  ]
+ },
+ "countryCodeTable": {
+  "type": "array",
+  "len": 348,
+  "sample": "{\"BM2\":\"AD\",\"BM3\":\"AND\",\"DG3\":\"020\",\"Names\":\"安道尔\",\"Names_en\":\"ANDORRA\",\"Names_cn\":\"安道尔\",\"Names_tw\":\"安道尔\",\"Names_hk\":\"安道尔"
+ },
+ "countryTableG5": {
+  "type": "array",
+  "len": 295,
+  "sample": "{\"id\":\"1\",\"BM2\":\"VI\",\"Names_cn\":\"美属维尔京群岛\",\"Names_en\":\"VIRGIN ISLANDS(US)\",\"Continents\":\"北美洲\",\"ContinentsEn\":\"NORTH AMERI"
+ },
+ "chinaTableG5": {
+  "type": "array",
+  "len": 35,
+  "sample": "{\"id\":1,\"province\":\"无\",\"province_en\":\"NONE\",\"Area\":\"无\",\"Area_en\":\"NONE\",\"province_geo\":\"无\"}"
+ }
+}
+
+=== 2. country 相关 mutation / action ===
+{
+ "totalMutations": 64,
+ "totalActions": 38,
+ "countryMutations": [
+  "consumerManage/SetSourceList",
+  "consumerManage/SetCountryList",
+  "country/SET_TREE",
+  "country/SET_DIC",
+  "country/SET_COUNTRYCODETABLE",
+  "country/SET_COUNTRYTABLE_G5",
+  "country/SET_CHINATABLE_G5"
+ ],
+ "countryActions": [
+  "country/setCountry",
+  "country/setCountryTalbeG5",
+  "country/setChinaTableG5",
+  "country/setCountryCode"
+ ]
+}
+
+=== 3. 全部 mutation 与 source 相关 action ===
+{
+ "allMutations": [
+  "app/TOGGLE_SIDEBAR",
+  "app/CLOSE_SIDEBAR",
+  "app/TOGGLE_DEVICE",
+  "app/SET_SIZE",
+  "app/SET_LANG",
+  "app/SET_NAVBARDIAPLAY",
+  "app/SET_SHOWRELOGIN",
+  "app/SET_CANRELOGIN",
+  "app/SET_PAGERELOADDATE",
+  "app/SET_LASTERROR",
+  "app/SET_LANGLOCAL",
+  "app/SET_SHOWVERIFYIMG",
+  "app/SET_VERIFYSUCCESSDOING",
+  "consumerManage/SetSourceList",
+  "consumerManage/SetGroupList",
+  "consumerManage/SetCountryList",
+  "consumerManage/SetFormGloableSearch",
+  "consumerManage/SetJumpParamsCompanyName",
+  "country/SET_TREE",
+  "country/SET_DIC",
+  "country/SET_COUNTRYCODETABLE",
+  "country/SET_COUNTRYTABLE_G5",
+  "country/SET_CHINATABLE_G5",
+  "errorLog/ADD_ERROR_LOG",
+  "errorLog/CLEAR_ERROR_LOG",
+  "msg_count/SET_TOKEN",
+  "msg_count/SET_INTRODUCTION",
+  "msg_count/SET_NAME",
+  "msg_count/SET_ROLES",
+  "msg_count/SET_UID",
+  "permission/SET_ROUTES",
+  "salewits/SET_CUSTOM_PROFILE",
+  "settings/CHANGE_SETTING",
+  "tagsView/ADD_VISITED_VIEW",
+  "tagsView/ADD_CACHED_VIEW",
+  "tagsView/DEL_VISITED_VIEW",
+  "tagsView/DEL_CACHED_VIEW",
+  "tagsView/DEL_OTHERS_VISITED_VIEWS",
+  "tagsView/DEL_OTHERS_CACHED_VIEWS",
+  "tagsView/DEL_ALL_VISITED_VIEWS",
+  "tagsView/DEL_ALL_CACHED_VIEWS",
+  "tagsView/UPDATE_VISITED_VIEW",
+  "trade/SET_JUMPSEARCH",
+  "trade/SET_ISJUMP",
+  "trade/SET_DETAIL",
+  "trade/SET_OTHERSEARCH",
+  "trade/SET_COPYSEARCH",
+  "trade/SET_SID_ICON_TOOLS",
+  "trade/SET_JUPM_STATISTICAL_TYPE",
+  "trade/SET_TRACKDETAILTABLESORT",
+  "trade/CLEAN_TRACKDETAILTABLESORT",
+  "user/SET_TOKEN",
+  "user/SET_INTRODUCTION",
+  "user/SET_NAME",
+  "user/SET_ROLES",
+  "user/SET_UID",
+  "user/SET_LOGMANAGESTATE",
+  "user/SET_USERSID",
+  "user/SET_TOKENINVALID",
+  "user/SET_ISMAINUSERANDONLYHQS",
+  "user/SET_F",
+  "user/SET_APPROLEINDO",
+  "userManagement/SetTableData",
+  "userManagement/SetUserInfo"
+ ],
+ "sourceRelatedActions": [
+  "country/setCountry",
+  "country/setCountryTalbeG5",
+  "country/setChinaTableG5",
+  "country/setCountryCode"
+ ]
+}
+
+=== 4. 面板组件 methods ===
+{
+ "found": true,
+ "componentName": "ConditionPanelEX",
+ "methodCount": 65,
+ "sourceRelated": [
+  "loadConditions",
+  "handleTipLoad",
+  "handleDateChange_SimpleCondition_Dialog",
+  "handleLoadSelections",
+  "handleConditionLoadPromise",
+  "countrysave",
+  "dataSourceList",
+  "simpleConditionDialog",
+  "simpleConditionDialogClose"
+ ],
+ "allMethods": [
+  "con",
+  "handleOutButtonClick",
+  "handleFloatClick",
+  "setDate",
+  "resetSearchModel",
+  "confirm",
+  "filterMethod",
+  "handleComplex",
+  "changeToComplex",
+  "formatGuid",
+  "loadConditions",
+  "handleConChange",
+  "handleSidChange",
+  "getUserCountries",
+  "setShortcut",
+  "closeSidebar",
+  "setSID",
+  "handleTipLoad",
+  "handleDateChange_SimpleCondition",
+  "handleDateChange_SimpleCondition_Dialog",
+  "handleDateChange_base",
+  "handleDateChange",
+  "handleLoadSelections",
+  "changeActive",
+  "andadd",
+  "oradd",
+  "handleClick",
+  "handleGroupChange",
+  "exceptEmpty",
+  "handleFilter",
+  "translateSearchCon",
+  "handleChange",
+  "handleSimpleChangeOut",
+  "handleSimpleChange",
+  "handleSimpleDelete",
+  "handleFieldChange",
+  "resetInputHeight",
+  "handleConditionChange",
+  "handleConditionLoadPromise",
+  "resetConditions",
+  "resetSearch",
+  "getResult",
+  "getResultWithSID",
+  "getResultPromise",
+  "resetDefaultComplexSearch",
+  "insertToBody",
+  "hasInsertOtherConditions",
+  "checkConditionBeforeSearch",
+  "checkGlobalSidCon",
+  "countrysave",
+  "dataSourceList",
+  "checkDeepTrackConIsOk",
+  "addExpSpecialToCon",
+  "expandSimpleCondition",
+  "simpleConditionDialog",
+  "simpleConditionDialogClose",
+  "GetHscodeCustomGroup",
+  "HscodeCustomGroupChange",
+  "HscodeCustomGroupClear",
+  "handleHsCodeDropdownCommand"
+ ]
+}

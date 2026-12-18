@@ -1,0 +1,15 @@
+{
+  "log": [
+    "session = fcza",
+    "\n=== 0. 注入禁动画 ===",
+    "  {\"raw\":\"injected\"}",
+    " 面板初始 = {\"found\":false}",
+    "\n=== 1. 尝试打开面板 ===",
+    "  [A] 动作={\"raw\":\"NO_BTN\"} → x=undefined rows=undefined show=undefined ",
+    "  [B] 动作={\"raw\":\"NO_BTN\"} → x=undefined rows=undefined show=undefined ",
+    "  [C] 动作={\"raw\":\"NO_PANEL\"} → x=undefined rows=undefined show=undefined ",
+    "  [D] 动作={\"raw\":\"NO_PANEL\"} → x=undefined rows=undefined show=undefined ",
+    "  [E] 动作={\"raw\":\"NO_PANEL\"} → x=undefined rows=undefined show=undefined "
+  ],
+  "at": "2026-12-15T11:55:26.533Z"
+}

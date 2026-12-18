@@ -1,0 +1,160 @@
+{
+  "steps": [
+    {
+      "step": "页大小改 30",
+      "ok": true,
+      "detail": {
+        "rowCount": 30,
+        "pick": {
+          "ok": true,
+          "clicked": "30条/页",
+          "wasVisible": true
+        },
+        "pager": {
+          "found": true,
+          "numberCount": 11,
+          "lastPage": 89,
+          "activePage": 1,
+          "hasTotalEl": false,
+          "totalText": null,
+          "jumpValue": "1",
+          "sizeValue": "30条/页",
+          "sizeNum": 30,
+          "nextDisabled": false,
+          "prevDisabled": true,
+          "estimatedTotal": 2670,
+          "fullText": "1234567891089 前往页"
+        }
+      }
+    },
+    {
+      "step": "翻页三判据",
+      "ok": true,
+      "detail": {
+        "serialOk": true,
+        "fingerprintChanged": true,
+        "uiPageOk": true
+      }
+    }
+  ],
+  "data": {
+    "pager10": {
+      "found": true,
+      "numberCount": 11,
+      "lastPage": 267,
+      "activePage": 1,
+      "hasTotalEl": false,
+      "totalText": null,
+      "jumpValue": "1",
+      "sizeValue": "10条/页",
+      "sizeNum": 10,
+      "nextDisabled": false,
+      "prevDisabled": true,
+      "estimatedTotal": 2670,
+      "fullText": "12345678910267 前往页"
+    },
+    "page1At10": {
+      "rowCount": 10,
+      "firstSerial": "1",
+      "fingerprint": "6ce03cf87d0fe011"
+    },
+    "pager30": {
+      "found": true,
+      "numberCount": 11,
+      "lastPage": 89,
+      "activePage": 1,
+      "hasTotalEl": false,
+      "totalText": null,
+      "jumpValue": "1",
+      "sizeValue": "30条/页",
+      "sizeNum": 30,
+      "nextDisabled": false,
+      "prevDisabled": true,
+      "estimatedTotal": 2670,
+      "fullText": "1234567891089 前往页"
+    },
+    "page1At30": {
+      "rowCount": 30,
+      "firstSerial": "1",
+      "fingerprint": "8529863d123c5daf"
+    },
+    "page2": {
+      "rowCount": 30,
+      "firstSerial": "31",
+      "fingerprint": "944ac6dc0c480ae2",
+      "activePage": 2,
+      "sampleRows": [
+        [
+          "31",
+          "2024-06-29",
+          "85235111",
+          "89846",
+          "USB FOR COMPUTER (DATA NOT RECORDED), DARK BLUE, 32GB CAPACITY, NO MMDS, FIREWALL & SECURITY SOFTWARE, KINGSTON BRAND. 100% NEW (GOODS FOR PERSONAL USE, NOT FOR BUSINESS SALE)",
+          "INDIVIDUALS OR ORGANIZATIONS DO NOT HAVE A",
+          "AODUN111",
+          "CHINA",
+          "42.49",
+          "2.1245"
+        ],
+        [
+          "32",
+          "2024-06-28",
+          "85235111",
+          "89846",
+          "D2406073P SANDISK 32G EXTERNAL MEMORY SDCZ50-032G-B35, CRUZER BLADE, RETAIL, 3X5 (US32Z50) (D2406073P). YEAR OF MANUFACTURE 2023. 100% NEW PRODUCT",
+          "SHARP MANUFACTURING VIETNAM COMPANY LIMITED",
+          "CONG TY TRACH NHIEM HUU HAN GIAI PHAP TICH HOP HE THONG H.N.T.C",
+          "CHINA",
+          "56.56",
+          "4.0400"
+        ],
+        [
+          "33",
+          "2024-06-28",
+          "85235111",
+          "89846",
+          "KINGSTON 64GB DATATRAVELER EXODIA USB EXTERNAL MEMORY (DTX/64GB), QA DEPARTMENT, 100% NEW",
+          "YOUNYI ELECTRONICS VINA LIMITED COMPANY",
+          "CONG TY CO PHAN KY NGHE BANICO",
+          "CHINA",
+          "4.36",
+          "4.3600"
+        ]
+      ]
+    },
+    "criteria": {
+      "serialOk": true,
+      "fingerprintChanged": true,
+      "uiPageOk": true
+    },
+    "totalEstimate": {
+      "at10": 2670,
+      "at30": 2670,
+      "pager10Last": 267,
+      "pager30Last": 89
+    }
+  },
+  "lines": [
+    "上一轮 session = ufig",
+    "新会话 = jvgk",
+    "提交后行数 = 10",
+    "\n=== 页大小 10 时的分页器 ===",
+    "{\n \"found\": true,\n \"numberCount\": 11,\n \"lastPage\": 267,\n \"activePage\": 1,\n \"hasTotalEl\": false,\n \"totalText\": null,\n \"jumpValue\": \"1\",\n \"sizeValue\": \"10条/页\",\n \"sizeNum\": 10,\n \"nextDisabled\": false,\n \"prevDisabled\": true,\n \"estimatedTotal\": 2670,\n \"fullText\": \"12345678910267 前往页\"\n}",
+    "第 1 页（10/页）行数 = 10 首行序号 = 1 指纹 = 6ce03cf87d0fe011",
+    "\n=== 改页大小为 30 ===",
+    "{\"ok\":true}",
+    "点 30 条/页 = {\"ok\":true,\"clicked\":\"30条/页\",\"wasVisible\":true}",
+    "\n=== 页大小 30 后的分页器 ===",
+    "{\n \"found\": true,\n \"numberCount\": 11,\n \"lastPage\": 89,\n \"activePage\": 1,\n \"hasTotalEl\": false,\n \"totalText\": null,\n \"jumpValue\": \"1\",\n \"sizeValue\": \"30条/页\",\n \"sizeNum\": 30,\n \"nextDisabled\": false,\n \"prevDisabled\": true,\n \"estimatedTotal\": 2670,\n \"fullText\": \"1234567891089 前往页\"\n}",
+    "第 1 页（30/页）行数 = 30 首行序号 = 1 指纹 = 8529863d123c5daf",
+    "\n=== 跳页到第 2 页 ===",
+    "{\"ok\":true,\"wrote\":\"2\"}",
+    "第 2 页 = {\n \"rowCount\": 30,\n \"firstSerial\": \"31\",\n \"fingerprint\": \"944ac6dc0c480ae2\",\n \"activePage\": 2\n}",
+    "\n=== 三判据 ===",
+    "{\n \"serialOk\": true,\n \"fingerprintChanged\": true,\n \"uiPageOk\": true\n}",
+    "\n=== 总数推算 ===",
+    "页大小10: 末页 267 × 10 = 2670（上界）",
+    "页大小30: 末页 89 × 30 = 2670（上界）",
+    "两者应落在同一区间（真实总数在 [est-size+1, est] 内）"
+  ]
+}

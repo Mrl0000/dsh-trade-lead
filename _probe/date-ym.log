@@ -1,0 +1,38 @@
+session = kcon
+
+=== 1. 写入 yyyyMM 日期 ===
+{
+ "ok": true,
+ "report": {
+  "dateObj_SimpleCondition": "[\"202401\",\"202406\"]",
+  "dateObj_SimpleCondition_Dialog": "[\"202401\",\"202406\"]",
+  "searchModelTouched": 1,
+  "displayBoxes": [
+   "2024-01",
+   "2024-06"
+  ]
+ }
+}
+
+=== 2. 验证模型 ===
+{
+ "modelMonths": [
+  "[\"202401\",\"202406\"]"
+ ],
+ "dateObj": "[\"202401\",\"202406\"]",
+ "displayBoxes": [
+  "2024-01",
+  "2024-06"
+ ]
+}
+
+=== 3. 提交 ===
+{"raw":"clicked"}
+
+=== 4. 提交后回显 ===
+{
+ "monthEcho": "月份在 202401 到 202406 之间",
+ "totalEcho": null,
+ "dataSourceEcho": "数据源=越南",
+ "rowCount": 10
+}

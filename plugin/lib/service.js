@@ -1,0 +1,1228 @@
+// 领域操作：批次、账户、联系人、触达、阶段机、看板聚合。
+// 同一套实现同时供 UI 路由与 Agent 工具调用，避免两套逻辑分叉。
+import { Store } from './store.js'
+import {
+  STAGE_INFO, STAGES, STAGE_EXCLUDED,
+  classifyEmailType, classifyDmuRole, normalizeHsCode, normalizeDomain,
+  isoNow, daysBetween, isStale, channelTrust, CONTACT_CHANNELS,
+  resolveEvidenceSource, buildProvenanceRef,
+} from './model.js'
+
+/**
+ * 一个人作为"关键人"的可信度：0-100。
+ * 四个因子相乘而不是相加，因为任何一项为 0 都不该给出高分：
+ *   角色置信度 × 渠道可信度 × 邮箱验证强度 × 信息完整度
+ *
+ * 为什么不用加法：加法会让"角色判得很准 + 渠道是猜的"拿到中等分，
+ * 但一个猜出来的邮箱，即使角色再准，也不该被当成可联系的决策人。
+ */
+export function assessContactQuality(contact) {
+  const roleConf = contact.roleVerifiedBy === 'human' ? 1 : (contact.roleConfidence ?? 0.3)
+
+  const emails = contact.emails || []
+  const bestChannel = emails.reduce((max, e) => Math.max(max, channelTrust(e.channel)), 0)
+
+  const verifyRank = {
+    smtp_valid: 1, mx_ok: 0.75, catchall: 0.5, timeout: 0.35,
+    unverified: 0.2, soft_bounce: 0.1, smtp_invalid: 0, hard_bounce: 0,
+  }
+  const bestVerify = emails.reduce((max, e) => Math.max(max, verifyRank[e.verifyStatus] ?? 0.2), 0)
+
+  // 信息完整度：有名字、有职位、有 LinkedIn 各占一点
+  let completeness = 0
+  if (contact.name) completeness += 0.34
+  if (contact.title) completeness += 0.33
+  if (contact.linkedin) completeness += 0.33
+
+  const score = Math.round(roleConf * bestChannel * bestVerify * completeness * 100)
+
+  const reasons = []
+  if (roleConf < 0.5) reasons.push('角色判定置信度低')
+  if (bestChannel < 0.7) reasons.push(`联系方式来自「${bestChannel < 0.5 ? '低' : '中'}可信渠道」(${Math.round(bestChannel * 100)})`)
+  if (emails.length === 0) {
+    reasons.push('没有邮箱')
+  } else if (bestVerify <= 0.5) {
+    // Catch-all / 未验证 / 超时都落在这里：不是"无效"，是"验不出真假"，所以措辞要说清
+    const hasCatchall = emails.some((e) => e.verifyStatus === 'catchall')
+    reasons.push(hasCatchall ? '域名全收（Catch-all），邮箱真假验不出' : '邮箱未验证或验证不确定')
+  }
+  if (completeness < 0.7) reasons.push('资料不完整（缺姓名/职位/LinkedIn）')
+
+  let label = 'low'
+  if (score >= 60) label = 'high'
+  else if (score >= 30) label = 'medium'
+
+  // 只有真正高分才说"都合格"，否则必须指出还差什么——
+  // 否则一个 45 分的人也会显示"都合格"，读起来像自相矛盾。
+  let reason
+  if (reasons.length === 0) {
+    reason = label === 'high' ? '角色、渠道、验证、完整度都合格' : '各因子均达标但综合偏低，建议补一个更强渠道'
+  } else {
+    reason = reasons.join('；')
+  }
+
+  return {
+    score,
+    label,
+    reason,
+    factors: {
+      roleConfidence: Math.round(roleConf * 100),
+      channelTrust: Math.round(bestChannel * 100),
+      verifyStrength: Math.round(bestVerify * 100),
+      completeness: Math.round(completeness * 100),
+    },
+  }
+}
+import { scoreAccount } from './scoring.js'
+import { lineDictionaries, lineScorecard, buildPatchedScorecard } from './config.js'
+import {
+  createCrawlPlan, recordProbe, recordPage,
+  summarizePlan, nextPendingWindow, crawlInstruction,
+  judgeCap, splitMonthWindow, verifyPageTurn, rowsFingerprint,
+  CAP_LAST_PAGE, PAGE_SIZE,
+} from './crawl.js'
+import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
+
+/**
+ * 海关数据里的匿名采购商占位串。
+ *
+ * 这些不是"某家没披露名字的公司"，而是「这家公司有进口记录，但数据源没给名字」。
+ * 它们进账户表会污染所有统计：家数、评分分布、A 池规模全部虚高。
+ *
+ * 实测（2026-12-16 越南 85235111 数据）：300 行里有 **80 行**是这种占位，
+ * 更极端的窗口里能占到 30% 以上。必须第一步就剔掉。
+ */
+const ANONYMOUS_PLACEHOLDERS = [
+  'INDIVIDUALS OR ORGANIZATIONS DO NOT HAVE A',
+  'INDIVIDUAL OR ORGANIZATION DO NOT HAVE A',
+  'NO NAME',
+  'NAME UNKNOWN',
+  'UNKNOWN CONSIGNEE',
+  'NOT AVAILABLE',
+  'N/A',
+  'NA',
+  'UNKNOWN',
+]
+
+/**
+ * 在公司名/地址里找第一个命中的词典词。
+ * 与 scoring.js 的 hitsAny 同义，但那边是模块私有；这里要独立一份，
+ * 因为清洗的词典来源（产品线词典）和评分的调用时机不同。
+ */
+function hitsAnyWord(text, words) {
+  const hay = String(text || '').toLowerCase()
+  if (!hay) return null
+  for (const word of words || []) {
+    if (!word) continue
+    if (hay.includes(String(word).toLowerCase())) return word
+  }
+  return null
+}
+
+/**
+ * 每个账户的"下一步该干什么"。由阶段、打分结果、决策人缺口推导，
+ * 不依赖人工填写的字段——素材包定义了这类列但从来没有写入点。
+ */
+function nextActionFor(account, { personalEmails, roleEmails, hasBuyer, hasChampion }) {
+  if (account.stage === STAGE_EXCLUDED) return '已排除，如需重启走退回并写明原因'
+  if (account.stage === 'S1') return '清洗去重、剔同行与非生产主体'
+  if (account.stage === 'S2') return '运行打分，决定是否进 A/B 池'
+  if (account.stage === 'S3') {
+    if (account.tier === 'C') return 'C 池：不深挖，做一次性群发或放弃'
+    if (account.fitDetail?.pendingProductionReview) return '待核生产属性（G7），确认后才能升 A'
+    return '进深挖：找 Economic Buyer 与 Champion'
+  }
+  if (account.stage === 'S4') {
+    if (!hasBuyer && !hasChampion) return `只挖到守门人，继续找决策人（现有 ${personalEmails + roleEmails} 个地址）`
+    if (personalEmails === 0) return '拿到人名邮箱后才能进验证'
+    return '补齐其余 DMU 角色，或推进到验证'
+  }
+  if (account.stage === 'S5') {
+    if (personalEmails === 0 && roleEmails === 0) return '无可发送地址，退回 S4 深挖'
+    return '跑邮箱验证，标注 Catch-all 后入池'
+  }
+  if (account.stage === 'S6') return '推送营销池，回收触达结果'
+  return ''
+}
+
+export class TradeLeadService {
+  /**
+   * @param {object} config 已解析的插件配置
+   * @param {object} [options]
+   * @param {(patch: {productLine: string, scorecard: object}) => Promise<void>} [options.saveScorecard]
+   *   落盘回调。由 Host 侧接到 configEditor 上；测试或只读场景可以不传，
+   *   此时保存接口会明确报错而不是假装成功。
+   */
+  constructor(config, options = {}) {
+    this.config = config
+    this.store = new Store()
+    // 注意别叫 this.saveScorecard——那会遮蔽同名的原型方法，
+    // 之后调用 service.saveScorecard() 拿到的是这个值而不是函数。
+    this.scorecardSaver = options.saveScorecard || null
+  }
+
+  // ---------- 基础 ----------
+
+  async state() {
+    return this.store.read()
+  }
+
+  dicts(lineKey) {
+    return lineDictionaries(this.config, lineKey)
+  }
+
+  /** 所有产品线及其评分卡摘要，供界面与 Agent 查询"换产品线会变成什么样"。 */
+  productLines() {
+    return Object.entries(this.config.productLines || {}).map(([key, line]) => ({
+      key,
+      label: line.label || key,
+      level: line.level || '',
+      active: key === this.config.activeProductLine,
+      gates: (line.scorecard?.gates || []).map((g) => ({
+        id: g.id, label: g.label, rule: g.rule || (g.manual ? 'manual' : ''), manual: Boolean(g.manual),
+      })),
+      dimensions: (line.scorecard?.dimensions || []).map((d) => ({
+        key: d.key, label: d.label, max: d.max, rule: d.rule,
+      })),
+      tierThresholds: line.scorecard?.tierThresholds || this.config.scoring.tierThresholds,
+      codeInclude: (line.codeWhitelist?.include || []).length,
+      codeExclude: (line.codeWhitelist?.exclude || []).length,
+    }))
+  }
+
+  async createBatch(input) {
+    return this.store.mutate((state) => {
+      const id = this.store.nextId('batch')
+      const now = isoNow()
+      // 来源信息挂在批次上而不是每行上：一次采集会话产出的所有行共享同一个来源。
+      // 逐行重复存一遍会让 state 膨胀，而且容易不一致。
+      const prov = input.provenance && typeof input.provenance === 'object' ? input.provenance : null
+      const batch = {
+        id,
+        name: input.name || `${input.productLine || this.config.activeProductLine}-${now.slice(0, 10)}`,
+        productLine: input.productLine || this.config.activeProductLine,
+        country: input.country || '',
+        hsCodes: (input.hsCodes || []).map(normalizeHsCode).filter(Boolean),
+        windowFrom: input.windowFrom || '',
+        windowTo: input.windowTo || '',
+        createdAt: now,
+        note: input.note || '',
+        provenance: prov
+          ? {
+            site: String(prov.site || 'huisi'),
+            sessionId: String(prov.sessionId || ''),
+            capturedAt: String(prov.capturedAt || ''),
+            pageSize: Number.isFinite(Number(prov.pageSize)) ? Number(prov.pageSize) : null,
+          }
+          : null,
+      }
+      state.batches[id] = batch
+      return batch
+    })
+  }
+
+  async listBatches() {
+    const state = await this.store.read()
+    return Object.values(state.batches).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+  }
+
+  // ---------- 导入原始行 → 账户（S1 → S2） ----------
+
+  /**
+   * 导入一批原始行，按域名去重合成账户。
+   * rows: [{ name, domain?, country?, hsCode?, description?, address?, website?, shipment?,
+   *          sourceUrl?, page? }]
+   *
+   * 来源（evidence.source）的取值顺序：
+   *   ① 行自带的 sourceUrl —— 最精确，指向具体记录
+   *   ② 批次 provenance + 行 page 拼出的采集引用（如 huisi://session/jubf/pages/1/size/30/at/2026-12-16）
+   *   ③ 空串 + weak —— 回不去，只能标记"来源未知"
+   *
+   * 为什么行级 page 不落库：页码只用来拼一次引用字符串，拼完就不需要了。
+   * 存下来会让每行多一个字段，且将来翻页逻辑一变这个字段就成了历史包袱。
+   */
+  async importRows(batchId, rows) {
+    return this.store.mutate((state) => {
+      const batch = state.batches[batchId]
+      if (!batch) throw new Error(`批次不存在：${batchId}`)
+      const now = isoNow()
+      const provenance = batch.provenance || null
+      const report = { created: 0, merged: 0, skipped: [], accounts: [], evidenceBasis: {} }
+
+      for (const row of rows || []) {
+        const name = String(row.name || '').trim()
+        if (!name) {
+          report.skipped.push({ row, reason: '采购商名称为空' })
+          continue
+        }
+        const domain = normalizeDomain(row.domain || row.website || '')
+        const key = domain || `name:${name.toLowerCase().replace(/\s+/g, '')}`
+        const hs = normalizeHsCode(row.hsCode)
+
+        // 来源解析：行级 URL 优先，其次批次 provenance + 行页码
+        const resolved = resolveEvidenceSource(row, {
+          ...(provenance || {}),
+          pageSize: row.pageSize ?? provenance?.pageSize ?? null,
+        })
+        report.evidenceBasis[resolved.basis] = (report.evidenceBasis[resolved.basis] || 0) + 1
+
+        let account = Object.values(state.accounts).find(
+          (a) => a.batchId === batchId && a.key === key,
+        )
+
+        if (!account) {
+          const id = this.store.nextId('account')
+          account = {
+            id,
+            key,
+            domain,
+            name,
+            country: row.country || '',
+            batchId,
+            productLine: batch.productLine,
+            stage: 'S1',
+            stageEnteredAt: now,
+            hsCodes: hs ? [hs] : [],
+            descriptions: row.description ? [row.description] : [],
+            address: row.address || '',
+            website: row.website || '',
+            shipment: {
+              shipmentCount: Number.isFinite(row.shipmentCount) ? row.shipmentCount : null,
+              daysSinceLastShipment: Number.isFinite(row.daysSinceLastShipment)
+                ? row.daysSinceLastShipment : null,
+              supplierCount: Number.isFinite(row.supplierCount) ? row.supplierCount : null,
+            },
+            entityNature: 'unknown',
+            // 必须是 null 而不是 undefined：tool 输出要过 lossless JSON 校验，
+            // 带 undefined 的属性会被判成 "value is not lossless JSON"，
+            // JSON.stringify 会丢掉它 → 不是无损往返。
+            productionVerified: null,
+            evidence: [{
+              source: resolved.source,
+              at: now,
+              method: 'import',
+              strength: resolved.strength,
+            }],
+            contactSummary: { personalEmailCount: 0, roleEmailCount: 0, total: 0 },
+            rawRowCount: 1,
+          }
+          state.accounts[id] = account
+          report.created += 1
+        } else {
+          // 合并：同一家公司的多条记录
+          if (hs && !account.hsCodes.includes(hs)) account.hsCodes.push(hs)
+          if (row.description) account.descriptions.push(row.description)
+          if (!account.address && row.address) account.address = row.address
+          if (!account.website && row.website) account.website = row.website
+          if (!account.domain && domain) {
+            account.domain = domain
+            account.key = domain
+          }
+          // 合并时补来源：首个来源若是空的，用这次的补上；已有来源不覆盖
+          if (resolved.source) {
+            const first = (account.evidence || [])[0]
+            if (!first) {
+              account.evidence = [{
+                source: resolved.source, at: now, method: 'import', strength: resolved.strength,
+              }]
+            } else if (!first.source) {
+              first.source = resolved.source
+              first.strength = resolved.strength
+            }
+          }
+          const s = account.shipment
+          const prevCount = s.shipmentCount || 0
+          if (Number.isFinite(row.shipmentCount)) s.shipmentCount = prevCount + row.shipmentCount
+          if (Number.isFinite(row.daysSinceLastShipment)) {
+            s.daysSinceLastShipment = s.daysSinceLastShipment === null
+              ? row.daysSinceLastShipment
+              : Math.min(s.daysSinceLastShipment, row.daysSinceLastShipment)
+          }
+          if (Number.isFinite(row.supplierCount)) {
+            s.supplierCount = Math.max(s.supplierCount || 0, row.supplierCount)
+          }
+          account.rawRowCount = (account.rawRowCount || 1) + 1
+          report.merged += 1
+        }
+        report.accounts.push({ id: account.id, name: account.name, domain: account.domain })
+      }
+
+      return report
+    })
+  }
+
+  // ---------- 阶段机 ----------
+
+  async advanceStage(accountId, toStage, options = {}) {
+    return this.store.mutate((state) => {
+      const account = state.accounts[accountId]
+      if (!account) throw new Error(`账户不存在：${accountId}`)
+      const from = account.stage
+      const fromInfo = STAGE_INFO[from]
+      const target = toStage || fromInfo?.next
+      if (!target) throw new Error(`阶段 ${from} 没有下一阶段，或目标阶段无效`)
+      if (target !== STAGE_EXCLUDED && !STAGES.includes(target)) {
+        throw new Error(`未知阶段：${target}`)
+      }
+
+      const forward = STAGES.indexOf(target) === STAGES.indexOf(from) + 1
+      const backward = STAGES.indexOf(target) >= 0 && STAGES.indexOf(target) < STAGES.indexOf(from)
+      const toExcluded = target === STAGE_EXCLUDED
+      const revive = from === STAGE_EXCLUDED && STAGES.includes(target)
+
+      if (!forward && !backward && !toExcluded && !revive && target !== from) {
+        throw new Error(`不允许从 ${from} 直接跳到 ${target}（只能前进一阶、后退，或标记排除）`)
+      }
+      if ((backward || toExcluded) && !options.reason) {
+        throw new Error(`退回或排除必须写明 reason`)
+      }
+
+      const now = isoNow()
+      const durationMs = Math.max(0, Date.parse(now) - Date.parse(account.stageEnteredAt))
+      state.stageLogs.push({
+        accountId,
+        from,
+        to: target,
+        at: now,
+        actor: options.actor || 'system',
+        reason: options.reason || '',
+        durationMs,
+      })
+      account.stage = target
+      account.stageEnteredAt = now
+      return { accountId, from, to: target, at: now }
+    })
+  }
+
+  // ---------- S2 清洗 ----------
+
+  /**
+   * 对批次执行清洗：剔除同行/原厂、货代/物流/贸易商、匿名占位。
+   *
+   * 为什么清洗必须单独一步，而不是在 import 时顺手做：
+   *   import 的职责是「把行落成账户」，去重靠域名/公司名；
+   *   清洗是「判断这家公司值不值得做」，依赖产品线词典（不同产品线同行词不同）。
+   *   两件事的失败条件不同：import 失败是数据丢了，清洗失败是判断错了。
+   *
+   * 为什么打标记不删数据：
+   *   剔除理由要能回溯。将来发现某条规则判错了，能一键捞回来重判。
+   *
+   * @param {string} batchId
+   * @param {object} [options]
+   * @param {boolean} [options.dryRun] 只算不改，返回将被剔除的清单
+   */
+  async cleanBatch(batchId, options = {}) {
+    return this.store.mutate((state) => {
+      const batch = state.batches[batchId]
+      if (!batch) throw new Error(`批次不存在：${batchId}`)
+
+      const lineKey = batch.productLine || this.config.activeProductLine
+      const dicts = lineDictionaries(this.config, lineKey)
+      const report = {
+        batchId,
+        productLine: lineKey,
+        scanned: 0,
+        excluded: [],
+        kept: 0,
+        byReason: {},
+      }
+
+      for (const account of Object.values(state.accounts)) {
+        if (account.batchId !== batchId) continue
+        if (account.stage === STAGE_EXCLUDED) continue
+        report.scanned += 1
+
+        const verdict = this.assessCleanliness(account, dicts)
+        if (!verdict.exclude) {
+          report.kept += 1
+          continue
+        }
+
+        report.excluded.push({
+          accountId: account.id,
+          name: account.name,
+          reason: verdict.reason,
+          rule: verdict.rule,
+          matched: verdict.matched,
+        })
+        const key = verdict.rule
+        report.byReason[key] = (report.byReason[key] || 0) + 1
+
+        if (options.dryRun) continue
+
+        const now = isoNow()
+        state.stageLogs.push({
+          accountId: account.id,
+          from: account.stage,
+          to: STAGE_EXCLUDED,
+          at: now,
+          actor: options.actor || 'system',
+          reason: verdict.reason,
+          durationMs: Math.max(0, Date.parse(now) - Date.parse(account.stageEnteredAt)),
+        })
+        account.stage = STAGE_EXCLUDED
+        account.stageEnteredAt = now
+        account.excludedReason = verdict.reason
+        account.excludedRule = verdict.rule
+      }
+
+      report.dryRun = Boolean(options.dryRun)
+      return report
+    })
+  }
+
+  /**
+   * 判断一个账户是否该被清洗掉。返回判定依据，不改数据。
+   *
+   * 三条规则，按「误杀风险从低到高」排序执行：
+   *   ① 匿名占位（海关数据里的固定占位串）—— 零误杀
+   *   ② 同行/原厂（词典命中公司名）—— 误杀风险低，但要注意"分公司含母公司名"
+   *   ③ 货代/物流/贸易商（词典命中公司名或地址）—— 误杀风险中等
+   *
+   * 为什么不用描述判断贸易商：描述是「货物是什么」，不是「这家公司干什么」。
+   * 一家贸易商进口 SSD，描述里写的就是 SSD，从描述看不出它是贸易商。
+   */
+  assessCleanliness(account, dicts) {
+    const name = String(account.name || '').trim()
+    const upper = name.toUpperCase()
+
+    // ① 匿名占位
+    if (ANONYMOUS_PLACEHOLDERS.some((p) => upper.startsWith(p))) {
+      return {
+        exclude: true,
+        rule: 'anonymous',
+        reason: '匿名占位（海关数据未披露真实采购商）',
+        matched: upper.slice(0, 40),
+      }
+    }
+
+    // ② 同行/原厂
+    const peer = hitsAnyWord(name, dicts.peerWords)
+    if (peer) {
+      return {
+        exclude: true,
+        rule: 'peer',
+        reason: `同行/原厂（命中「${peer}」）`,
+        matched: peer,
+      }
+    }
+
+    // ③ 货代/物流/贸易商
+    const nonBizName = hitsAnyWord(name, dicts.nonBusinessWords)
+    if (nonBizName) {
+      return {
+        exclude: true,
+        rule: 'non-business',
+        reason: `非生产主体（名称命中「${nonBizName}」）`,
+        matched: nonBizName,
+      }
+    }
+    const nonBizAddr = hitsAnyWord(account.address, dicts.nonBusinessWords)
+    if (nonBizAddr) {
+      return {
+        exclude: true,
+        rule: 'non-business',
+        reason: `非生产主体（地址命中「${nonBizAddr}」）`,
+        matched: nonBizAddr,
+      }
+    }
+
+    return { exclude: false }
+  }
+
+  // ---------- 打分（S2 → S3） ----------
+
+  /**
+   * 按产品线打分。每个账户用**自己所属产品线**的评分卡，不是全局配置。
+   * 这样同一次打分里可以有 SSD 批和 RDIMM 批，各自用各自的七道门槛与维度。
+   */
+  async scoreBatch(batchId) {
+    return this.store.mutate((state) => {
+      const globalScoring = {
+        tierThresholds: this.config.scoring.tierThresholds,
+        confidenceFloor: this.config.scoring.confidenceFloor,
+      }
+      const summary = { A: 0, B: 0, C: 0, scored: 0, skipped: [], byLine: {} }
+
+      for (const account of Object.values(state.accounts)) {
+        if (batchId && account.batchId !== batchId) continue
+
+        const lineKey = account.productLine || this.config.activeProductLine
+        const template = lineScorecard(this.config, lineKey)
+        if (!template) {
+          summary.skipped.push({ accountId: account.id, name: account.name, reason: `产品线 ${lineKey} 没有评分卡` })
+          continue
+        }
+
+        const dicts = lineDictionaries(this.config, lineKey)
+        const input = { ...account, description: (account.descriptions || []).join(' | ') }
+        const result = scoreAccount(input, { template, dictionaries: dicts, scoring: globalScoring })
+
+        account.fitScore = result.score
+        account.scoreMax = result.scoreMax
+        account.tier = result.tier
+        account.fitDetail = result
+        account.confidence = result.confidence
+
+        summary[result.tier] += 1
+        summary.scored += 1
+        const bucket = summary.byLine[lineKey] || (summary.byLine[lineKey] = { A: 0, B: 0, C: 0, scored: 0 })
+        bucket[result.tier] += 1
+        bucket.scored += 1
+      }
+      return summary
+    })
+  }
+
+  // ---------- 联系人（S4） ----------
+
+  async upsertContact(input) {
+    return this.store.mutate((state) => {
+      const account = state.accounts[input.accountId]
+      if (!account) throw new Error(`账户不存在：${input.accountId}`)
+
+      const domain = account.domain
+      const key = input.linkedin || `${(input.name || '').toLowerCase()}|${domain}`
+      let contact = Object.values(state.contacts).find(
+        (c) => c.accountId === input.accountId && c.key === key,
+      )
+
+      const roleInfo = input.role
+        ? { role: input.role, basis: input.roleBasis || '人工指定', confidence: 1 }
+        : classifyDmuRole(input.title, {
+          department: input.department,
+          smallCompany: Boolean(account.smallCompany),
+        })
+
+      const emails = (input.emails || []).map((raw) => {
+        const address = typeof raw === 'string' ? raw : raw.address
+        return {
+          address: String(address || '').trim().toLowerCase(),
+          // 类型判定要带域名：否则 acme@acme.com 会被当成人名邮箱
+          type: (typeof raw === 'object' && raw.type) || classifyEmailType(address, domain),
+          verifyStatus: (typeof raw === 'object' && raw.verifyStatus) || 'unverified',
+          verifiedAt: (typeof raw === 'object' && raw.verifiedAt) || null,
+          // 这个地址是从哪个渠道拿到的，决定它可信不可信
+          channel: (typeof raw === 'object' && raw.channel) || input.channel || 'google_search',
+          source: (typeof raw === 'object' && raw.source) || input.sourceUrl || '',
+        }
+      }).filter((e) => e.address.includes('@'))
+
+      if (!contact) {
+        const id = this.store.nextId('contact')
+        contact = {
+          id,
+          key,
+          accountId: input.accountId,
+          name: input.name || '',
+          title: input.title || '',
+          department: input.department || '',
+          role: roleInfo.role,
+          roleBasis: roleInfo.basis,
+          roleConfidence: roleInfo.confidence ?? 0.5,
+          roleVerifiedBy: input.roleVerifiedBy || '', // 'human' | '' —— 人确认过的角色
+          language: input.language || '',
+          timezone: input.timezone || '',
+          emails,
+          phones: input.phones || [],
+          whatsapp: input.whatsapp || '',
+          linkedin: input.linkedin || '',
+          evidence: [{
+            source: input.sourceUrl || input.linkedin || '',
+            at: isoNow(),
+            method: input.method || 'manual',
+            strength: input.sourceUrl || input.linkedin ? 'strong' : 'weak',
+          }],
+        }
+        state.contacts[contact.id] = contact
+      } else {
+        if (input.name) contact.name = input.name
+        if (input.title) {
+          contact.title = input.title
+          contact.role = roleInfo.role
+          contact.roleBasis = roleInfo.basis
+          contact.roleConfidence = roleInfo.confidence ?? 0.5
+        }
+        if (input.department) contact.department = input.department
+        if (input.roleVerifiedBy) contact.roleVerifiedBy = input.roleVerifiedBy
+        for (const email of emails) {
+          const existing = contact.emails.find((e) => e.address === email.address)
+          if (existing) Object.assign(existing, email)
+          else contact.emails.push(email)
+        }
+        if (input.phones?.length) contact.phones = [...new Set([...contact.phones, ...input.phones])]
+        if (input.whatsapp) contact.whatsapp = input.whatsapp
+        if (input.linkedin) contact.linkedin = input.linkedin
+      }
+
+      // 每次改动都重算这个人的可信度，并写回账户汇总
+      contact.quality = assessContactQuality(contact)
+      this.refreshAccountContacts(state, input.accountId)
+      return contact
+    })
+  }
+
+  refreshAccountContacts(state, accountId) {
+    const account = state.accounts[accountId]
+    if (!account) return
+    const contacts = Object.values(state.contacts).filter((c) => c.accountId === accountId)
+    const breakdown = { personal: 0, role: 0, company: 0, unknown: 0 }
+    let catchall = 0
+    for (const contact of contacts) {
+      for (const email of contact.emails || []) {
+        if (breakdown[email.type] !== undefined) breakdown[email.type] += 1
+        else breakdown.unknown += 1
+        if (email.verifyStatus === 'catchall') catchall += 1
+      }
+    }
+    account.contactSummary = {
+      // 人名邮箱：唯一能问责、能跟进的一类
+      personalEmailCount: breakdown.personal,
+      // 其余全部归为"不是具体某个人"：角色邮箱、公司名邮箱、判不了的
+      roleEmailCount: breakdown.role + breakdown.company + breakdown.unknown,
+      total: contacts.length,
+      breakdown: { ...breakdown, catchall },
+    }
+    account.contactRoles = contacts.map((c) => c.role)
+    // 账户级决策人覆盖度：界面和 KPI 都用这个，不再各算各的
+    account.dmuCoverage = {
+      economic_buyer: contacts.filter((c) => c.role === 'economic_buyer').length,
+      champion: contacts.filter((c) => c.role === 'champion').length,
+      technical_buyer: contacts.filter((c) => c.role === 'technical_buyer').length,
+      gatekeeper: contacts.filter((c) => c.role === 'gatekeeper').length,
+      unknown: contacts.filter((c) => c.role === 'unknown').length,
+    }
+  }
+
+  /** 记录邮箱验证结果（本地语法/MX 或外部工具回填）。 */
+  async updateEmailVerification(contactId, address, status) {
+    return this.store.mutate((state) => {
+      const contact = state.contacts[contactId]
+      if (!contact) throw new Error(`联系人不存在：${contactId}`)
+      const email = contact.emails.find((e) => e.address === String(address).toLowerCase())
+      if (!email) throw new Error(`邮箱不存在：${address}`)
+      email.verifyStatus = status
+      email.verifiedAt = isoNow()
+      // catchall 是验证结论，不是地址类型。早期实现会把 type 改写成 catchall，
+      // 结果 owner@（人名可能是老板本人）被标成"全收"，人名邮箱统计就少算了一个。
+      if (status === 'hard_bounce' || status === 'smtp_invalid') {
+        // 退信/不通的地址留档但标记，不删除——删了就没人知道当初发过为什么失败
+        email.deadAt = isoNow()
+      }
+      contact.quality = assessContactQuality(contact)
+      this.refreshAccountContacts(state, contact.accountId)
+      return email
+    })
+  }
+
+  // ---------- 触达（只记录，不发信、不追踪） ----------
+
+  async recordTouch(input) {
+    return this.store.mutate((state) => {
+      if (!state.accounts[input.accountId]) throw new Error(`账户不存在：${input.accountId}`)
+      const id = this.store.nextId('touch')
+      const touch = {
+        id,
+        accountId: input.accountId,
+        contactId: input.contactId || '',
+        channel: input.channel || 'email',
+        sequenceStep: input.sequenceStep ?? 1,
+        sentAt: input.sentAt || isoNow(),
+        templateVersion: input.templateVersion || '',
+        deliveryStatus: input.deliveryStatus || 'unknown',
+        openedAt: input.openedAt || null,
+        repliedAt: input.repliedAt || null,
+        replyClass: input.replyClass || '',
+        source: input.source || 'manual',
+      }
+      state.touches[id] = touch
+      return touch
+    })
+  }
+
+  /**
+   * 发信结果回收通道：本期只接受导入，不主动拉取。
+   * mode='csv' 的 rows 由外部系统导出后传入。
+   */
+  async importSendResults(rows) {
+    return this.store.mutate((state) => {
+      const report = { matched: 0, unmatched: [], imported: 0 }
+      for (const row of rows || []) {
+        const account = Object.values(state.accounts).find(
+          (a) => (row.domain && a.domain === normalizeDomain(row.domain))
+            || (row.accountId && a.id === row.accountId),
+        )
+        if (!account) {
+          report.unmatched.push(row)
+          continue
+        }
+        const contact = row.email
+          ? Object.values(state.contacts).find(
+            (c) => c.accountId === account.id
+              && c.emails.some((e) => e.address === String(row.email).toLowerCase()),
+          )
+          : null
+        const id = this.store.nextId('touch')
+        state.touches[id] = {
+          id,
+          accountId: account.id,
+          contactId: contact?.id || '',
+          channel: 'email',
+          sequenceStep: row.sequenceStep ?? 1,
+          sentAt: row.sentAt || isoNow(),
+          templateVersion: row.templateVersion || '',
+          deliveryStatus: row.deliveryStatus || 'unknown',
+          openedAt: row.openedAt || null,
+          repliedAt: row.repliedAt || null,
+          replyClass: row.replyClass || '',
+          source: 'import',
+        }
+        report.matched += 1
+        report.imported += 1
+      }
+      return report
+    })
+  }
+
+  // ---------- 看板与指标 ----------
+
+  async dashboard(batchId) {
+    const state = await this.store.read()
+    const now = isoNow()
+    const staleOverrides = this.config.staleness || {}
+    const accounts = Object.values(state.accounts)
+      .filter((a) => !batchId || a.batchId === batchId)
+
+    const stages = {}
+    for (const key of [...STAGES, STAGE_EXCLUDED]) {
+      stages[key] = { key, label: STAGE_INFO[key].label, count: 0, staleCount: 0, avgDays: 0, _sum: 0 }
+    }
+
+    const rows = []
+    for (const account of accounts) {
+      const bucket = stages[account.stage] || stages[STAGE_EXCLUDED]
+      const days = daysBetween(account.stageEnteredAt, now) ?? 0
+      const stale = isStale(account, now, staleOverrides)
+      const limit = STAGE_INFO[account.stage]?.staleAfterDays ?? null
+      bucket.count += 1
+      bucket._sum += days
+      if (stale) bucket.staleCount += 1
+
+      const personalEmails = account.contactSummary?.personalEmailCount || 0
+      const roleEmails = account.contactSummary?.roleEmailCount || 0
+      const roles = account.contactRoles || []
+      const hasBuyer = roles.includes('economic_buyer')
+      const hasChampion = roles.includes('champion')
+
+      rows.push({
+        id: account.id,
+        name: account.name,
+        domain: account.domain,
+        country: account.country,
+        stage: account.stage,
+        stageLabel: STAGE_INFO[account.stage]?.label || account.stage,
+        days,
+        stale,
+        staleLimit: limit,
+        fitScore: account.fitScore ?? null,
+        tier: account.tier || null,
+        confidence: account.confidence ?? null,
+        nextAction: nextActionFor(account, { personalEmails, roleEmails, hasBuyer, hasChampion }),
+        failReason: account.fitDetail?.blockedBy?.join(', ') || '',
+        personalEmails,
+        roleEmails,
+        hasBuyer,
+        hasChampion,
+        gap: !hasBuyer || !hasChampion,
+      })
+    }
+
+    const stageList = Object.values(stages).map((s) => {
+      const { _sum, ...rest } = s
+      return { ...rest, avgDays: s.count ? Math.round((_sum / s.count) * 10) / 10 : 0 }
+    })
+
+    return { stages: stageList, rows, total: accounts.length }
+  }
+
+  /** KPI：管理目标只告警，不阻断。 */
+  async kpi(batchId) {
+    const state = await this.store.read()
+    const accounts = Object.values(state.accounts)
+      .filter((a) => !batchId || a.batchId === batchId)
+    const accountIds = new Set(accounts.map((a) => a.id))
+    const contacts = Object.values(state.contacts).filter((c) => accountIds.has(c.accountId))
+    const touches = Object.values(state.touches).filter((t) => accountIds.has(t.accountId))
+
+    let personal = 0
+    let role = 0
+    let company = 0
+    let unknown = 0
+    let catchall = 0
+    let verified = 0
+    for (const contact of contacts) {
+      for (const email of contact.emails || []) {
+        if (email.type === 'personal') personal += 1
+        else if (email.type === 'company') company += 1
+        else if (email.type === 'unknown') unknown += 1
+        else role += 1
+        // catchall 是验证状态，单独计数，不占用类型轴
+        if (email.verifyStatus === 'catchall') catchall += 1
+        if (email.verifyStatus && email.verifyStatus !== 'unverified') verified += 1
+      }
+    }
+    // 人名邮箱占比的分母是"所有邮箱"——包括判不了的，
+    // 因为它们确实在名单里，只是不能当成人名邮箱用。
+    const totalEmails = personal + role + company + unknown
+    const hardBounce = touches.filter((t) => t.deliveryStatus === 'bounced_hard').length
+    const sent = touches.filter((t) => t.sentAt).length
+    const replied = touches.filter((t) => t.repliedAt).length
+
+    const targets = this.config.targets || {}
+    const metrics = {
+      personalEmailRatio: totalEmails ? personal / totalEmails : 0,
+      hardBounceRate: sent ? hardBounce / sent : 0,
+      replyRate: sent ? replied / sent : 0,
+    }
+    const warnings = []
+    if (metrics.personalEmailRatio < (targets.personalEmailRatio ?? 0)) {
+      warnings.push(`人名邮箱占比 ${(metrics.personalEmailRatio * 100).toFixed(1)}% 低于目标 ${((targets.personalEmailRatio ?? 0) * 100).toFixed(0)}%`)
+    }
+    if (sent > 0 && metrics.hardBounceRate > (targets.hardBounceRate ?? 1)) {
+      warnings.push(`硬退率 ${(metrics.hardBounceRate * 100).toFixed(2)}% 高于目标 ${((targets.hardBounceRate ?? 0) * 100).toFixed(1)}%`)
+    }
+
+    return {
+      accounts: accounts.length,
+      contacts: contacts.length,
+      emails: { total: totalEmails, personal, role, company, catchall, unknown, verified },
+      touches: { sent, replied, hardBounce },
+      metrics,
+      targets,
+      warnings,
+    }
+  }
+
+  /** Tab3：关键人档案卡 */
+  async accountDetail(accountId) {
+    const state = await this.store.read()
+    const account = state.accounts[accountId]
+    if (!account) throw new Error(`账户不存在：${accountId}`)
+    const contacts = Object.values(state.contacts).filter((c) => c.accountId === accountId)
+    const touches = Object.values(state.touches).filter((t) => t.accountId === accountId)
+    const logs = state.stageLogs.filter((l) => l.accountId === accountId)
+    const grouped = { economic_buyer: [], champion: [], technical_buyer: [], gatekeeper: [], unknown: [] }
+    for (const contact of contacts) (grouped[contact.role] || grouped.unknown).push(contact)
+    return { account, contacts, touches, stageLogs: logs, grouped }
+  }
+
+  /** Tab2：评分卡视图。不同产品线的账户用各自阈值，所以分层规则按线分别给出。 */
+  async scorecard(batchId) {
+    const state = await this.store.read()
+    const accounts = Object.values(state.accounts)
+      .filter((a) => (!batchId || a.batchId === batchId) && a.fitDetail)
+      .sort((a, b) => (b.fitScore || 0) - (a.fitScore || 0))
+    const pools = { A: [], B: [], C: [] }
+    for (const account of accounts) (pools[account.tier] || pools.C).push(account)
+
+    // 按产品线分别统计，便于界面上看清"哪些是 SSD 的、哪些是 RDIMM 的"
+    const byLine = {}
+    for (const account of accounts) {
+      const key = account.productLine || '(未指定)'
+      const bucket = byLine[key] || (byLine[key] = { total: 0, A: 0, B: 0, C: 0, pending: 0 })
+      bucket.total += 1
+      bucket[account.tier] = (bucket[account.tier] || 0) + 1
+      if (account.fitDetail?.pendingProductionReview) bucket.pending += 1
+    }
+
+    const rules = {}
+    for (const [key, bucket] of Object.entries(byLine)) {
+      const template = lineScorecard(this.config, key)
+      const t = template?.tierThresholds || this.config.scoring.tierThresholds
+      rules[key] = {
+        label: this.config.productLines?.[key]?.label || key,
+        A: `画像分 ≥ ${t.A} 且生产属性已核`,
+        B: `画像分 ≥ ${t.B}${bucket.pending > 0 ? `（含 ${bucket.pending} 家待核）` : ''}`,
+        C: `画像分 < ${t.B} 或任一硬门槛未通过`,
+        pending: bucket.pending,
+        total: bucket.total,
+      }
+    }
+
+    return {
+      pools,
+      counts: { A: pools.A.length, B: pools.B.length, C: pools.C.length },
+      total: accounts.length,
+      byLine,
+      rules,
+    }
+  }
+
+  // ---------- S4 深挖：渠道与关键人可信度 ----------
+
+  /**
+   * 关键人深挖的渠道清单与各渠道能拿到什么。
+   * 这是**策略数据**，不是实现——实际抓取在后续版本接入。
+   * 放进插件是为了让界面和 Agent 都能回答"这个人的联系方式还能从哪补"。
+   */
+  contactChannels() {
+    return {
+      channels: CONTACT_CHANNELS.map((c) => ({ ...c })),
+      // 每个渠道适合补哪个 DMU 角色
+      roleFit: {
+        economic_buyer: ['official_site', 'linkedin_person', 'trade_show'],
+        champion: ['linkedin_person', 'linkedin_company', 'trade_show', 'enrichment_api'],
+        technical_buyer: ['linkedin_company', 'linkedin_person', 'official_site'],
+        gatekeeper: ['official_site', 'google_search'],
+      },
+      // 顺序 = 瀑布顺序：前一个拿不到才降级到下一个
+      waterfall: ['official_site', 'linkedin_person', 'linkedin_company', 'trade_show', 'enrichment_api', 'google_search'],
+    }
+  }
+
+  /** 一个账户的关键人可信度汇总：每个人一条，外加账户级覆盖度。 */
+  async contactQuality(accountId) {
+    const state = await this.store.read()
+    const account = state.accounts[accountId]
+    if (!account) throw new Error(`账户不存在：${accountId}`)
+    const contacts = Object.values(state.contacts).filter((c) => c.accountId === accountId)
+
+    const rows = contacts.map((c) => ({
+      id: c.id,
+      name: c.name || '',
+      title: c.title || '',
+      role: c.role,
+      roleBasis: c.roleBasis,
+      roleVerifiedBy: c.roleVerifiedBy || '',
+      quality: c.quality || assessContactQuality(c),
+      emails: (c.emails || []).map((e) => ({
+        address: e.address,
+        type: e.type,
+        verifyStatus: e.verifyStatus,
+        channel: e.channel,
+        channelTrust: channelTrust(e.channel),
+      })),
+    })).sort((a, b) => b.quality.score - a.quality.score)
+
+    const coverage = account.dmuCoverage || {}
+    return {
+      accountId,
+      accountName: account.name,
+      rows,
+      coverage,
+      // 深挖是否够用：要有 economic_buyer 或 champion，且至少一个人 quality ≥ 60
+      ready: rows.some((r) => (r.role === 'economic_buyer' || r.role === 'champion') && r.quality.score >= 60),
+      gaps: [
+        !coverage.economic_buyer ? '缺经济决策人' : '',
+        !coverage.champion ? '缺内部推动者' : '',
+        !rows.some((r) => r.quality.score >= 60) ? '没有人达到可直接联系的置信度' : '',
+      ].filter(Boolean),
+    }
+  }
+
+  /**
+   * 规则手册：把从素材学到的每条注意事项连同"它属于哪种规则"一起返回。
+   *
+   * 为什么要这样分类：素材里有些注意事项是慧思站点的固有行为（改版才会失效），
+   * 有些是**当时 agent 工具能力不足时的变通约束**（工具升级后可能该删）。
+   * 现在没法判断哪条能删，所以全部保留，但每条都标了 category / obsoleteIf / suspect，
+   * 跑过几轮真实数据后可以按 suspect 逐条验证并清理。
+   */
+  async rulebook(options = {}) {
+    const categories = options.category
+      ? RULES.filter((r) => r.category === options.category)
+      : RULES
+    return {
+      stats: ruleStats(),
+      rules: categories,
+      suspicious: suspectRules(),
+    }
+  }
+
+  /** 产品线清单与评分卡摘要：回答"换产品线评分标准会怎么变"。 */
+  async productLineCards() {
+    return {
+      active: this.config.activeProductLine,
+      lines: this.productLines(),
+    }
+  }
+
+  // ---------- S1 采集：拆窗、探测、断点续跑 ----------
+
+  /**
+   * 新建采集计划。默认从批次里的国家/编码/时间窗取，也允许显式覆盖。
+   * 计划直接存在批次上（batch.crawl），一个批次一份。
+   */
+  async createCrawlPlan(batchId, options = {}) {
+    return this.store.mutate((state) => {
+      const batch = state.batches[batchId]
+      if (!batch) throw new Error(`批次不存在：${batchId}`)
+      const plan = createCrawlPlan({
+        country: options.country || batch.country,
+        hsCodes: options.hsCodes && options.hsCodes.length ? options.hsCodes : batch.hsCodes,
+        windowFrom: options.windowFrom || batch.windowFrom,
+        windowTo: options.windowTo || batch.windowTo,
+        hardCap: options.hardCap ?? this.config?.crawl?.hardCap,
+        note: options.note,
+      })
+      if (!plan.windows[0].from || !plan.windows[0].to) {
+        throw new Error('采集计划缺少时间窗：请给 windowFrom 与 windowTo')
+      }
+      batch.crawl = plan
+      return { batchId, plan, summary: summarizePlan(plan) }
+    })
+  }
+
+  /** 上报某个窗口的探测结果；插件判断未触顶、拆窗，还是宣告拆到底。 */
+  async recordProbe(batchId, windowId, probe) {
+    return this.store.mutate((state) => {
+      const batch = state.batches[batchId]
+      if (!batch?.crawl) throw new Error(`批次 ${batchId} 还没有采集计划`)
+      const outcome = recordProbe(batch.crawl, windowId, probe || {})
+      batch.crawl = outcome.plan
+      return {
+        batchId,
+        action: outcome.action,
+        window: outcome.window,
+        children: outcome.children || null,
+        advice: outcome.advice || null,
+        summary: summarizePlan(batch.crawl),
+      }
+    })
+  }
+
+  /** 上报翻页进度（断点续跑 + 三判据自证）。 */
+  async recordCrawlPage(batchId, windowId, payload) {
+    return this.store.mutate((state) => {
+      const batch = state.batches[batchId]
+      if (!batch?.crawl) throw new Error(`批次 ${batchId} 还没有采集计划`)
+      batch.crawl = recordPage(batch.crawl, windowId, payload || {})
+      const window = batch.crawl.windows.find((w) => w.id === windowId)
+      return {
+        batchId,
+        pageCheck: window?.lastPageCheck || null,
+        pageCursor: window?.pageCursor ?? null,
+        rowsImported: window?.rowsImported ?? 0,
+        summary: summarizePlan(batch.crawl),
+      }
+    })
+  }
+
+  /** 读采集进度与"下一个该探哪个窗口"。 */
+  async crawlStatus(batchId) {
+    const state = await this.store.read()
+    const batch = state.batches[batchId]
+    if (!batch) throw new Error(`批次不存在：${batchId}`)
+    if (!batch.crawl) return { batchId, plan: null, summary: null, next: null }
+    const summary = summarizePlan(batch.crawl)
+    const pending = nextPendingWindow(batch.crawl)
+    return {
+      batchId,
+      plan: batch.crawl,
+      summary,
+      next: pending ? crawlInstruction(batch.crawl, pending) : null,
+    }
+  }
+
+  // ---------- 评分卡编辑（方案 B） ----------
+
+  /** 某条产品线当前生效的评分卡，供编辑界面拉初始值。 */
+  async getScorecardDraft(lineKey) {
+    const template = lineScorecard(this.config, lineKey)
+    if (!template) throw new Error(`产品线 ${lineKey} 没有评分卡`)
+    return {
+      productLine: lineKey,
+      label: this.config.productLines?.[lineKey]?.label || lineKey,
+      tierThresholds: template.tierThresholds,
+      dimensions: template.dimensions.map((d) => ({ key: d.key, label: d.label, max: d.max, rule: d.rule })),
+      gates: template.gates.map((g) => ({ id: g.id, label: g.label, rule: g.rule || (g.manual ? 'manual' : ''), manual: Boolean(g.manual) })),
+      editable: {
+        // 门槛不支持在界面改（换门槛等于换产品逻辑），权重和阈值可以
+        dimensions: true,
+        tierThresholds: true,
+        gateRules: false,
+      },
+    }
+  }
+
+  /**
+   * 预览改动后的效果：不落盘，用候选评分卡重算这条线所有已打分的账户，
+   * 返回分层变化。让用户先看到"改了会怎样"再决定是否保存。
+   */
+  async previewScorecard(lineKey, patch) {
+    const current = lineScorecard(this.config, lineKey)
+    if (!current) throw new Error(`产品线 ${lineKey} 没有评分卡`)
+    const built = buildPatchedScorecard(current, patch)
+    if (built.errors.length > 0) return { errors: built.errors }
+
+    const state = await this.store.read()
+    const dicts = lineDictionaries(this.config, lineKey)
+    const scoring = {
+      tierThresholds: built.template.tierThresholds,
+      confidenceFloor: this.config.scoring.confidenceFloor,
+    }
+
+    const before = { A: 0, B: 0, C: 0 }
+    const after = { A: 0, B: 0, C: 0 }
+    const moved = []
+    let scored = 0
+
+    for (const account of Object.values(state.accounts)) {
+      const key = account.productLine || this.config.activeProductLine
+      if (key !== lineKey) continue
+      const input = { ...account, description: (account.descriptions || []).join(' | ') }
+      const result = scoreAccount(input, { template: built.template, dictionaries: dicts, scoring })
+      after[result.tier] += 1
+      if (account.tier) before[account.tier] += 1
+      if (account.tier !== result.tier) {
+        moved.push({
+          accountId: account.id,
+          name: account.name,
+          from: account.tier,
+          to: result.tier,
+          fromScore: account.fitScore ?? null,
+          toScore: result.score,
+        })
+      }
+      scored += 1
+    }
+
+    return {
+      errors: [],
+      productLine: lineKey,
+      scored,
+      candidate: {
+        tierThresholds: built.template.tierThresholds,
+        dimensions: built.template.dimensions.map((d) => ({ key: d.key, label: d.label, max: d.max })),
+        totalMax: built.template.dimensions.reduce((s, d) => s + d.max, 0),
+      },
+      before,
+      after,
+      moved,
+    }
+  }
+
+  /** 保存评分卡改动：先校验、再走 Host 提供的落盘回调，最后重算这条线的所有账户。 */
+  async saveScorecard(lineKey, patch) {
+    const current = lineScorecard(this.config, lineKey)
+    if (!current) throw new Error(`产品线 ${lineKey} 没有评分卡`)
+    const built = buildPatchedScorecard(current, patch)
+    if (built.errors.length > 0) {
+      const error = new Error(built.errors.join('；'))
+      error.status = 400
+      throw error
+    }
+    if (!this.scorecardSaver) {
+      throw new Error('当前环境不支持保存配置（未接入 configEditor）')
+    }
+
+    await this.scorecardSaver({ productLine: lineKey, scorecard: built.template })
+
+    // 配置改动会触发插件重启；这里同步更新内存里的配置，让返回前的重算用新值
+    if (this.config.productLines?.[lineKey]) {
+      this.config.productLines[lineKey].scorecard = built.template
+    }
+    const rescored = await this.scoreBatch()
+    return { productLine: lineKey, scorecard: built.template, rescored }
+  }
+}

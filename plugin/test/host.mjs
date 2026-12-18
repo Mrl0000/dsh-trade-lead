@@ -1,0 +1,176 @@
+// Host 插件加载测试：用假的 ctx 调用 apply，验证路由与工具都注册上了。
+import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+process.env.DSH_HOME = await mkdtemp(join(tmpdir(), 'trade-lead-host-'))
+const { apply, inject, name } = await import('../lib/index.js')
+
+const results = []
+const test = async (label, fn) => {
+  try {
+    await fn()
+    results.push(['ok', label])
+  } catch (error) {
+    results.push(['fail', label, error.message])
+  }
+}
+
+function makeCtx() {
+  const routes = []
+  const tools = []
+  const effects = []
+  const scopedCallbacks = []
+  const ctx = {
+    logger: { info() {}, warn() {}, error() {} },
+    effect(fn, label) {
+      effects.push(label)
+      const dispose = fn()
+      return () => {
+        if (typeof dispose === 'function') dispose()
+      }
+    },
+    get(service) {
+      if (service === 'connection') return undefined
+      return undefined
+    },
+    webServer: {
+      register(route) {
+        routes.push(route)
+        return () => {}
+      },
+    },
+    tools: {
+      register(definition) {
+        tools.push(definition)
+        return () => {}
+      },
+    },
+    inject(deps, callback) {
+      scopedCallbacks.push({ deps, callback })
+      // 模拟依赖已就绪，立即执行
+      callback({ tools: ctx.tools, logger: ctx.logger, effect: ctx.effect })
+      return () => {}
+    },
+    slots: { inject() {}, register() {} },
+  }
+  return { ctx, routes, tools, effects }
+}
+
+const { ctx, routes, tools } = makeCtx()
+apply(ctx, {})
+
+await test('插件声明了 webServer 依赖', () => {
+  assert.deepEqual(inject, ['webServer'])
+  assert.equal(name, 'dsh-trade-lead')
+})
+
+await test('注册了 /trade-lead 前缀路由', () => {
+  assert.equal(routes.length, 1)
+  assert.equal(routes[0].kind, 'prefix')
+  assert.equal(routes[0].path, '/trade-lead')
+  assert.equal(typeof routes[0].handler, 'function')
+})
+
+await test('注册了 18 个 Agent 工具', () => {
+  const names = tools.map((t) => t.name)
+  assert.deepEqual(names, [
+    'trade_lead_create_batch',
+    'trade_lead_import_rows',
+    'trade_lead_score',
+    'trade_lead_clean',
+    'trade_lead_product_lines',
+    'trade_lead_create_crawl_plan',
+    'trade_lead_record_probe',
+    'trade_lead_record_crawl_page',
+    'trade_lead_rulebook',
+    'trade_lead_crawl_status',
+    'trade_lead_tune_scorecard',
+    'trade_lead_advance_stage',
+    'trade_lead_upsert_contact',
+    'trade_lead_contact_quality',
+    'trade_lead_contact_channels',
+    'trade_lead_verify_email',
+    'trade_lead_dashboard',
+    'trade_lead_account_detail',
+  ])
+})
+
+await test('每个工具都有 schema、output.render、execute', () => {
+  const ALLOWED_TYPES = new Set(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'])
+  for (const tool of tools) {
+    assert.equal(typeof tool.description, 'string', `${tool.name} 缺 description`)
+    assert.equal(tool.parameters.type, 'object', `${tool.name} parameters 不是 object`)
+    assert.equal(typeof tool.execute, 'function', `${tool.name} 缺 execute`)
+    assert.equal(typeof tool.output.render, 'function', `${tool.name} 缺 output.render`)
+    // output.schema 必须是真实 JSON Schema：空对象或带合法 type；
+    // `{ type: 'json' }` 会被注册表的 assertSupportedJsonSchema 拒绝
+    const schema = tool.output.schema
+    assert.equal(typeof schema, 'object', `${tool.name} output.schema 不是对象`)
+    if (schema.type !== undefined) {
+      assert.ok(
+        ALLOWED_TYPES.has(schema.type),
+        `${tool.name} output.schema.type 非法：${schema.type}`,
+      )
+    }
+  }
+})
+
+await test('工具参数 schema 里的 type 都是合法 JSON Schema 类型', () => {
+  const ALLOWED_TYPES = new Set(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'])
+  const walk = (node, path) => {
+    if (!node || typeof node !== 'object') return
+    if (node.type !== undefined) assert.ok(ALLOWED_TYPES.has(node.type), `${path}.type 非法：${node.type}`)
+    for (const [key, value] of Object.entries(node.properties || {})) walk(value, `${path}.${key}`)
+    if (node.items) walk(node.items, `${path}[]`)
+  }
+  for (const tool of tools) walk(tool.parameters, tool.name)
+})
+
+await test('工具描述不含占位符残留', () => {
+  for (const tool of tools) {
+    assert.ok(!tool.description.includes('TODO'), `${tool.name} 描述有 TODO`)
+    assert.ok(tool.description.length > 40, `${tool.name} 描述太短`)
+  }
+})
+
+// 真跑一条：建批次 → 导入 → 打分 → 看板
+await test('工具端到端：批次→导入→打分→看板', async () => {
+  const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
+  const batch = await byName.trade_lead_create_batch.execute({
+    name: '测试批', productLine: 'SATA-SSD', country: '马来西亚', hsCodes: ['85235111'],
+  }, {})
+  assert.ok(batch.id)
+
+  const report = await byName.trade_lead_import_rows.execute({
+    batchId: batch.id,
+    rows: [
+      { name: 'Acme Storage', domain: 'acme.com', hsCode: '85235111', description: 'SATA SSD', shipmentCount: 5 },
+      { name: 'Beta Tech', domain: 'beta.com', hsCode: '84717090', description: 'SSD UNIT', shipmentCount: 9 },
+    ],
+  }, {})
+  assert.equal(report.created, 2)
+
+  const summary = await byName.trade_lead_score.execute({ batchId: batch.id }, {})
+  assert.equal(summary.scored, 2)
+
+  const board = await byName.trade_lead_dashboard.execute({ batchId: batch.id }, {})
+  assert.equal(board.dashboard.total, 2)
+  assert.ok(board.kpi)
+
+  // 默认配置里 SATA-SSD 白名单已填（含 85235111 与 84717090），两家都应被打分
+  assert.equal(summary.scored, 2)
+  assert.equal(summary.A + summary.B + summary.C, 2)
+  // 这两家未确认生产属性（G7 待核），所以不可能是 A 池
+  assert.equal(summary.A, 0, 'G7 未核的账户不应进 A 池')
+})
+
+await rm(process.env.DSH_HOME, { recursive: true, force: true })
+
+const failed = results.filter(([s]) => s === 'fail')
+for (const [status, label, message] of results) {
+  console.log(`${status === 'ok' ? 'PASS' : 'FAIL'}  ${label}${message ? `\n        ${message}` : ''}`)
+}
+console.log(`\n${results.length - failed.length}/${results.length} 通过`)
+if (failed.length > 0) process.exitCode = 1

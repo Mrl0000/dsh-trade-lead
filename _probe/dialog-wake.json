@@ -1,0 +1,36 @@
+session = ykli
+
+=== 1. 打开后状态 ===
+{"open":true,"h":262,"w":1140,"textLen":17,"textHead":"数据源(进出口) 新增 筛选 确定","country":0,"anyCb":1,"tabs":0,"panes":0}
+
+=== 2. dump 完整 HTML ===
+ 已保存 dialog-blank.html，长度 = 4099
+
+=== 3. Vue 实例 ===
+{
+ "found": true,
+ "depth": 1,
+ "keys": [],
+ "detail": {}
+}
+
+=== 4. storage ===
+{
+ "local": {},
+ "session": {},
+ "localCount": 7,
+ "sessionCount": 10
+}
+
+=== 5. 试点头部 sort 按钮 ===
+{"raw":"clicked_sort_btn"}
+ 状态 = {"open":true,"h":239,"w":1140,"textLen":21,"textHead":"数据源(国家) 新增 筛选 确定 全球国家","country":0,"anyCb":1,"tabs":1,"panes":1}
+
+=== 6. 关闭弹窗再重开 ===
+{"raw":"closed"}
+{"raw":1}
+ 重开后 = {"open":true,"h":239,"w":1140,"textLen":21,"textHead":"数据源(国家) 新增 筛选 确定 全球国家","country":0,"anyCb":1,"tabs":1,"panes":1}
+
+=== 7. 重开后再点 sort ===
+{"raw":"clicked_sort_btn"}
+ 状态 = {"open":true,"h":262,"w":1140,"textLen":17,"textHead":"数据源(进出口) 新增 筛选 确定","country":0,"anyCb":1,"tabs":0,"panes":0}

@@ -1,0 +1,1401 @@
+window.__ModuleLoader__.load({
+  id: 'dsh-trade-lead',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const { useState, useEffect, useMemo, useCallback } = React
+
+    const NS = 'dsh-trade-lead'
+    const PANEL_ID = 'trade-lead'
+    const API = '/trade-lead'
+
+    // ---------- 文案 ----------
+    const DICT = {
+      zh: {
+        nav: '外贸客户开发',
+        title: '外贸客户开发',
+        subtitle: '批次 → 账户 → 决策人 → 触达，全链路进度与画像分层',
+        tabPipeline: '流水线看板',
+        tabScore: '画像评分卡',
+        tabPeople: '关键人档案',
+        refresh: '刷新',
+        loading: '加载中…',
+        empty: '暂无数据',
+        emptyHint: '先用 Agent 工具建一个批次并导入采集数据，这里就会出现账户。',
+        error: '加载失败',
+        retry: '重试',
+        batch: '批次',
+        allBatches: '全部批次',
+        productLine: '产品线',
+        total: '账户总数',
+        stale: '停滞',
+        stage: '阶段',
+        count: '数量',
+        avgDays: '平均停留',
+        staleCount: '停滞数',
+        days: '天',
+        company: '公司',
+        country: '国家',
+        score: '画像分',
+        tier: '层级',
+        confidence: '置信度',
+        nextAction: '下一步',
+        failReason: '失败原因',
+        personalEmail: '人名邮箱',
+        roleEmail: '角色邮箱',
+        pool: '池',
+        gates: '硬门槛',
+        parts: '评分维度',
+        passed: '通过',
+        failed: '未通过',
+        pending: '待核',
+        basis: '依据',
+        detail: '详情',
+        back: '返回列表',
+        dmu: '决策人',
+        economic_buyer: '经济决策人',
+        champion: '内部推动者',
+        technical_buyer: '技术把关人',
+        gatekeeper: '守门人',
+        unknown: '未判定',
+        roleBasis: '判定依据',
+        evidence: '证据链',
+        evidenceUnknown: '来源未知（这条记录没有可回溯的采集来源）',
+        evidenceStrength: '强度',
+        evidenceStrong: '可回溯',
+        evidenceWeak: '不可回溯',
+        confidence: '置信度',
+        noContact: '尚未挖到决策人',
+        emailType: '类型',
+        verifyStatus: '验证',
+        typePersonal: '人名',
+        typeRole: '角色',
+        typeCompany: '公司名',
+        typeCatchall: '全收',
+        typeUnknown: '判不了',
+        kpiTitle: '指标与目标',
+        target: '目标',
+        current: '当前',
+        warn: '告警',
+        noTarget: '未设目标',
+        touches: '触达记录',
+        stageLog: '阶段历史',
+        sequenceStep: '第几封',
+        scoreTitle: '画像分构成',
+        weight: '满分',
+        accountList: '账户',
+        selectAccount: '选择左侧账户查看详情',
+        source: '来源',
+        at: '时间',
+        gap: '缺口',
+        gapText: '缺决策人',
+        domain: '域名',
+        updatedAt: '更新于',
+        refreshed: '已刷新',
+        staleThreshold: '停滞阈值',
+        staleThresholdValue: '采集/清洗/打分 2 天 · 深挖 5 天 · 验证/入池 3 天',
+        noDmu: '无决策人',
+        hasDmu: '有',
+        sortHint: '默认按「停滞 → 画像分」排序',
+        sortBy: '排序',
+        sortDefault: '停滞优先',
+        sortScore: '画像分',
+        sortDays: '停留天数',
+        sortPersonal: '人名邮箱',
+        onlyStale: '只看停滞',
+        all: '全部',
+        verifyOk: '已验证',
+        threshold: '阈值',
+        natureTerminal: '终端制造',
+        natureChannelA: '渠道·授权代理',
+        natureChannelB: '渠道·独立分销',
+        natureTrader: '纯贸易',
+        natureUnknown: '未判定',
+        verifyUnverified: '未验证',
+        verifyMxOk: 'MX 通',
+        verifySmtpValid: 'SMTP 通',
+        verifySmtpInvalid: 'SMTP 不通',
+        verifyCatchall: '全收·验不出',
+        verifyTimeout: '超时',
+        verifyHardBounce: '硬退',
+        verifySoftBounce: '软退',
+        scorecardEmpty: '还没有账户被评分',
+        scorecardEmptyHint: '先导入采集数据，再运行 trade_lead_score 打分，A/B/C 三池就会出现在这里。',
+        peopleEmptyHint: '先从流水线看板或画像评分卡点进一个账户，这里会显示它的决策人档案。',
+        docTitle: '流水线看板',
+        docSub: '每条客户在哪一阶段、卡了多久、还缺什么',
+        docTitle2: '画像评分卡',
+        docSub2: '每条产品线用自己的评分卡：门槛与权重按品类定义，G6 在不同线上考的不是同一件事',
+        docTitle3: '关键人档案',
+        docSub3: '四类决策人、每个邮箱的类型与验证状态、证据链与可信度',
+        byProductLine: '按产品线分组',
+        tuneOpen: '调整评分卡权重…',
+        tuneTitle: '评分卡微调',
+        tuneClose: '收起',
+        tuneHint: '只改维度和阈值；门槛规则改了等于换产品逻辑，不在这里改。改动先预览、再保存。',
+        dimension: '维度',
+        current: '当前',
+        newMax: '改为',
+        sumLabel: '合计',
+        previewBtn: '预览影响',
+        saveBtn: '保存并重算',
+        mustPreview: '先预览才能保存',
+        previewDone: '预览完成',
+        accountsScored: '家已打分账户参与计算',
+        savedHint: '已保存，正在按新权重重算这条线的所有账户',
+        impactTitle: '分层变化',
+        noMove: '没有账户改变分层',
+        tunerSaved: '已保存',
+        qualityTitle: '关键人可信度',
+        quality: '可信度',
+        qualityHigh: '可直接联系',
+        qualityMedium: '需补证据',
+        qualityLow: '不可直接联系',
+        qualityFactors: '构成',
+        qualityRole: '角色',
+        qualityChannel: '渠道',
+        qualityVerify: '验证',
+        qualityComplete: '完整度',
+        qualityReason: '说明',
+        channelLabel: '渠道',
+        channelsTitle: '关键人挖掘渠道',
+        channelsSub: '按可信度排序；前一个拿不到才降级到下一个',
+        channelTrustLabel: '可信度',
+        roleFitLabel: '适合补',
+        waterfallLabel: '瀑布顺序',
+        lotsMissing: '待补',
+        scoreOf: '满分',
+        gatesOf: '本线门槛',
+        dimsOf: '本线维度',
+        pending_: '待核',
+      },
+      en: {
+        nav: 'Trade lead',
+        title: 'Trade lead development',
+        subtitle: 'Batch to account to decision maker to touch, with fit tiering and pipeline progress',
+        tabPipeline: 'Pipeline',
+        tabScore: 'Fit scorecard',
+        tabPeople: 'Decision makers',
+        refresh: 'Refresh',
+        loading: 'Loading…',
+        empty: 'No data',
+        emptyHint: 'Create a batch and import collected rows with the agent tools; accounts appear here.',
+        error: 'Failed to load',
+        retry: 'Retry',
+        batch: 'Batch',
+        allBatches: 'All batches',
+        productLine: 'Product line',
+        total: 'Accounts',
+        stale: 'Stale',
+        stage: 'Stage',
+        count: 'Count',
+        avgDays: 'Avg days',
+        staleCount: 'Stale',
+        days: 'd',
+        company: 'Company',
+        country: 'Country',
+        score: 'Score',
+        tier: 'Tier',
+        confidence: 'Confidence',
+        nextAction: 'Next action',
+        failReason: 'Blocked by',
+        personalEmail: 'Personal',
+        roleEmail: 'Role',
+        pool: 'Pool',
+        gates: 'Gates',
+        parts: 'Dimensions',
+        passed: 'Passed',
+        failed: 'Failed',
+        pending: 'Pending',
+        basis: 'Basis',
+        detail: 'Detail',
+        back: 'Back',
+        dmu: 'Decision maker',
+        economic_buyer: 'Economic buyer',
+        champion: 'Champion',
+        technical_buyer: 'Technical buyer',
+        gatekeeper: 'Gatekeeper',
+        unknown: 'Unknown',
+        roleBasis: 'Role basis',
+        evidence: 'Evidence',
+        evidenceUnknown: 'Source unknown (no traceable collection origin for this record)',
+        evidenceStrength: 'Strength',
+        evidenceStrong: 'traceable',
+        evidenceWeak: 'not traceable',
+        confidence: 'Confidence',
+        noContact: 'No decision maker found yet',
+        emailType: 'Type',
+        verifyStatus: 'Verify',
+        typePersonal: 'personal',
+        typeRole: 'role',
+        typeCompany: 'company name',
+        typeCatchall: 'catch-all',
+        typeUnknown: 'undecidable',
+        kpiTitle: 'Metrics and targets',
+        target: 'Target',
+        current: 'Current',
+        warn: 'Warning',
+        noTarget: 'No target',
+        touches: 'Touches',
+        stageLog: 'Stage history',
+        sequenceStep: 'Step',
+        scoreTitle: 'Score breakdown',
+        weight: 'Max',
+        accountList: 'Accounts',
+        selectAccount: 'Select an account to inspect',
+        source: 'Source',
+        at: 'At',
+        gap: 'Gap',
+        gapText: 'missing decision maker',
+        domain: 'Domain',
+        updatedAt: 'Updated',
+        refreshed: 'Refreshed',
+        staleThreshold: 'Stale after',
+        staleThresholdValue: 'S1-S3 2d · S4 5d · S5-S6 3d',
+        noDmu: 'no decision maker',
+        hasDmu: 'yes',
+        sortHint: 'Sorted by stale, then fit score',
+        sortBy: 'Sort',
+        sortDefault: 'Stale first',
+        sortScore: 'Fit score',
+        sortDays: 'Days in stage',
+        sortPersonal: 'Personal emails',
+        onlyStale: 'Stale only',
+        all: 'All',
+        verifyOk: 'verified',
+        threshold: 'threshold',
+        natureTerminal: 'Terminal manufacturer',
+        natureChannelA: 'Channel, authorised distributor',
+        natureChannelB: 'Channel, independent distributor',
+        natureTrader: 'Trading only',
+        natureUnknown: 'Unclassified',
+        verifyUnverified: 'unverified',
+        verifyMxOk: 'MX ok',
+        verifySmtpValid: 'SMTP valid',
+        verifySmtpInvalid: 'SMTP invalid',
+        verifyCatchall: 'catch-all',
+        verifyTimeout: 'timeout',
+        verifyHardBounce: 'hard bounce',
+        verifySoftBounce: 'soft bounce',
+        scorecardEmpty: 'No scored accounts yet',
+        scorecardEmptyHint: 'Import collected rows and run trade_lead_score; the A/B/C pools appear here.',
+        peopleEmptyHint: 'Open an account from the pipeline board or the scorecard to see its decision makers.',
+        docTitle: 'Pipeline board',
+        docSub: 'Where each account sits, how long it has been stuck and what it still lacks',
+        docTitle2: 'Fit scorecard',
+        docSub2: 'Each product line has its own scorecard; the sixth gate checks a different thing per line',
+        docTitle3: 'Decision makers',
+        docSub3: 'Four DMU roles with each email type, verification state, evidence chain and trust score',
+        byProductLine: 'By product line',
+        tuneOpen: 'Adjust scorecard weights…',
+        tuneTitle: 'Scorecard tuning',
+        tuneClose: 'Close',
+        tuneHint: 'Only dimension maxima and thresholds are editable here. Changing what a gate checks is a product-logic change. Preview first, then save.',
+        dimension: 'Dimension',
+        current: 'Current',
+        newMax: 'New max',
+        sumLabel: 'Total',
+        previewBtn: 'Preview impact',
+        saveBtn: 'Save and rescore',
+        mustPreview: 'Preview before saving',
+        previewDone: 'Preview ready',
+        accountsScored: 'scored accounts included',
+        savedHint: 'Saved; rescoring every account of this line with the new weights',
+        impactTitle: 'Tier changes',
+        noMove: 'No account changes tier',
+        tunerSaved: 'Saved',
+        qualityTitle: 'Decision-maker trust',
+        quality: 'Trust',
+        qualityHigh: 'reachable',
+        qualityMedium: 'needs evidence',
+        qualityLow: 'not reachable',
+        qualityFactors: 'Factors',
+        qualityRole: 'Role',
+        qualityChannel: 'Channel',
+        qualityVerify: 'Verify',
+        qualityComplete: 'Completeness',
+        qualityReason: 'Why',
+        channelLabel: 'Channel',
+        channelsTitle: 'Contact discovery channels',
+        channelsSub: 'Ordered by trust; fall back to the next only when the previous yields nothing',
+        channelTrustLabel: 'Trust',
+        roleFitLabel: 'Best for',
+        waterfallLabel: 'Waterfall',
+        lotsMissing: 'to fill',
+        scoreOf: 'of',
+        gatesOf: 'Gates for this line',
+        dimsOf: 'Dimensions for this line',
+        pending_: 'pending',
+      },
+    }
+
+    // ---------- 样式 ----------
+    const CSS = `
+.tl-root { display:flex; flex-direction:column; height:100%; min-height:0; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font-size:13px; }
+.tl-head { padding:16px 20px 0; }
+.tl-title { font-size:17px; font-weight:600; margin:0 0 4px; }
+.tl-sub { font-size:12px; color:var(--dsw-alias-label-secondary); margin:0 0 14px; }
+.tl-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:0 20px 12px; }
+.tl-tabs { display:flex; gap:2px; padding:0 20px; border-bottom:1px solid var(--dsw-alias-border-l1); }
+.tl-tab { appearance:none; background:none; border:none; border-bottom:2px solid transparent; color:var(--dsw-alias-label-secondary); font-size:13px; padding:8px 14px; cursor:pointer; font-family:inherit; }
+.tl-tab:hover { color:var(--dsw-alias-label-primary); }
+.tl-tab[data-active="true"] { color:var(--dsw-alias-brand-primary); border-bottom-color:var(--dsw-alias-brand-primary); font-weight:500; }
+.tl-body { flex:1; min-height:0; overflow:auto; padding:16px 20px 28px; }
+.tl-btn { appearance:none; font-family:inherit; font-size:12px; padding:5px 12px; border-radius:6px; cursor:pointer; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.tl-btn:hover { background:var(--dsw-alias-bg-layer-2); }
+.tl-select { font-family:inherit; font-size:12px; padding:5px 8px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.tl-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
+.tl-card { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-1); padding:10px 12px; }
+.tl-card[data-alert="true"] { border-color:var(--dsw-alias-state-warn-primary); }
+.tl-card-k { font-size:11px; color:var(--dsw-alias-label-secondary); margin-bottom:6px; }
+.tl-card-v { font-size:19px; font-weight:600; font-variant-numeric:tabular-nums; }
+.tl-card-x { font-size:11px; color:var(--dsw-alias-label-secondary); margin-top:4px; }
+.tl-table { width:100%; border-collapse:collapse; font-size:12px; }
+.tl-table th { text-align:left; font-weight:500; color:var(--dsw-alias-label-secondary); padding:6px 10px; border-bottom:1px solid var(--dsw-alias-border-l1); white-space:nowrap; font-size:11px; position:sticky; top:0; background:var(--dsw-alias-bg-base); z-index:1; }
+.tl-table td { padding:7px 10px; border-bottom:1px solid var(--dsw-alias-border-l1); vertical-align:middle; }
+.tl-table tbody tr:hover { background:var(--dsw-alias-bg-layer-1); cursor:pointer; }
+.tl-table tbody tr[data-stale="true"] { background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent); box-shadow: inset 3px 0 0 var(--dsw-alias-state-warn-primary); }
+.tl-toolbar { display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+.tl-spacer { flex:1; }
+.tl-field { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--dsw-alias-label-secondary); }
+.tl-field input[type="checkbox"] { margin:0; accent-color:var(--dsw-alias-brand-primary); }
+.tl-cell-name { font-weight:500; }
+.tl-cell-note { font-size:11px; color:var(--dsw-alias-label-secondary); max-width:220px; line-height:1.4; }
+.tl-table tbody tr:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-2px; }
+.tl-pool[data-tier="A"] { box-shadow: inset 0 3px 0 var(--dsw-alias-state-success-primary); }
+.tl-pool[data-tier="B"] { box-shadow: inset 0 3px 0 var(--dsw-alias-brand-primary); }
+.tl-pool[data-tier="C"] { box-shadow: inset 0 3px 0 var(--dsw-alias-border-l2); }
+.tl-pool-rule { padding:6px 12px; font-size:10px; color:var(--dsw-alias-label-secondary); border-bottom:1px solid var(--dsw-alias-border-l1); }
+.tl-input { font-family:inherit; font-size:12px; padding:4px 8px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.tl-input:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-1px; }
+.tl-input-num { width:72px; text-align:right; font-variant-numeric:tabular-nums; }
+.tl-field[data-bad="true"] { color:var(--dsw-alias-state-error-primary); font-weight:500; }
+.tl-ok { border:1px solid var(--dsw-alias-state-success-primary); border-radius:6px; color:var(--dsw-alias-state-success-primary); }
+.tl-btn[disabled] { opacity:0.45; cursor:not-allowed; }
+.tl-tuner { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; padding:12px; background:var(--dsw-alias-bg-layer-1); }
+.tl-mono { font-variant-numeric:tabular-nums; }
+.tl-tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:11px; line-height:18px; border:1px solid transparent; white-space:nowrap; }
+.tl-tag[data-t="A"] { color:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); }
+.tl-tag[data-t="B"] { color:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
+.tl-tag[data-t="C"] { color:var(--dsw-alias-label-secondary); border-color:var(--dsw-alias-border-l2); }
+.tl-tag[data-t="warn"] { color:var(--dsw-alias-state-warn-primary); border-color:var(--dsw-alias-state-warn-primary); }
+.tl-tag[data-t="ok"] { color:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); }
+.tl-tag[data-t="err"] { color:var(--dsw-alias-state-error-primary); border-color:var(--dsw-alias-state-error-primary); }
+.tl-tag[data-t="idle"] { color:var(--dsw-alias-state-idle-primary); border-color:var(--dsw-alias-border-l2); }
+.tl-pools { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.tl-pool { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-1); display:flex; flex-direction:column; min-height:200px; }
+.tl-pool-head { padding:9px 12px; border-bottom:1px solid var(--dsw-alias-border-l1); font-size:12px; font-weight:600; display:flex; justify-content:space-between; }
+.tl-pool-body { flex:1; overflow:auto; max-height:52vh; }
+.tl-pool-row { padding:8px 12px; border-bottom:1px solid var(--dsw-alias-border-l1); cursor:pointer; }
+.tl-pool-row:hover { background:var(--dsw-alias-bg-layer-2); }
+.tl-pool-row:last-child { border-bottom:none; }
+.tl-pool-name { font-size:12px; margin-bottom:2px; }
+.tl-pool-meta { font-size:11px; color:var(--dsw-alias-label-secondary); }
+.tl-detail-head { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+.tl-detail-name { font-size:15px; font-weight:600; }
+.tl-section { margin-bottom:18px; }
+.tl-section-t { font-size:12px; font-weight:600; margin:0 0 8px; color:var(--dsw-alias-label-primary); }
+.tl-gates { display:flex; flex-wrap:wrap; gap:6px; }
+.tl-part { display:grid; grid-template-columns:1fr 60px 70px; gap:8px; align-items:center; padding:6px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); font-size:12px; }
+.tl-part-basis { grid-column:1/-1; font-size:11px; color:var(--dsw-alias-label-secondary); padding-bottom:4px; }
+.tl-bar-track { height:6px; border-radius:3px; background:var(--dsw-alias-bg-layer-2); overflow:hidden; }
+.tl-bar-fill { height:100%; background:var(--dsw-alias-brand-primary); }
+.tl-dmu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+.tl-dmu { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-1); }
+.tl-dmu-h { padding:8px 12px; border-bottom:1px solid var(--dsw-alias-border-l1); font-size:12px; font-weight:600; display:flex; justify-content:space-between; }
+.tl-dmu-b { padding:10px 12px; }
+.tl-person { padding:8px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); }
+.tl-person:last-child { border-bottom:none; }
+.tl-person-name { font-size:12px; font-weight:500; }
+.tl-person-title { font-size:11px; color:var(--dsw-alias-label-secondary); margin:2px 0 5px; }
+.tl-email { display:flex; align-items:center; gap:6px; font-size:11px; font-variant-numeric:tabular-nums; padding:2px 0; }
+.tl-email-addr { word-break:break-all; }
+.tl-basis { font-size:11px; color:var(--dsw-alias-label-secondary); margin-top:4px; line-height:1.5; }
+.tl-empty { text-align:center; padding:48px 20px; color:var(--dsw-alias-label-secondary); font-size:12px; }
+.tl-empty-t { font-size:13px; color:var(--dsw-alias-label-primary); margin-bottom:6px; }
+.tl-err { padding:16px; border:1px solid var(--dsw-alias-state-error-primary); border-radius:8px; color:var(--dsw-alias-state-error-primary); font-size:12px; }
+.tl-warn { padding:8px 12px; border:1px solid var(--dsw-alias-state-warn-primary); border-radius:6px; color:var(--dsw-alias-state-warn-primary); font-size:12px; margin-bottom:10px; }
+.tl-kpi { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+.tl-kpi-row { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; padding:9px 12px; background:var(--dsw-alias-bg-layer-1); }
+.tl-kpi-k { font-size:11px; color:var(--dsw-alias-label-secondary); margin-bottom:5px; }
+.tl-kpi-v { font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }
+.tl-kpi-g { font-size:11px; color:var(--dsw-alias-label-secondary); margin-top:3px; }
+`
+
+    function useStyles() {
+      useEffect(() => {
+        const el = document.createElement('style')
+        el.setAttribute('data-trade-lead', '')
+        el.textContent = CSS
+        document.head.appendChild(el)
+        return () => {
+          if (el.parentNode) el.parentNode.removeChild(el)
+        }
+      }, [])
+    }
+
+    // ---------- 工具函数 ----------
+    const pct = (v, digits = 1) => `${((v || 0) * 100).toFixed(digits)}%`
+    const EMAIL_TYPE_KEY = {
+      personal: 'typePersonal', role: 'typeRole', company: 'typeCompany', unknown: 'typeUnknown',
+    }
+    const VERIFY_TONE = {
+      smtp_valid: 'ok', mx_ok: 'ok', catchall: 'warn', timeout: 'idle',
+      smtp_invalid: 'err', hard_bounce: 'err', soft_bounce: 'warn', unverified: 'idle',
+    }
+    const VERIFY_KEY = {
+      unverified: 'verifyUnverified', mx_ok: 'verifyMxOk', smtp_valid: 'verifySmtpValid',
+      smtp_invalid: 'verifySmtpInvalid', catchall: 'verifyCatchall', timeout: 'verifyTimeout',
+      hard_bounce: 'verifyHardBounce', soft_bounce: 'verifySoftBounce',
+    }
+    const NATURE_KEY = {
+      terminal: 'natureTerminal', channel_a: 'natureChannelA',
+      channel_b: 'natureChannelB', trader: 'natureTrader', unknown: 'natureUnknown',
+    }
+
+    /** ISO 时间 → 本地时间字符串。直接切 ISO 字符串会显示 UTC，比本地少 8 小时。 */
+    function localTime(iso) {
+      if (!iso) return '—'
+      const ms = Date.parse(iso)
+      if (!Number.isFinite(ms)) return String(iso)
+      const d = new Date(ms)
+      const pad = (n) => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+    }
+
+    function clockTime(date) {
+      const pad = (n) => String(n).padStart(2, '0')
+      return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+    }
+
+    function get(path) {
+      return fetch(`${API}${path}`, { headers: { accept: 'application/json' } }).then(async (res) => {
+        const body = await res.json().catch(() => ({}))
+        if (!res.ok || body.ok === false) throw new Error(body.error || `HTTP ${res.status}`)
+        return body
+      })
+    }
+
+    // ---------- 小组件 ----------
+
+    function Tag({ tone, children }) {
+      return h('span', { className: 'tl-tag', 'data-t': tone }, children)
+    }
+
+    function StatCard({ label, value, extra, alert }) {
+      return h('div', { className: 'tl-card', 'data-alert': alert ? 'true' : undefined },
+        h('div', { className: 'tl-card-k' }, label),
+        h('div', { className: 'tl-card-v tl-mono' }, value),
+        extra ? h('div', { className: 'tl-card-x' }, extra) : null)
+    }
+
+    function Empty({ t, hint }) {
+      return h('div', { className: 'tl-empty' },
+        h('div', { className: 'tl-empty-t' }, t),
+        hint ? h('div', null, hint) : null)
+    }
+
+    // ---------- Tab 1：流水线看板 ----------
+
+    function PipelineTab({ t, data, onOpenAccount }) {
+      const [sortBy, setSortBy] = useState('stale')
+      const [onlyStale, setOnlyStale] = useState(false)
+
+      if (!data) return h(Empty, { t: t('loading') })
+      const { dashboard, kpi } = data
+      if (!dashboard || dashboard.total === 0) {
+        return h(Empty, { t: t('empty'), hint: t('emptyHint') })
+      }
+      const staleTotal = dashboard.stages.reduce((s, x) => s + x.staleCount, 0)
+
+      const sorters = {
+        stale: (a, b) => (Number(b.stale) - Number(a.stale)) || ((b.fitScore ?? -1) - (a.fitScore ?? -1)),
+        score: (a, b) => (b.fitScore ?? -1) - (a.fitScore ?? -1),
+        days: (a, b) => b.days - a.days,
+        personal: (a, b) => b.personalEmails - a.personalEmails,
+      }
+      const visibleRows = dashboard.rows
+        .filter((row) => !onlyStale || row.stale)
+        .slice()
+        .sort(sorters[sortBy] || sorters.stale)
+
+      return h('div', null,
+        h('div', { className: 'tl-cards' },
+          h(StatCard, { label: t('total'), value: dashboard.total }),
+          h(StatCard, {
+            label: t('stale'), value: staleTotal, alert: staleTotal > 0,
+            extra: t('staleThresholdValue'),
+          }),
+          h(StatCard, {
+            label: t('personalEmail'),
+            value: kpi.emails.personal,
+            extra: `${t('current')} ${pct(kpi.metrics.personalEmailRatio)} / ${t('target')} ${pct(kpi.targets.personalEmailRatio, 0)}`,
+            alert: kpi.metrics.personalEmailRatio < (kpi.targets.personalEmailRatio || 0),
+          }),
+          h(StatCard, {
+            label: t('roleEmail'),
+            value: kpi.emails.role + kpi.emails.company + kpi.emails.unknown,
+            extra: [
+              kpi.emails.role ? `${t('typeRole')} ${kpi.emails.role}` : '',
+              kpi.emails.company ? `${t('typeCompany')} ${kpi.emails.company}` : '',
+              kpi.emails.unknown ? `${t('typeUnknown')} ${kpi.emails.unknown}` : '',
+            ].filter(Boolean).join(' · '),
+          })),
+
+        kpi.warnings.length > 0
+          ? h('div', null, kpi.warnings.map((w, i) => h('div', { key: i, className: 'tl-warn' }, `${t('warn')}：${w}`)))
+          : null,
+
+        h('div', { className: 'tl-section' },
+          h('div', { className: 'tl-section-t' }, t('stage')),
+          h('div', { className: 'tl-cards' },
+            dashboard.stages.map((s) => h(StatCard, {
+              key: s.key,
+              label: s.label,
+              value: s.count,
+              extra: `${t('avgDays')} ${s.avgDays}${t('days')}${s.staleCount ? ` · ${t('staleCount')} ${s.staleCount}` : ''}`,
+              alert: s.staleCount > 0,
+            })))),
+
+        h('div', { className: 'tl-section' },
+          h('div', { className: 'tl-toolbar' },
+            h('div', { className: 'tl-section-t', style: { margin: 0 } }, t('accountList')),
+            h('span', { className: 'tl-card-x', style: { margin: 0 } }, t('sortHint')),
+            h('span', { className: 'tl-spacer' }),
+            h('label', { className: 'tl-field' },
+              h('span', null, t('sortBy')),
+              h('select', {
+                className: 'tl-select',
+                value: sortBy,
+                onChange: (event) => setSortBy(event.target.value),
+              },
+                h('option', { value: 'stale' }, t('sortDefault')),
+                h('option', { value: 'score' }, t('sortScore')),
+                h('option', { value: 'days' }, t('sortDays')),
+                h('option', { value: 'personal' }, t('sortPersonal')))),
+            h('label', { className: 'tl-field' },
+              h('input', {
+                type: 'checkbox',
+                checked: onlyStale,
+                onChange: (event) => setOnlyStale(event.target.checked),
+              }),
+              h('span', null, t('onlyStale')))),
+
+          visibleRows.length === 0
+            ? h(Empty, { t: t('empty') })
+            : h('table', { className: 'tl-table' },
+              h('thead', null, h('tr', null,
+                h('th', { scope: 'col' }, t('company')),
+                h('th', { scope: 'col' }, t('stage')),
+                h('th', { scope: 'col' }, t('days')),
+                h('th', { scope: 'col' }, t('score')),
+                h('th', { scope: 'col' }, t('tier')),
+                h('th', { scope: 'col' }, t('personalEmail')),
+                h('th', { scope: 'col' }, t('roleEmail')),
+                h('th', { scope: 'col' }, t('dmu')),
+                h('th', { scope: 'col' }, t('nextAction')))),
+              h('tbody', null, visibleRows.map((row) => h(AccountRow, {
+                key: row.id, t, row, onOpen: () => onOpenAccount(row.id),
+              }))))),
+
+        h('div', { className: 'tl-section' },
+          h('div', { className: 'tl-section-t' }, t('kpiTitle')),
+          h('div', { className: 'tl-kpi' },
+            h('div', { className: 'tl-kpi-row' },
+              h('div', { className: 'tl-kpi-k' }, t('personalEmail')),
+              h('div', { className: 'tl-kpi-v tl-mono' }, pct(kpi.metrics.personalEmailRatio)),
+              h('div', { className: 'tl-kpi-g' }, `${t('target')} ${pct(kpi.targets.personalEmailRatio, 0)}`)),
+            h('div', { className: 'tl-kpi-row' },
+              h('div', { className: 'tl-kpi-k' }, t('verifyStatus')),
+              h('div', { className: 'tl-kpi-v tl-mono' },
+                `${kpi.emails.verified}/${kpi.emails.total}`),
+              h('div', { className: 'tl-kpi-g' }, t('verifyStatus'))),
+            h('div', { className: 'tl-kpi-row' },
+              h('div', { className: 'tl-kpi-k' }, t('touches')),
+              h('div', { className: 'tl-kpi-v tl-mono' }, kpi.touches.sent),
+              h('div', { className: 'tl-kpi-g' }, `${t('typeCatchall')}：${kpi.emails.catchall}`)))))
+    }
+
+    /** 一行账户。可聚焦、支持键盘，点击或回车打开详情。 */
+    function AccountRow({ t, row, onOpen }) {
+      return h('tr', {
+        'data-stale': row.stale ? 'true' : undefined,
+        role: 'button',
+        tabIndex: 0,
+        onClick: onOpen,
+        onKeyDown: (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onOpen()
+          }
+        },
+      },
+        h('td', { className: 'tl-cell-name' }, row.name),
+        h('td', null, row.stageLabel),
+        h('td', { className: 'tl-mono' },
+          row.stale
+            ? h(Tag, { tone: 'err' }, `${row.days}${t('days')} / ${t('threshold')} ${row.staleLimit}${t('days')}`)
+            : `${row.days}${t('days')}`),
+        h('td', { className: 'tl-mono' }, row.fitScore === null ? '—' : row.fitScore),
+        h('td', null, row.tier ? h(Tag, { tone: row.tier }, row.tier) : '—'),
+        h('td', { className: 'tl-mono' }, row.personalEmails),
+        h('td', { className: 'tl-mono' }, row.roleEmails),
+        h('td', null, row.gap
+          ? h(Tag, { tone: 'warn' }, t('noDmu'))
+          : h(Tag, { tone: 'ok' }, t('hasDmu'))),
+        h('td', { className: 'tl-cell-note' }, row.nextAction || '—'))
+    }
+
+    // ---------- Tab 2：画像评分卡 ----------
+
+    function ScoreTab({ t, batchId, onOpenAccount, tick }) {
+      const [data, setData] = useState(null)
+      const [error, setError] = useState(null)
+      const [loading, setLoading] = useState(true)
+
+      const load = useCallback(() => {
+        setError(null)
+        setLoading(true)
+        const q = batchId ? `?batchId=${encodeURIComponent(batchId)}` : ''
+        get(`/scorecard${q}`)
+          .then(setData)
+          .catch((e) => setError(e.message))
+          .finally(() => setLoading(false))
+      }, [batchId, tick])
+
+      useEffect(() => { load() }, [load])
+
+      if (error) {
+        return h('div', null,
+          h('div', { className: 'tl-err' }, `${t('error')}：${error}`),
+          h('div', { style: { marginTop: 10 } },
+            h('button', { className: 'tl-btn', onClick: load }, t('retry'))))
+      }
+      if (loading && !data) return h(Empty, { t: t('loading') })
+      if (!data) return h(Empty, { t: t('loading') })
+      // 空态要区分"没有账户"和"有账户但没打分"——后者该提示去打分，不是去建批次
+      if (data.total === 0) {
+        return h(Empty, { t: t('scorecardEmpty'), hint: t('scorecardEmptyHint') })
+      }
+
+      const lineRules = data.rules || {}
+      const lineKeys = Object.keys(lineRules)
+      const tunerLines = lineKeys.map((k) => ({ key: k, label: lineRules[k].label || k }))
+      // 单条产品线时，池头直接显示这条线的规则；多条时按线分组显示
+      const ruleFor = (tier) => {
+        if (lineKeys.length === 1) return lineRules[lineKeys[0]][tier] || ''
+        return lineKeys.map((k) => `${lineRules[k].label}：${lineRules[k][tier]}`).join('　·　')
+      }
+
+      return h('div', null,
+        h('div', { className: 'tl-cards' },
+          h(StatCard, { label: `A ${t('pool')}`, value: data.counts.A }),
+          h(StatCard, { label: `B ${t('pool')}`, value: data.counts.B }),
+          h(StatCard, { label: `C ${t('pool')}`, value: data.counts.C }),
+          h(StatCard, { label: t('total'), value: data.total })),
+
+        // 多产品线时先给一张按线分组的概览，让"哪些是 SSD、哪些是 RDIMM"一眼可见
+        lineKeys.length > 1
+          ? h('div', { className: 'tl-section' },
+            h('div', { className: 'tl-section-t' }, t('byProductLine')),
+            h('table', { className: 'tl-table' },
+              h('thead', null, h('tr', null,
+                h('th', { scope: 'col' }, t('productLine')),
+                h('th', { scope: 'col' }, 'A'),
+                h('th', { scope: 'col' }, 'B'),
+                h('th', { scope: 'col' }, 'C'),
+                h('th', { scope: 'col' }, t('total')))),
+              h('tbody', null, lineKeys.map((key) => h('tr', { key },
+                h('td', null, lineRules[key].label),
+                h('td', { className: 'tl-mono' }, data.byLine[key].A),
+                h('td', { className: 'tl-mono' }, data.byLine[key].B),
+                h('td', { className: 'tl-mono' }, data.byLine[key].C),
+                h('td', { className: 'tl-mono' }, data.byLine[key].total))))))
+          : null,
+
+        h('div', { className: 'tl-pools' },
+          ['A', 'B', 'C'].map((tier) => h('div', { key: tier, className: 'tl-pool', 'data-tier': tier },
+            h('div', { className: 'tl-pool-head' },
+              h('span', null, `${tier} ${t('pool')}`),
+              h('span', { className: 'tl-mono' }, (data.pools[tier] || []).length)),
+            h('div', { className: 'tl-pool-rule' }, ruleFor(tier)),
+            h('div', { className: 'tl-pool-body' },
+              (data.pools[tier] || []).length === 0
+                ? h('div', { className: 'tl-empty' }, t('empty'))
+                : (data.pools[tier] || []).map((account) => h('div', {
+                  key: account.id,
+                  className: 'tl-pool-row',
+                  role: 'button',
+                  tabIndex: 0,
+                  onClick: () => onOpenAccount(account.id),
+                  onKeyDown: (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      onOpenAccount(account.id)
+                    }
+                  },
+                },
+                  h('div', { className: 'tl-pool-name' }, account.name),
+                  h('div', { className: 'tl-pool-meta' },
+                    `${account.fitScore}${account.scoreMax && account.scoreMax !== 100 ? `/${account.scoreMax}` : ''}`
+                    + ` · ${account.country || '—'} · ${account.stage}`
+                    + (lineKeys.length > 1 ? ` · ${account.productLine}` : '')),
+                  account.fitDetail?.pendingProductionReview
+                    ? h('div', { className: 'tl-pool-meta' }, h(Tag, { tone: 'warn' }, t('pending')))
+                    : null)))))),
+
+        h(ScorecardTuner, { t, lines: tunerLines, onChanged: load }))
+    }
+
+    /**
+     * 评分卡微调面板：改维度权重与 A/B 阈值，先预览影响再保存。
+     * 只让改"权重和阈值"——门槛规则改了等于换产品逻辑，不放在这里。
+     */
+    function ScorecardTuner({ t, lines, onChanged }) {
+      const [open, setOpen] = useState(false)
+      const [line, setLine] = useState('')
+      const [draft, setDraft] = useState(null)
+      const [weights, setWeights] = useState({})
+      const [thresholds, setThresholds] = useState({ A: 75, B: 50 })
+      const [preview, setPreview] = useState(null)
+      const [message, setMessage] = useState(null)
+      const [busy, setBusy] = useState(false)
+
+      const activeLine = line || (lines[0] ? lines[0].key : '')
+
+      // 打开或换线时拉草稿
+      useEffect(() => {
+        if (!open || !activeLine) return
+        let abandoned = false
+        setMessage(null)
+        setPreview(null)
+        get(`/scorecard-draft?line=${encodeURIComponent(activeLine)}`)
+          .then((body) => {
+            if (abandoned) return
+            setDraft(body.draft)
+            const w = {}
+            for (const d of body.draft.dimensions) w[d.key] = d.max
+            setWeights(w)
+            setThresholds({
+              A: body.draft.tierThresholds?.A ?? 75,
+              B: body.draft.tierThresholds?.B ?? 50,
+            })
+          })
+          .catch((e) => { if (!abandoned) setMessage({ tone: 'err', text: e.message }) })
+        return () => { abandoned = true }
+      }, [open, activeLine])
+
+      const total = draft
+        ? draft.dimensions.reduce((s, d) => s + (Number(weights[d.key]) || 0), 0)
+        : 0
+      const totalOk = total === 100
+
+      const post = async (path, onOk) => {
+        if (!draft) return
+        setBusy(true)
+        setMessage(null)
+        try {
+          const res = await fetch(`${API}${path}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify({
+              productLine: activeLine,
+              patch: { weights, tierThresholds: thresholds },
+            }),
+          })
+          const body = await res.json().catch(() => ({}))
+          if (!res.ok || body.ok === false) throw new Error(body.error || `HTTP ${res.status}`)
+          onOk(body)
+        } catch (e) {
+          setMessage({ tone: 'err', text: e.message })
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      const doPreview = () => post('/scorecard-preview', (body) => {
+        if (body.errors && body.errors.length > 0) {
+          setMessage({ tone: 'err', text: body.errors.join('；') })
+          setPreview(null)
+          return
+        }
+        setPreview(body)
+        setMessage({ tone: 'ok', text: `${t('previewDone')}（${body.scored} ${t('accountsScored')}）` })
+      })
+
+      const doSave = () => post('/scorecard-save', (body) => {
+        setMessage({ tone: 'ok', text: t('savedHint') })
+        setPreview(null)
+        if (onChanged) onChanged()
+      })
+
+      if (!open) {
+        return h('div', { className: 'tl-section' },
+          h('button', { className: 'tl-btn', onClick: () => setOpen(true) }, t('tuneOpen')))
+      }
+
+      return h('div', { className: 'tl-section tl-tuner' },
+        h('div', { className: 'tl-toolbar' },
+          h('div', { className: 'tl-section-t', style: { margin: 0 } }, t('tuneTitle')),
+          h('span', { className: 'tl-spacer' }),
+          h('button', { className: 'tl-btn', onClick: () => setOpen(false) }, t('tuneClose'))),
+
+        h('div', { className: 'tl-card-x', style: { marginTop: 0, marginBottom: 10 } }, t('tuneHint')),
+
+        h('div', { className: 'tl-toolbar' },
+          h('label', { className: 'tl-field' },
+            h('span', null, t('productLine')),
+            h('select', {
+              className: 'tl-select',
+              value: activeLine,
+              onChange: (e) => setLine(e.target.value),
+            }, lines.map((l) => h('option', { key: l.key, value: l.key }, l.label)))),
+          h('label', { className: 'tl-field' },
+            h('span', null, 'A ≥'),
+            h('input', {
+              className: 'tl-input tl-input-num',
+              type: 'number',
+              min: 0,
+              max: 100,
+              value: thresholds.A,
+              onChange: (e) => setThresholds({ ...thresholds, A: Number(e.target.value) }),
+            })),
+          h('label', { className: 'tl-field' },
+            h('span', null, 'B ≥'),
+            h('input', {
+              className: 'tl-input tl-input-num',
+              type: 'number',
+              min: 0,
+              max: 100,
+              value: thresholds.B,
+              onChange: (e) => setThresholds({ ...thresholds, B: Number(e.target.value) }),
+            })),
+          h('span', { className: 'tl-field', 'data-bad': totalOk ? undefined : 'true' },
+            `${t('sumLabel')} ${total} / 100`)),
+
+        message
+          ? h('div', {
+            className: message.tone === 'err' ? 'tl-err' : 'tl-ok',
+            style: { marginBottom: 10, padding: '6px 10px', fontSize: 12 },
+          }, message.text)
+          : null,
+
+        draft && draft.dimensions.length > 0
+          ? h('table', { className: 'tl-table' },
+            h('thead', null, h('tr', null,
+              h('th', { scope: 'col' }, t('dimension')),
+              h('th', { scope: 'col' }, t('current')),
+              h('th', { scope: 'col' }, t('newMax')))),
+            h('tbody', null, draft.dimensions.map((d) => h('tr', { key: d.key },
+              h('td', null, d.label),
+              h('td', { className: 'tl-mono' }, d.max),
+              h('td', null, h('input', {
+                className: 'tl-input tl-input-num',
+                type: 'number',
+                min: 0,
+                max: 100,
+                value: weights[d.key] ?? d.max,
+                onChange: (e) => setWeights({ ...weights, [d.key]: Number(e.target.value) }),
+              }))))))
+          : h(Empty, { t: t('loading') }),
+
+        h('div', { className: 'tl-toolbar', style: { marginTop: 10 } },
+          h('button', {
+            className: 'tl-btn', disabled: busy || !totalOk, onClick: doPreview,
+          }, busy ? t('loading') : t('previewBtn')),
+          h('button', {
+            className: 'tl-btn', disabled: busy || !totalOk || !preview, onClick: doSave,
+          }, t('saveBtn')),
+          h('span', { className: 'tl-card-x', style: { margin: 0 } }, t('mustPreview'))),
+
+        preview
+          ? h('div', { className: 'tl-section' },
+            h('div', { className: 'tl-section-t' }, t('impactTitle')),
+            h('div', { className: 'tl-cards' },
+              ['A', 'B', 'C'].map((tier) => h(StatCard, {
+                key: tier,
+                label: `${tier} ${t('pool')}`,
+                value: `${preview.before?.[tier] ?? 0} → ${preview.after?.[tier] ?? 0}`,
+              }))),
+            preview.moved && preview.moved.length > 0
+              ? h('table', { className: 'tl-table' },
+                h('thead', null, h('tr', null,
+                  h('th', { scope: 'col' }, t('company')),
+                  h('th', { scope: 'col' }, t('tier')),
+                  h('th', { scope: 'col' }, t('score')))),
+                h('tbody', null, preview.moved.map((m) => h('tr', { key: m.accountId },
+                  h('td', null, m.name),
+                  h('td', null, `${m.from || '—'} → ${m.to}`),
+                  h('td', { className: 'tl-mono' }, `${m.fromScore ?? '—'} → ${m.toScore}`)))))
+              : h('div', { className: 'tl-card-x' }, t('noMove')))
+          : null)
+    }
+
+    // ---------- Tab 3：关键人档案卡 ----------
+
+    // 注意：选中态由本组件自己持有（selectedId），父组件的 openAccountId 只当一次性信号。
+    // 早期版本把选中态交给父组件并在加载成功后清空，导致 effect 立刻重跑、详情闪一帧就消失。
+    function PeopleTab({ t, batchId, openAccountId, onConsumeOpen, onOpenAccount, tick }) {
+      const [selectedId, setSelectedId] = useState(null)
+      const [detail, setDetail] = useState(null)
+      const [error, setError] = useState(null)
+      const [accounts, setAccounts] = useState([])
+      const [listLoading, setListLoading] = useState(true)
+      const [channels, setChannels] = useState(null)
+
+      // 渠道清单只需拉一次，和选中哪个账户无关
+      useEffect(() => {
+        get('/channels').then((body) => setChannels(body)).catch(() => {})
+      }, [])
+
+      // 一次性信号：父组件传来要打开的账户 id 时，接进本组件选中态
+      useEffect(() => {
+        if (openAccountId) {
+          setSelectedId(openAccountId)
+          onConsumeOpen()
+        }
+      }, [openAccountId, onConsumeOpen])
+
+      // 没有选中账户时，拉账户列表
+      useEffect(() => {
+        if (selectedId) return
+        let abandoned = false
+        setListLoading(true)
+        const q = batchId ? `?batchId=${encodeURIComponent(batchId)}` : ''
+        get(`/overview${q}`)
+          .then((body) => {
+            if (abandoned) return
+            setAccounts(body.dashboard.rows)
+            setDetail(null)
+          })
+          .catch((e) => {
+            if (!abandoned) setError(e.message)
+          })
+          .finally(() => {
+            if (!abandoned) setListLoading(false)
+          })
+        return () => { abandoned = true }
+      }, [selectedId, batchId, tick])
+
+      // 选中账户时，拉详情 + 关键人可信度
+      const detailLoad = useCallback(() => {
+        if (!selectedId) return
+        setError(null)
+        Promise.all([
+          get(`/account?id=${encodeURIComponent(selectedId)}`),
+          get(`/contact-quality?id=${encodeURIComponent(selectedId)}`).catch(() => null),
+        ])
+          .then(([accountBody, qualityBody]) => {
+            setDetail({ ...accountBody, quality: qualityBody })
+          })
+          .catch((e) => setError(e.message))
+      }, [selectedId, tick])
+
+      useEffect(() => { detailLoad() }, [detailLoad])
+
+      const backToList = useCallback(() => {
+        setSelectedId(null)
+        setDetail(null)
+        setError(null)
+      }, [])
+
+      if (error) {
+        return h('div', null,
+          h('div', { className: 'tl-err' }, `${t('error')}：${error}`),
+          h('div', { style: { marginTop: 10 } },
+            h('button', { className: 'tl-btn', onClick: detailLoad }, t('retry')),
+            ' ',
+            h('button', { className: 'tl-btn', onClick: backToList }, t('back'))))
+      }
+
+      if (!detail) {
+        if (listLoading) return h(Empty, { t: t('loading') })
+        if (accounts.length === 0) return h(Empty, { t: t('empty'), hint: t('peopleEmptyHint') })
+        return h('div', null,
+          h('div', { className: 'tl-section-t' }, t('selectAccount')),
+          h('table', { className: 'tl-table' },
+            h('thead', null, h('tr', null,
+              h('th', { scope: 'col' }, t('company')),
+              h('th', { scope: 'col' }, t('domain')),
+              h('th', { scope: 'col' }, t('stage')),
+              h('th', { scope: 'col' }, t('personalEmail')),
+              h('th', { scope: 'col' }, t('roleEmail')),
+              h('th', { scope: 'col' }, t('gap')))),
+            h('tbody', null, accounts.map((row) => h('tr', {
+              key: row.id,
+              role: 'button',
+              tabIndex: 0,
+              onClick: () => setSelectedId(row.id),
+              onKeyDown: (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  setSelectedId(row.id)
+                }
+              },
+            },
+              h('td', null, row.name),
+              h('td', null, row.domain || '—'),
+              h('td', null, row.stageLabel),
+              h('td', { className: 'tl-mono' }, row.personalEmails),
+              h('td', { className: 'tl-mono' }, row.roleEmails),
+              h('td', null, row.gap
+                ? h(Tag, { tone: 'warn' }, t('noDmu'))
+                : h(Tag, { tone: 'ok' }, t('hasDmu'))))))))
+      }
+
+      const { account, grouped, touches, stageLogs } = detail
+      const emailCount = (account.contactSummary?.personalEmailCount || 0)
+        + (account.contactSummary?.roleEmailCount || 0)
+      const gaps = Object.entries(grouped)
+        .filter(([role, list]) => (role === 'economic_buyer' || role === 'champion') && list.length === 0)
+        .map(([role]) => t(role))
+      return h('div', null,
+        h('div', { className: 'tl-detail-head' },
+          h('button', { className: 'tl-btn', onClick: backToList }, t('back')),
+          h('span', { className: 'tl-detail-name' }, account.name),
+          account.tier ? h(Tag, { tone: account.tier }, account.tier) : null,
+          account.fitScore !== null && account.fitScore !== undefined
+            ? h(Tag, { tone: 'idle' },
+              `${t('score')} ${account.fitScore}${account.scoreMax && account.scoreMax !== 100 ? `/${account.scoreMax}` : ''}`)
+            : null,
+          h(Tag, { tone: 'idle' }, account.stage),
+          account.productLine ? h(Tag, { tone: 'idle' }, account.productLine) : null),
+
+        h('div', { className: 'tl-cards' },
+          h(StatCard, { label: t('personalEmail'), value: account.contactSummary?.personalEmailCount || 0 }),
+          h(StatCard, { label: t('roleEmail'), value: account.contactSummary?.roleEmailCount || 0 }),
+          h(StatCard, {
+            label: t('gap'), value: gaps.length, alert: gaps.length > 0,
+            extra: gaps.length ? gaps.join(' / ') : '',
+          }),
+          h(StatCard, {
+            label: t('quality'), value: detail.quality?.rows?.[0]?.quality?.score ?? '—',
+            extra: detail.quality?.ready ? t('qualityHigh') : t('qualityLow'),
+            alert: detail.quality ? !detail.quality.ready : false,
+          })),
+
+        // 产品线说明：这一家的门槛和维度是哪条线定义的
+        account.fitDetail ? h('div', { className: 'tl-basis', style: { marginBottom: 10 } },
+          `${account.productLine || '—'}　${t('gatesOf')}：`
+          + account.fitDetail.gates.map((g) => g.id).join(' / ')
+          + `　${t('dimsOf')}：`
+          + account.fitDetail.parts.map((p) => p.label).join(' / ')
+          + `　${t('scoreOf')} ${account.scoreMax ?? 100}`) : null,
+
+
+        account.fitDetail ? h('div', { className: 'tl-section' },
+          h('div', { className: 'tl-section-t' }, t('gates')),
+          h('div', { className: 'tl-gates' },
+            account.fitDetail.gates.map((gate) => h(Tag, {
+              key: gate.id,
+              // 用结构化的 pendingProductionReview 判定，不拿展示文案做业务判断
+              tone: gate.pass ? 'ok' : (gate.id === 'G7' && account.fitDetail.pendingProductionReview ? 'warn' : 'err'),
+            }, `${gate.id} ${gate.label}`))),
+          h('div', { className: 'tl-basis' },
+            account.fitDetail.gates.filter((g) => !g.pass).map((g) => `${g.id}: ${g.detail}`).join('；') || '—')) : null,
+
+        account.fitDetail ? h('div', { className: 'tl-section' },
+          h('div', { className: 'tl-section-t' }, t('scoreTitle')),
+          account.fitDetail.parts.map((part) => h('div', { key: part.key },
+            h('div', { className: 'tl-part' },
+              h('span', null, part.label),
+              h('span', { className: 'tl-mono' }, `${part.score}/${part.max}`),
+              h('span', { className: 'tl-bar-track' },
+                h('span', {
+                  className: 'tl-bar-fill',
+                  style: { width: `${part.max ? (part.score / part.max) * 100 : 0}%`, display: 'block', height: '100%' },
+                }))),
+            h('div', { className: 'tl-part-basis' }, part.basis)))) : null,
+
+        h(DmuGrid, { t, grouped, emailCount }),
+
+        h(ChannelsPanel, { t, info: channels }),
+
+        // 账户级证据链：这条数据是从哪采来的。
+        // 只展示有来源的条目——空来源单独说"来源未知"，避免看起来像"有证据但内容为空"。
+        h('div', { className: 'tl-section' },
+          h('div', { className: 'tl-section-t' }, t('evidence')),
+          (account.evidence || []).filter((e) => e.source).length === 0
+            ? h('div', { className: 'tl-basis' }, t('evidenceUnknown'))
+            : h('table', { className: 'tl-table' },
+              h('thead', null, h('tr', null,
+                h('th', { scope: 'col' }, t('source')),
+                h('th', { scope: 'col' }, t('evidenceStrength')),
+                h('th', { scope: 'col' }, t('at')))),
+              h('tbody', null, (account.evidence || []).filter((e) => e.source).map((e, i) =>
+                h('tr', { key: i },
+                  h('td', { className: 'tl-mono', style: { wordBreak: 'break-all' } },
+                    String(e.source).slice(0, 80)),
+                  h('td', null, h(Tag, { tone: e.strength === 'strong' ? 'ok' : 'warn' },
+                    t(e.strength === 'strong' ? 'evidenceStrong' : 'evidenceWeak'))),
+                  h('td', { className: 'tl-mono' }, e.at ? localTime(e.at) : '—'))))),
+          h('div', { className: 'tl-basis' },
+            `${t('confidence')}: ${account.confidence ?? '—'}`)),
+
+        h('div', { className: 'tl-section' },
+          h('div', { className: 'tl-section-t' }, t('stageLog')),
+          stageLogs.length === 0
+            ? h('div', { className: 'tl-basis' }, '—')
+            : h('table', { className: 'tl-table' },
+              h('thead', null, h('tr', null,
+                h('th', { scope: 'col' }, t('stage')),
+                h('th', { scope: 'col' }, t('at')),
+                h('th', { scope: 'col' }, t('basis')))),
+              h('tbody', null, stageLogs.map((log, i) => h('tr', { key: i },
+                h('td', null, `${log.from} → ${log.to}`),
+                h('td', { className: 'tl-mono' }, localTime(log.at)),
+                h('td', null, log.reason || '—')))))),
+
+        touches.length > 0 ? h(TouchTable, { t, touches }) : null)
+    }
+
+    /** 触达记录表。拆成独立组件，避免和档案卡的主 return 嵌套过深。 */
+    function TouchTable({ t, touches }) {
+      const toneOf = (status) => {
+        if (status === 'bounced_hard') return 'err'
+        if (status === 'replied') return 'ok'
+        if (status === 'bounced_soft') return 'warn'
+        return 'idle'
+      }
+      return h('div', { className: 'tl-section' },
+        h('div', { className: 'tl-section-t' }, t('touches')),
+        h('table', { className: 'tl-table' },
+          h('thead', null, h('tr', null,
+            h('th', { scope: 'col' }, t('at')),
+            h('th', { scope: 'col' }, t('sequenceStep')),
+            h('th', { scope: 'col' }, t('verifyStatus')))),
+          h('tbody', null, touches.map((touch) => h('tr', { key: touch.id },
+            h('td', { className: 'tl-mono' }, localTime(touch.sentAt)),
+            h('td', { className: 'tl-mono' }, touch.sequenceStep),
+            h('td', null, h(Tag, { tone: toneOf(touch.deliveryStatus) }, touch.deliveryStatus)))))))
+    }
+
+    /** DMU 四角色分区。拆出来是为了让档案卡主 return 保持可读的嵌套深度。 */
+    function DmuGrid({ t, grouped, emailCount }) {
+      const roles = ['economic_buyer', 'champion', 'technical_buyer', 'gatekeeper', 'unknown']
+        .filter((role) => (grouped[role] || []).length > 0)
+      const isEmpty = emailCount === 0 && Object.values(grouped).every((list) => list.length === 0)
+
+      return h('div', { className: 'tl-section' },
+        h('div', { className: 'tl-section-t' }, t('dmu')),
+        isEmpty
+          ? h(Empty, { t: t('noContact') })
+          : h('div', { className: 'tl-dmu-grid' },
+            roles.map((role) => h('div', { key: role, className: 'tl-dmu' },
+              h('div', { className: 'tl-dmu-h' },
+                h('span', null, t(role)),
+                h('span', { className: 'tl-mono' }, grouped[role].length)),
+              h('div', { className: 'tl-dmu-b' },
+                grouped[role].map((contact) => h(PersonCard, { key: contact.id, t, contact })))))))
+    }
+
+    /** 一个人的卡片：姓名、职位、角色判定依据与置信度、每个邮箱的类型/验证/渠道、可信度、证据链。 */
+    function PersonCard({ t, contact }) {
+      const quality = contact.quality
+      const qualityTone = quality
+        ? (quality.label === 'high' ? 'ok' : quality.label === 'medium' ? 'warn' : 'err')
+        : 'idle'
+      const qualityText = quality
+        ? (quality.label === 'high' ? t('qualityHigh')
+          : quality.label === 'medium' ? t('qualityMedium') : t('qualityLow'))
+        : ''
+
+      return h('div', { className: 'tl-person' },
+        h('div', { className: 'tl-person-head' },
+          h('div', null,
+            h('div', { className: 'tl-person-name' }, contact.name || '—'),
+            h('div', { className: 'tl-person-title' }, contact.title || '—')),
+          quality
+            ? h(Tag, { tone: qualityTone }, `${t('quality')} ${quality.score}`)
+            : null),
+
+        quality
+          ? h('div', { className: 'tl-basis' },
+            `${qualityText}　${t('qualityFactors')}：`
+            + `${t('qualityRole')} ${quality.factors.roleConfidence} · `
+            + `${t('qualityChannel')} ${quality.factors.channelTrust} · `
+            + `${t('qualityVerify')} ${quality.factors.verifyStrength} · `
+            + `${t('qualityComplete')} ${quality.factors.completeness}`,
+            h('br'),
+            `${t('qualityReason')}：${quality.reason}`)
+          : null,
+
+        (contact.emails || []).map((email) => h('div', { key: email.address, className: 'tl-email' },
+          h('span', { className: 'tl-email-addr' }, email.address),
+          h(Tag, { tone: 'idle' }, t(EMAIL_TYPE_KEY[email.type] || 'typeUnknown')),
+          h(Tag, { tone: VERIFY_TONE[email.verifyStatus] || 'idle' },
+            t(VERIFY_KEY[email.verifyStatus] || 'verifyUnverified')))),
+
+        contact.roleBasis
+          ? h('div', { className: 'tl-basis' },
+            `${t('roleBasis')}：${contact.roleBasis}`
+            + (contact.roleConfidence !== undefined
+              ? `（置信度 ${Math.round((contact.roleConfidence || 0) * 100)}%）` : '')
+            + (contact.roleVerifiedBy === 'human' ? '　✓ 已人工确认' : ''))
+          : null,
+
+        (contact.evidence || []).filter((e) => e.source).map((e, i) =>
+          h('div', { key: i, className: 'tl-basis' },
+            h('a', {
+              href: e.source,
+              target: '_blank',
+              rel: 'noreferrer',
+              style: { color: 'var(--dsw-alias-brand-primary)' },
+            }, `${t('source')}: ${String(e.source).slice(0, 60)}`))))
+    }
+
+    /** 渠道清单：回答"这个人的联系方式还能从哪补、哪个渠道更可信"。 */
+    function ChannelsPanel({ t, info }) {
+      if (!info) return null
+      return h('div', { className: 'tl-section' },
+        h('div', { className: 'tl-section-t' }, t('channelsTitle')),
+        h('div', { className: 'tl-card-x', style: { marginTop: 0, marginBottom: 8 } }, t('channelsSub')),
+        h('table', { className: 'tl-table' },
+          h('thead', null, h('tr', null,
+            h('th', { scope: 'col' }, t('channelLabel')),
+            h('th', { scope: 'col' }, t('channelTrustLabel')),
+            h('th', { scope: 'col' }, t('basis')))),
+          h('tbody', null, (info.channels || []).map((c) => h('tr', { key: c.key },
+            h('td', null, c.label),
+            h('td', { className: 'tl-mono' }, Math.round(c.trust * 100)),
+            h('td', { className: 'tl-cell-note' }, c.note))))),
+        h('div', { className: 'tl-basis' },
+          `${t('waterfallLabel')}：${(info.waterfall || []).map((k) => {
+            const found = (info.channels || []).find((c) => c.key === k)
+            return found ? found.label : k
+          }).join(' → ')}`))
+    }
+
+    // ---------- 主面板 ----------
+
+    function Panel() {
+      useStyles()
+      const [tab, setTab] = useState('pipeline')
+      const [batchId, setBatchId] = useState('')
+      const [overview, setOverview] = useState(null)
+      const [error, setError] = useState(null)
+      const [openAccountId, setOpenAccountId] = useState(null)
+      const [tick, setTick] = useState(0)
+      const [refreshedAt, setRefreshedAt] = useState(null)
+      const [refreshing, setRefreshing] = useState(false)
+
+      const t = useCallback((key) => {
+        const lang = (typeof navigator !== 'undefined' && navigator.language || 'zh').toLowerCase()
+        const dict = lang.startsWith('en') ? DICT.en : DICT.zh
+        return dict[key] || key
+      }, [])
+
+      const load = useCallback(() => {
+        setError(null)
+        setRefreshing(true)
+        const q = batchId ? `?batchId=${encodeURIComponent(batchId)}` : ''
+        get(`/overview${q}`)
+          .then((body) => {
+            setOverview(body)
+            setRefreshedAt(new Date())
+          })
+          .catch((e) => setError(e.message))
+          .finally(() => setRefreshing(false))
+      }, [batchId, tick])
+
+      useEffect(() => { load() }, [load])
+
+      const openAccount = useCallback((id) => {
+        setOpenAccountId(id)
+        setTab('people')
+      }, [])
+
+      const consumeOpen = useCallback(() => setOpenAccountId(null), [])
+
+      const tabDoc = {
+        pipeline: ['docTitle', 'docSub'],
+        score: ['docTitle2', 'docSub2'],
+        people: ['docTitle3', 'docSub3'],
+      }[tab] || ['docTitle', 'docSub']
+
+      return h('div', { className: 'tl-root' },
+        h('div', { className: 'tl-head' },
+          h('h1', { className: 'tl-title' }, t('title')),
+          h('p', { className: 'tl-sub' }, t('subtitle'))),
+
+        h('div', { className: 'tl-bar' },
+          overview ? h('span', { className: 'tl-sub', style: { margin: 0 } },
+            `${t('productLine')}：${overview.config.activeProductLine}`) : null,
+          h('select', {
+            className: 'tl-select',
+            value: batchId,
+            onChange: (event) => setBatchId(event.target.value),
+            'aria-label': t('batch'),
+          },
+            h('option', { value: '' }, t('allBatches')),
+            (overview?.batches || []).map((batch) => h('option', { key: batch.id, value: batch.id },
+              `${batch.id} · ${batch.name}`))),
+          h('button', {
+            className: 'tl-btn',
+            onClick: () => setTick((n) => n + 1),
+            disabled: refreshing,
+          }, refreshing ? t('loading') : t('refresh')),
+          refreshedAt
+            ? h('span', { className: 'tl-card-x', style: { margin: 0 } },
+              `${t('updatedAt')} ${clockTime(refreshedAt)}`)
+            : null),
+
+        h('div', { className: 'tl-tabs' },
+          [['pipeline', 'tabPipeline'], ['score', 'tabScore'], ['people', 'tabPeople']]
+            .map(([key, labelKey]) => h('button', {
+              key,
+              className: 'tl-tab',
+              'data-active': tab === key ? 'true' : 'false',
+              onClick: () => setTab(key),
+            }, t(labelKey)))),
+
+        h('div', { className: 'tl-body' },
+          h('div', { className: 'tl-section-t' }, t(tabDoc[0])),
+          h('div', { className: 'tl-card-x', style: { marginTop: 0, marginBottom: 14 } }, t(tabDoc[1])),
+
+          error ? h('div', { className: 'tl-err' },
+            `${t('error')}：${error}`,
+            h('div', { style: { marginTop: 10 } },
+              h('button', { className: 'tl-btn', onClick: () => setTick((n) => n + 1) }, t('retry')))) : null,
+
+          !error && tab === 'pipeline'
+            ? h(PipelineTab, { t, data: overview, onOpenAccount: openAccount }) : null,
+          !error && tab === 'score'
+            ? h(ScoreTab, { t, batchId, onOpenAccount: openAccount, tick }) : null,
+          !error && tab === 'people'
+            ? h(PeopleTab, {
+              t, batchId, openAccountId, onConsumeOpen: consumeOpen, onOpenAccount: openAccount, tick,
+            }) : null))
+    }
+
+    // ---------- 图标 ----------
+
+    function Icon({ size = 16 }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round',
+        'aria-hidden': true,
+      },
+        h('path', { d: 'M3 6h18M3 12h12M3 18h7' }),
+        h('circle', { cx: 19, cy: 17, r: 2.4 }),
+        h('path', { d: 'M19 19.4V22' }))
+    }
+
+    return {
+      inject: ['slots'],
+      apply(ctx) {
+        ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main',
+          key: PANEL_ID,
+        }, Panel))
+
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist',
+          id: PANEL_ID,
+          order: 6,
+          label: () => DICT.zh.nav,
+        }, (owner) => h(Icon, { size: owner?.size ?? 16 })))
+      },
+    }
+  },
+})

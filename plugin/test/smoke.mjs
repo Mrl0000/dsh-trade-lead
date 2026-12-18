@@ -1,0 +1,385 @@
+// 冒烟测试：不依赖 DSH 运行时，直接验证数据模型、去重合并、白名单打分、阶段机、KPI。
+import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { normalizeHsCode, normalizeDomain, classifyEmailType, classifyDmuRole } from '../lib/model.js'
+import { checkCodeWhitelist, scoreAccount } from '../lib/scoring.js'
+import { resolveConfig, lineDictionaries, lineScorecard } from '../lib/config.js'
+import { TradeLeadService } from '../lib/service.js'
+
+const results = []
+const test = async (name, fn) => {
+  try {
+    await fn()
+    results.push(['ok', name])
+  } catch (error) {
+    results.push(['fail', name, error.message])
+  }
+}
+
+// ---------- 纯函数 ----------
+
+await test('HS 归一：小数点不退化', () => {
+  assert.equal(normalizeHsCode('7208.1000'), '72081000')
+  assert.equal(normalizeHsCode('85235111'), '85235111')
+  assert.equal(normalizeHsCode('8471.70.90.00'), '84717090')
+  assert.equal(normalizeHsCode(''), '')
+})
+
+await test('域名归一', () => {
+  assert.equal(normalizeDomain('https://www.Example.com/path?a=1'), 'example.com')
+  assert.equal(normalizeDomain('example.com:8080'), 'example.com')
+  assert.equal(normalizeDomain('  WWW.ACME.CO.UK  '), 'acme.co.uk')
+  assert.equal(normalizeDomain('not a domain'), '')
+})
+
+await test('邮箱类型判定', () => {
+  assert.equal(classifyEmailType('info@acme.com', 'acme.com'), 'role')
+  assert.equal(classifyEmailType('sales.dept@acme.com', 'acme.com'), 'role')
+  assert.equal(classifyEmailType('purchase@acme.com', 'acme.com'), 'role')
+  // 有分隔符 → 人名邮箱
+  assert.equal(classifyEmailType('john.smith@acme.com', 'acme.com'), 'personal')
+  assert.equal(classifyEmailType('j.smith@acme.com', 'acme.com'), 'personal')
+  // local 就是域名主体 → 公司名邮箱，不是人名邮箱。
+  // 复盘里 52 个"有效个人邮箱"有 30 个是这种，算进人名会让指标虚高。
+  assert.equal(classifyEmailType('acme@acme.com', 'acme.com'), 'company')
+  assert.equal(classifyEmailType('acmestorage@acme.com', 'acme.com'), 'company')
+  // 单段无分隔符又不像域名主体 → 判不了
+  assert.equal(classifyEmailType('zhangwei@acme.com', 'acme.com'), 'unknown')
+  // 两级后缀要正确取到主体词
+  assert.equal(classifyEmailType('info@acme-storage.co.uk', 'acme-storage.co.uk'), 'role')
+  assert.equal(classifyEmailType('tang.wei@acmestorage.cn', 'acmestorage.cn'), 'personal')
+})
+
+await test('DMU 角色判定带依据', () => {
+  const ceo = classifyDmuRole('Managing Director')
+  assert.equal(ceo.role, 'economic_buyer')
+  assert.match(ceo.basis, /Managing Director/)
+
+  const buyer = classifyDmuRole('Senior Purchasing Manager')
+  assert.equal(buyer.role, 'champion')
+
+  // 技术职能只有到经理级才算把关人；专员级有没有采购否决权不明，标未判定
+  const engManager = classifyDmuRole('Engineering Manager')
+  assert.equal(engManager.role, 'technical_buyer')
+  const engStaff = classifyDmuRole('Quality Engineer')
+  assert.equal(engStaff.role, 'unknown')
+  assert.ok(engStaff.confidence < 0.5, '专员级技术岗应给低置信度')
+
+  // 「助理 + 对象」是守门人，「助理经理」是次级管理者——不能靠谁先出现来判
+  assert.equal(classifyDmuRole('Assistant to the Managing Director').role, 'gatekeeper')
+  assert.equal(classifyDmuRole('Assistant Purchasing Manager').role, 'champion')
+
+  const unknown = classifyDmuRole('')
+  assert.equal(unknown.role, 'unknown')
+})
+
+await test('DMU：越南/亚洲常见一把手职称必须判成经济决策人', () => {
+  // 「General Director」是越南公司最常用的总经理职称。
+  // 曾经漏收，导致所有越南本地公司的老板都被判成 unknown（真跑 2026-12-16 踩到）。
+  for (const title of [
+    'General Director',
+    'Managing Director',
+    'General Manager',
+    'Tổng Giám Đốc',
+    'Giám Đốc',
+    'Chairman',
+    'President',
+  ]) {
+    const r = classifyDmuRole(title)
+    assert.equal(r.role, 'economic_buyer', `${title} 应判成经济决策人，实际 ${r.role}（${r.basis}）`)
+    assert.ok(r.confidence >= 0.8, `${title} 置信度应 ≥ 0.8，实际 ${r.confidence}`)
+  }
+
+  // 但「Director」单独出现时职能不明，不能硬判成决策人
+  const bareDirector = classifyDmuRole('Director')
+  assert.equal(bareDirector.role, 'unknown', 'Director 单独出现职能不明，应标未判定')
+})
+
+await test('DMU：越南语采购职称能识别', () => {
+  // 越南本地公司职位常用越南语。判错会导致真采购负责人被埋掉。
+  const truongPhong = classifyDmuRole('Trưởng Phòng Mua Hàng')
+  assert.equal(truongPhong.role, 'champion', `越南语采购经理应判 champion，实际 ${truongPhong.role}`)
+
+  const nhanVien = classifyDmuRole('Nhân viên mua hàng')
+  assert.equal(nhanVien.role, 'champion', `越南语采购专员应判 champion（低置信度），实际 ${nhanVien.role}`)
+  assert.ok(nhanVien.confidence < 0.8, '专员级采购应给较低置信度')
+})
+
+// ---------- 白名单：847170 必须能通过（这是原包的致命 bug） ----------
+
+await test('白名单：847170 作为 SSD 合法次码能通过', () => {
+  const whitelist = {
+    include: ['85235111', '84717090', '84717020'],
+    exclude: ['85235121', '85238020', '9901'],
+  }
+  const ok = checkCodeWhitelist(['84717090'], whitelist)
+  assert.equal(ok.pass, true, '上次码必须命中白名单')
+
+  const okMain = checkCodeWhitelist(['85235111'], whitelist)
+  assert.equal(okMain.pass, true)
+
+  // 该剔的仍然要剔
+  const bad = checkCodeWhitelist(['85235121'], whitelist)
+  assert.equal(bad.pass, false)
+  assert.match(bad.reason, /排除表/)
+
+  const notListed = checkCodeWhitelist(['84715000'], whitelist)
+  assert.equal(notListed.pass, false, '847150 单板电脑不在白名单，应出池')
+})
+
+// ---------- 打分 ----------
+
+// 评分卡是数据：引擎（scoring.js）不动，换产品线 = 换 config 里的 scorecard
+const config = resolveConfig({
+  activeProductLine: 'SATA-SSD',
+  productLines: {
+    'SATA-SSD': {
+      label: 'SATA 固态硬盘',
+      codeWhitelist: {
+        include: ['85235111', '85235100', '84717090', '84717020'],
+        exclude: ['85235121', '85238020', '9901'],
+      },
+      categoryWords: ['ssd', 'solid state drive', 'nvme'],
+    },
+  },
+  dictionaries: {
+    peerWords: ['micron', 'samsung', 'sk hynix', 'kioxia', 'sandisk'],
+  },
+})
+
+const dicts = lineDictionaries(config, 'SATA-SSD')
+const template = lineScorecard(config, 'SATA-SSD')
+const scoringOpts = { template, dictionaries: dicts, scoring: config.scoring }
+
+await test('打分：A 池好客户', () => {
+  const account = {
+    name: 'Acme Storage Sdn Bhd',
+    domain: 'acme-storage.com',
+    productLine: 'SATA-SSD',
+    description: 'SOLID STATE DRIVE 2.5 INCH SATA SSD',
+    hsCodes: ['85235111', '84717090'],
+    shipment: { shipmentCount: 18, daysSinceLastShipment: 45, supplierCount: 4 },
+    entityNature: 'terminal',
+    productionVerified: true,
+    evidence: [
+      { source: 'https://acme-storage.com', strength: 'strong' },
+      { source: 'https://linkedin.com/company/acme', strength: 'strong' },
+      { source: '', strength: 'weak' },
+    ],
+    contactSummary: { personalEmailCount: 2, roleEmailCount: 1 },
+  }
+  const result = scoreAccount(account, scoringOpts)
+  assert.equal(result.hardFail, false)
+  assert.equal(result.tier, 'A', `期望 A，实际 ${result.tier}（分 ${result.score}）`)
+  assert.equal(result.confidence, 60)
+  assert.equal(result.parts.length, template.dimensions.length)
+  assert.equal(result.gates.length, template.gates.length)
+})
+
+await test('打分：同行被 G4 拦下', () => {
+  const account = {
+    name: 'Samsung Electronics',
+    domain: 'samsung.com',
+    productLine: 'SATA-SSD',
+    description: 'SSD SOLID STATE DRIVE',
+    hsCodes: ['85235111'],
+    shipment: {},
+    evidence: [],
+  }
+  const result = scoreAccount(account, scoringOpts)
+  assert.equal(result.hardFail, true)
+  assert.equal(result.tier, 'C')
+  assert.ok(result.blockedBy.includes('G4'))
+})
+
+await test('打分：软件载体被 G6 拦下', () => {
+  const account = {
+    name: 'Software Distributor Ltd',
+    domain: 'sw.com',
+    productLine: 'SATA-SSD',
+    description: 'USB DRIVE THAT CONTAINS SOFTWARE',
+    hsCodes: ['85235111'],
+    shipment: {},
+    evidence: [],
+  }
+  const result = scoreAccount(account, scoringOpts)
+  assert.equal(result.hardFail, true)
+  assert.ok(result.blockedBy.includes('G6'))
+})
+
+await test('打分：G7 待核最高只能到 B', () => {
+  const account = {
+    name: 'Acme Storage Sdn Bhd',
+    domain: 'acme-storage.com',
+    productLine: 'SATA-SSD',
+    description: 'SOLID STATE DRIVE 2.5 INCH SATA SSD',
+    hsCodes: ['85235111', '84717090'],
+    shipment: { shipmentCount: 18, daysSinceLastShipment: 45, supplierCount: 4 },
+    entityNature: 'terminal',
+    productionVerified: undefined,
+    evidence: [{ source: 'https://acme-storage.com', strength: 'strong' }],
+    contactSummary: { personalEmailCount: 2, roleEmailCount: 1 },
+  }
+  const result = scoreAccount(account, scoringOpts)
+  assert.equal(result.pendingProductionReview, true)
+  assert.notEqual(result.tier, 'A')
+  assert.equal(result.tier, 'B')
+})
+
+await test('打分：规模缺失时不填 0 当作小客户', () => {
+  const withMissing = scoreAccount({
+    name: 'Acme', domain: 'acme.com', productLine: 'SATA-SSD',
+    description: 'SSD', hsCodes: ['85235111'],
+    shipment: {}, entityNature: 'terminal', productionVerified: true,
+    evidence: [], contactSummary: {},
+  }, scoringOpts)
+  const scalePart = withMissing.parts.find((p) => p.key === 'scaleActivity')
+  assert.match(scalePart.basis, /缺失/)
+})
+
+await test('打分：没有评分卡的产品线必须明确报错，不静默给分', () => {
+  assert.throws(
+    () => scoreAccount({ productLine: 'NOPE', hsCodes: [] }, { template: null, dictionaries: dicts }),
+    /缺少评分卡模板/,
+  )
+})
+
+await test('三条产品线各有自己的评分卡，权重合计正常', () => {
+  for (const key of Object.keys(config.productLines)) {
+    const tpl = lineScorecard(config, key)
+    assert.ok(Array.isArray(tpl?.gates) && tpl.gates.length > 0, `${key} 缺门槛`)
+    assert.ok(Array.isArray(tpl?.dimensions) && tpl.dimensions.length > 0, `${key} 缺维度`)
+    const sum = tpl.dimensions.reduce((s, d) => s + d.max, 0)
+    // A 阈值必须低于或等于满分，否则该线永远进不了 A 池
+    assert.ok(tpl.tierThresholds.A <= sum, `${key} 的 A 阈值 ${tpl.tierThresholds.A} 高于满分 ${sum}`)
+  }
+})
+
+// ---------- 服务层：内存态跑一遍完整链路 ----------
+
+await test('服务层：导入合并 + 打分 + 阶段机 + KPI', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trade-lead-test-'))
+  try {
+    const service = new TradeLeadService(config)
+    service.store.root = dir
+    service.store.file = join(dir, 'state.json')
+    service.store.state = null
+    service.store.mtimeMs = 0
+
+    const batch = await service.createBatch({
+      name: '马来西亚 SSD 测试批',
+      country: '马来西亚',
+      hsCodes: ['85235111'],
+    })
+    assert.ok(batch.id)
+
+    // 同一家公司两条记录 → 合并成一个账户
+    const report = await service.importRows(batch.id, [
+      {
+        name: 'Acme Storage Sdn Bhd', domain: 'https://www.acme-storage.com/about',
+        country: '马来西亚', hsCode: '85235111', description: 'SATA SSD 2.5 inch',
+        shipmentCount: 10, daysSinceLastShipment: 60, sourceUrl: 'https://huisi.example/1',
+      },
+      {
+        name: 'ACME STORAGE SDN BHD', domain: 'acme-storage.com',
+        country: '马来西亚', hsCode: '8471.70.90', description: 'SSD UNIT',
+        shipmentCount: 6, daysSinceLastShipment: 30, sourceUrl: 'https://huisi.example/2',
+      },
+      { name: '', domain: 'empty.com' },
+    ])
+    assert.equal(report.created, 1)
+    assert.equal(report.merged, 1)
+    assert.equal(report.skipped.length, 1)
+
+    const state = await service.state()
+    const account = Object.values(state.accounts)[0]
+    assert.equal(account.hsCodes.length, 2, '两个编码都要保留')
+    assert.equal(account.shipment.shipmentCount, 16, '按家聚合频次')
+    assert.equal(account.shipment.daysSinceLastShipment, 30, '取最近一次')
+
+    // 打分
+    const summary = await service.scoreBatch(batch.id)
+    assert.equal(summary.scored, 1)
+
+    // 阶段机：前进
+    await service.advanceStage(account.id, 'S2')
+    let after = await service.state()
+    assert.equal(after.accounts[account.id].stage, 'S2')
+
+    // 跳过一阶应报错
+    await assert.rejects(() => service.advanceStage(account.id, 'S4'), /只能前进一阶/)
+
+    // 前进到 S3、S4
+    await service.advanceStage(account.id, 'S3')
+    await service.advanceStage(account.id, 'S4')
+
+    // 退回必须带 reason
+    await assert.rejects(() => service.advanceStage(account.id, 'S3'), /必须写明 reason/)
+    await service.advanceStage(account.id, 'S3', { reason: '深挖证据不足' })
+
+    after = await service.state()
+    assert.equal(after.stageLogs.at(-1).reason, '深挖证据不足')
+
+    // 联系人 + 邮箱类型自动判定
+    const contact = await service.upsertContact({
+      accountId: account.id,
+      name: 'John Smith',
+      title: 'Purchasing Manager',
+      emails: ['john.smith@acme-storage.com', 'info@acme-storage.com'],
+      sourceUrl: 'https://acme-storage.com/team',
+    })
+    assert.equal(contact.role, 'champion')
+    assert.equal(contact.emails[0].type, 'personal')
+    assert.equal(contact.emails[1].type, 'role')
+
+    // 验证回填
+    await service.updateEmailVerification(contact.id, 'john.smith@acme-storage.com', 'smtp_valid')
+
+    // 联系人汇总回写账户
+    const stateAfter = await service.state()
+    assert.equal(stateAfter.accounts[account.id].contactSummary.personalEmailCount, 1)
+    assert.equal(stateAfter.accounts[account.id].contactSummary.roleEmailCount, 1)
+
+    // 触达 + 发信结果导入（不实现发信，只有导入）
+    await service.recordTouch({
+      accountId: account.id, contactId: contact.id,
+      channel: 'email', deliveryStatus: 'bounced_hard', source: 'manual',
+    })
+    const sendReport = await service.importSendResults([
+      { domain: 'acme-storage.com', email: 'info@acme-storage.com', deliveryStatus: 'sent' },
+      { domain: 'unknown-company.com', deliveryStatus: 'sent' },
+    ])
+    assert.equal(sendReport.matched, 1)
+    assert.equal(sendReport.unmatched.length, 1)
+
+    // 看板
+    const dashboard = await service.dashboard(batch.id)
+    assert.equal(dashboard.total, 1)
+    assert.ok(dashboard.stages.some((s) => s.key === 'S3' && s.count === 1))
+
+    // KPI：目标是告警不是阻断
+    const kpi = await service.kpi(batch.id)
+    assert.ok(kpi.metrics.personalEmailRatio > 0)
+    assert.ok(Array.isArray(kpi.warnings))
+    assert.equal(kpi.emails.personal, 1)
+    assert.equal(kpi.emails.role, 1)
+
+    // 账户详情
+    const detail = await service.accountDetail(account.id)
+    assert.equal(detail.grouped.champion.length, 1)
+    assert.ok(detail.stageLogs.length >= 4)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ---------- 报告 ----------
+const failed = results.filter(([status]) => status === 'fail')
+for (const [status, name, message] of results) {
+  console.log(`${status === 'ok' ? 'PASS' : 'FAIL'}  ${name}${message ? `\n        ${message}` : ''}`)
+}
+console.log(`\n${results.length - failed.length}/${results.length} 通过`)
+if (failed.length > 0) process.exitCode = 1

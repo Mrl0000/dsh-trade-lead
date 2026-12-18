@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Trade lead development",
+    "description": "Turns customs-data collection, cleaning, fit scoring, decision-maker research, email verification and CRM handoff into one visible pipeline. Open the panel from the Trade lead entry in the sidebar; its three tabs are the pipeline board, the fit scorecard and the decision-maker cards. Scoring uses seven boolean gates (code whitelist, not a peer, not a non-production entity, not a software carrier, category match, named entity, production verified) plus five weighted dimensions, producing tiers A, B and C. Decision makers are grouped as economic buyer, champion, technical buyer and gatekeeper, and every email carries its type and verification status. Management targets (personal-email share, hard-bounce rate, reply rate) warn without blocking. This version does not send mail or track delivery; touch results arrive only through import."
+  }
+}

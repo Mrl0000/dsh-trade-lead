@@ -1,0 +1,140 @@
+{
+  "steps": [
+    {
+      "step": "登录检查",
+      "ok": true
+    },
+    {
+      "step": "面板展开",
+      "ok": false
+    },
+    {
+      "step": "数据源 SID 401",
+      "ok": true,
+      "detail": {
+        "tags": [
+          "越南"
+        ]
+      }
+    },
+    {
+      "step": "日期 yyyyMM",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "r": {
+          "a": [
+            "202401",
+            "202406"
+          ],
+          "searchModelTouched": 1
+        }
+      }
+    },
+    {
+      "step": "海关编码",
+      "ok": true,
+      "detail": {
+        "hs": {
+          "ok": true
+        },
+        "hsClick": {
+          "ok": true,
+          "clicked": "85235111"
+        },
+        "hsTags": {
+          "tags": [
+            "85235111"
+          ]
+        }
+      }
+    },
+    {
+      "step": "提交并出结果",
+      "ok": true,
+      "detail": {
+        "rowCount": 10,
+        "echo": {
+          "monthEcho": "月份在 202401 到 202406 之间",
+          "dataSourceEcho": "数据源=越南",
+          "hsEcho": "海关编码以85235111开头"
+        }
+      }
+    }
+  ],
+  "data": {
+    "echo": {
+      "monthEcho": "月份在 202401 到 202406 之间",
+      "dataSourceEcho": "数据源=越南",
+      "hsEcho": "海关编码以85235111开头"
+    },
+    "pager": {
+      "found": true,
+      "numberCount": 11,
+      "lastPage": "267",
+      "activePage": "1",
+      "totalText": null,
+      "hasTotalEl": false,
+      "jumpValue": "1",
+      "sizeValue": "10条/页",
+      "nextDisabled": false,
+      "fullText": "12345678910267 前往页",
+      "parentCls": "pagination-container notranslate dataSizeLimit"
+    },
+    "page1": {
+      "rowCount": 10,
+      "rows": [
+        [
+          "1",
+          "2024-06-29",
+          "85235111",
+          "89846",
+          "UNWRITTEN MEMORY CARD SANDISK FLASH CARD SDSQXAV-1T00-GN6MN, EXTREME USD, 190/130MB/ SDSQXAV-1T00-GN6MN (100% NEW)",
+          "SPRING PERMANENT COMPUTER JOINT STOCK COMPANY",
+          "WESTERN DIGITAL (SINGAPORE) PTE. LTD.",
+          "CHINA",
+          "9510.00",
+          "95.1000"
+        ],
+        [
+          "2",
+          "2024-06-29",
+          "85235111",
+          "89846",
+          "UNRECORDED MEMORY CARD SANDISK FLASH CARD SDSQXCD-512G-GN6MA, EXTREME PRO USD, 200/140MB/ SDSQXCD-512G-GN6MA (100% NEW)",
+          "SPRING PERMANENT COMPUTER JOINT STOCK COMPANY",
+          "WESTERN DIGITAL (SINGAPORE) PTE. LTD.",
+          "CHINA",
+          "6552.00",
+          "54.6000"
+        ],
+        [
+          "3",
+          "2024-06-29",
+          "85235111",
+          "89846",
+          "UNRECORDED MEMORY CARD SANDISK FLASH CARD SDSQXAV-512G-GN6MN, EXTREME USD, 190/130MB/ SDSQXAV-512G-GN6MN (100% NEW)",
+          "SPRING PERMANENT COMPUTER JOINT STOCK COMPANY",
+          "WESTERN DIGITAL (SINGAPORE) PTE. LTD.",
+          "MALAYSIA",
+          "8300.00",
+          "41.5000"
+        ]
+      ],
+      "currentPage": "1"
+    }
+  },
+  "session": "ufig",
+  "lines": [
+    "session = ufig",
+    "登录 = {\"url\":\"https://g6.globalwits.cn/tradesearch/index\",\"isLogin\":false}",
+    "面板 x = {\"raw\":0}",
+    "数据源 = {\"tags\":[\"越南\"]}",
+    "日期 = {\"ok\":true,\"r\":{\"a\":[\"202401\",\"202406\"],\"searchModelTouched\":1}}",
+    "海关编码 = {\"tags\":[\"85235111\"]}",
+    "\n=== 提交 ===",
+    "结果行数 = 10 当前页 = 1",
+    "顶部回显 = {\"monthEcho\":\"月份在 202401 到 202406 之间\",\"dataSourceEcho\":\"数据源=越南\",\"hsEcho\":\"海关编码以85235111开头\"}",
+    "分页器 = {\n \"found\": true,\n \"numberCount\": 11,\n \"lastPage\": \"267\",\n \"activePage\": \"1\",\n \"totalText\": null,\n \"hasTotalEl\": false,\n \"jumpValue\": \"1\",\n \"sizeValue\": \"10条/页\",\n \"nextDisabled\": false,\n \"fullText\": \"12345678910267 前往页\",\n \"parentCls\": \"pagination-container notranslate dataSizeLimit\"\n}"
+  ]
+}

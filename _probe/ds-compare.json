@@ -1,0 +1,20 @@
+session = qibq
+登录 = {"url":"https://g6.globalwits.cn/tradesearch/index","isLogin":false}
+  面板 x = 0
+面板已展开
+
+========== 第 1 轮 ==========
+  弹窗方式: ❌ 6404ms 弹窗正文全空（需刷新）
+  组件方式: ✅ 4314ms ["越南"]
+
+========== 第 2 轮 ==========
+ERROR evaluate 失败：{
+  "ok": false,
+  "tab_id": 2130687164,
+  "error": {
+    "text": "TypeError: Cannot read properties of undefined (reading 'scrollIntoView')\n    at <anonymous>:15:7\n    at <anonymous>:18:5",
+    "line": 15,
+    "column": 6
+  },
+  "verified": false
+}

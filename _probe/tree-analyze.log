@@ -1,0 +1,463 @@
+session = zzld
+
+=== 1. country.tree 统计 ===
+{
+ "stats": {
+  "roots": 2,
+  "level1": 10,
+  "level2": 0,
+  "leaves": 310,
+  "depth": 2
+ },
+ "sampleLeafPaths": [
+  {
+   "path": "进口国 > 北美和大洋洲 > 全球统计进口(年度 新版)",
+   "titleCN": "全球统计进口(年度 新版)",
+   "type": 1,
+   "value": "990"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 全球统计进口(年度)",
+   "titleCN": "全球统计进口(年度)",
+   "type": 1,
+   "value": "994"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 全球统计进口(月度 新版)",
+   "titleCN": "全球统计进口(月度 新版)",
+   "type": 1,
+   "value": "992"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 全球统计进口(月度)",
+   "titleCN": "全球统计进口(月度)",
+   "type": 1,
+   "value": "996"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 美国",
+   "titleCN": "美国",
+   "type": 1,
+   "value": "100"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 美国新版",
+   "titleCN": "美国新版",
+   "type": 1,
+   "value": "101"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 美国进口统计",
+   "titleCN": "美国进口统计",
+   "type": 1,
+   "value": "107"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 美国船东提单",
+   "titleCN": "美国船东提单",
+   "type": 1,
+   "value": "102"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 墨西哥",
+   "titleCN": "墨西哥",
+   "type": 1,
+   "value": "501"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 墨西哥新版",
+   "titleCN": "墨西哥新版",
+   "type": 1,
+   "value": "495"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 墨西哥海运",
+   "titleCN": "墨西哥海运",
+   "type": 1,
+   "value": "498"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 墨西哥空运",
+   "titleCN": "墨西哥空运",
+   "type": 1,
+   "value": "492"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 墨西哥旧版",
+   "titleCN": "墨西哥旧版",
+   "type": 1,
+   "value": "491"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 墨西哥补充版",
+   "titleCN": "墨西哥补充版",
+   "type": 1,
+   "value": "497"
+  },
+  {
+   "path": "进口国 > 北美和大洋洲 > 墨西哥发票",
+   "titleCN": "墨西哥发票",
+   "type": 1,
+   "value": "502"
+  }
+ ]
+}
+
+=== 2. tree 第一层 ===
+[
+ {
+  "root": "进口国",
+  "value": "0",
+  "type": 0,
+  "childCount": 5,
+  "children": [
+   {
+    "titleCN": "北美和大洋洲",
+    "type": 1,
+    "value": "NA",
+    "childCount": 34
+   },
+   {
+    "titleCN": "南美洲",
+    "type": 1,
+    "value": "SA",
+    "childCount": 38
+   },
+   {
+    "titleCN": "亚洲",
+    "type": 1,
+    "value": "AS",
+    "childCount": 47
+   },
+   {
+    "titleCN": "欧洲",
+    "type": 1,
+    "value": "EU",
+    "childCount": 14
+   },
+   {
+    "titleCN": "非洲",
+    "type": 1,
+    "value": "AF",
+    "childCount": 36
+   }
+  ]
+ },
+ {
+  "root": "出口国",
+  "value": "1",
+  "type": 0,
+  "childCount": 5,
+  "children": [
+   {
+    "titleCN": "北美和大洋洲",
+    "type": 2,
+    "value": "NA",
+    "childCount": 28
+   },
+   {
+    "titleCN": "南美洲",
+    "type": 2,
+    "value": "SA",
+    "childCount": 27
+   },
+   {
+    "titleCN": "亚洲",
+    "type": 2,
+    "value": "AS",
+    "childCount": 45
+   },
+   {
+    "titleCN": "欧洲",
+    "type": 2,
+    "value": "EU",
+    "childCount": 13
+   },
+   {
+    "titleCN": "非洲",
+    "type": 2,
+    "value": "AF",
+    "childCount": 28
+   }
+  ]
+ }
+]
+
+=== 3. dic 样本 ===
+{
+ "keyCount": 310,
+ "samples": [
+  {
+   "k": "100",
+   "v": {
+    "newAddSign": 0,
+    "isMajor": 1002,
+    "notExport": null,
+    "type": 1,
+    "titleCN": "美国",
+    "titleEN": "United States",
+    "value": "100",
+    "imgName": "America",
+    "docCount": 0,
+    "otherType": 0,
+    "searchCode": "US",
+    "pinYinQuanPin": "meiguo",
+    "pinYinFirst": "mg",
+    "ShowInVisualization": true,
+    "IsVisualization": true,
+    "recDataSource": false,
+    "sidCountry": "美国",
+    "sidCountryEN": "America",
+    "sidDesc": "数据源:美国\n数据类型:提单数据\n货物运输方式:海运\n更新周期:按天更新\n数据范围:201401-202612",
+    "sidDescEN": "Data Source: United States\nData Type: Bill of Lading Data\nModes of Transportation: By sea\nUpdate Period: By day\nData Range:201401-202612",
+    "bfState": "NA",
+    "continent": "北美和大洋洲",
+    "continent_EN": "North America and Oceania",
+    "hasHscodeDesc": false
+   }
+  },
+  {
+   "k": "101",
+   "v": {
+    "newAddSign": 0,
+    "isMajor": 1006,
+    "notExport": null,
+    "type": 1,
+    "titleCN": "美国新版",
+    "titleEN": "United States(NEW)",
+    "value": "101",
+    "imgName": "America",
+    "docCount": 0,
+    "otherType": 0,
+    "searchCode": "US",
+    "pinYinQuanPin": "meiguoxinban",
+    "pinYinFirst": "mgxb",
+    "ShowInVisualization": false,
+    "IsVisualization": false,
+    "recDataSource": false,
+    "sidCountry": "美国",
+    "sidCountryEN": "America",
+    "sidDesc": "数据源:美国新版\n数据类型:名录数据\n货物运输方式:全运输\n更新周期:按月更新\n数据范围:201201-202611",
+    "sidDescEN": "Data Source: United States(NEW)\nData Type: Directory Data\nModes of Transportation: All modes \nUpdate Period: Monthly update\nData Range:201201-202611",
+    "bfState": "NA",
+    "continent": "北美和大洋洲",
+    "continent_EN": "North America and Oceania",
+    "hasHscodeDesc": false
+   }
+  },
+  {
+   "k": "102",
+   "v": {
+    "newAddSign": 0,
+    "isMajor": 1014,
+    "notExport": null,
+    "type": 1,
+    "titleCN": "美国船东提单",
+    "titleEN": "United States (MBL)",
+    "value": "102",
+    "imgName": "America",
+    "docCount": 0,
+    "otherType": 0,
+    "searchCode": "US",
+    "pinYinQuanPin": "meiguochuandongtidan",
+    "pinYinFirst": "mgcdtd",
+    "ShowInVisualization": true,
+    "IsVisualization": true,
+    "recDataSource": false,
+    "sidCountry": "美国",
+    "sidCountryEN": "America",
+    "sidDesc": "数据源:美国船东提单\n数据类型:提单数据\n货物运输方式:海运\n更新周期:按天更新\n数据范围:202301-202612",
+    "sidDescEN": "Data Source: United States(MBL)\nData Type: Bill of Lading Data\nModes of Transportation: By sea\nUpdate Period: By day\nData Range:202301-202612",
+    "bfState": "NA",
+    "continent": "北美和大洋洲",
+    "continent_EN": "North America and Oceania",
+    "hasHscodeDesc": false
+   }
+  },
+  {
+   "k": "103",
+   "v": {
+    "newAddSign": 0,
+    "isMajor": 1004,
+    "notExport": null,
+    "type": 2,
+    "titleCN": "美国出口",
+    "titleEN": "United States(EXP)",
+    "value": "103",
+    "imgName": "America",
+    "docCount": 0,
+    "otherType": 0,
+    "searchCode": "US",
+    "pinYinQuanPin": "meiguochukou",
+    "pinYinFirst": "mgck",
+    "ShowInVisualization": true,
+    "IsVisualization": true,
+    "recDataSource": false,
+    "sidCountry": "美国",
+    "sidCountryEN": "America",
+    "sidDesc": "数据源:美国出口\n数据类型:提单数据\n货物运输方式:海运\n更新周期:按月更新\n数据范围:201401-202609",
+    "sidDescEN": "Data Source: United States(EXP)\nData Type: Bill of Lading Data\nModes of Transportation: By sea\nUpdate Period: Monthly update\nData Range:201401-202609",
+    "bfState": "NA",
+    "continent": "北美和大洋洲",
+    "continent_EN": "North America and Oceania",
+    "hasHscodeDesc": false
+   }
+  },
+  {
+   "k": "105",
+   "v": {
+    "newAddSign": 0,
+    "isMajor": 1008,
+    "notExport": null,
+    "type": 2,
+    "titleCN": "美国出口新版",
+    "titleEN": "United States(NEW EXP)",
+    "value": "105",
+    "imgName": "America",
+    "docCount": 0,
+    "otherType": 0,
+    "searchCode": "US",
+    "pinYinQuanPin": "meiguochukouxinban",
+    "pinYinFirst": "mgckxb",
+    "ShowInVisualization": true,
+    "IsVisualization": true,
+    "recDataSource": false,
+    "sidCountry": "美国",
+    "sidCountryEN": "America",
+    "sidDesc": "数据源:美国出口新版\n数据类型:提单数据\n货物运输方式:海运\n更新周期:一次性提供\n数据范围:201601-202306",
+    "sidDescEN": "Data Source: United States(EXP NEW)\nData Type: Bill of Lading Data\nModes of Transportation: By sea\nUpdate Period: One-time offer\nData Range:201601-202306",
+    "bfState": "NA",
+    "continent": "北美和大洋洲",
+    "continent_EN": "North America and Oceania",
+    "hasHscodeDesc": false
+   }
+  },
+  {
+   "k": "107",
+   "v": {
+    "newAddSign": 0,
+    "isMajor": 1010,
+    "notExport": null,
+    "type": 1,
+    "titleCN": "美国进口统计",
+    "titleEN": "United States(Stats)",
+    "value": "107",
+    "imgName": "America",
+    "docCount": 0,
+    "otherType": 2,
+    "searchCode": "US",
+    "pinYinQuanPin": "meiguojinkoutongji",
+    "pinYinFirst": "mgjktj",
+    "ShowInVisualization": true,
+    "IsVisualization": true,
+    "recDataSource": false,
+    "sidCountry": "美国",
+    "sidCountryEN": "America",
+    "sidDesc": "数据源:美国进口统计\n数据类型:统计数据\n货物运输方式:全运输\n更新周期:按月更新\n数据范围:201401-202610",
+    "sidDescEN": "Data Source: United States Stats\nData Type:  Statistical Data\nModes of Transportation: All modes \nUpdate Period: Monthly update\nData Range:201401-202610",
+    "bfState": "NA",
+    "continent": "北美和大洋洲",
+    "continent_EN": "North America and Oceania",
+    "hasHscodeDesc": false
+   }
+  },
+  {
+   "k": "109",
+   "v": {
+    "newAddSign": 0,
+    "isMajor": 1012,
+    "notExport": null,
+    "type": 2,
+    "titleCN": "美国出口统计",
+    "titleEN": "United States(Stats EXP)",
+    "value": "109",
+    "imgName": "America",
+    "docCount": 0,
+    "otherType": 2,
+    "searchCode": "US",
+    "pinYinQuanPin": "meiguochukoutongji",
+    "pinYinFirst": "mgcktj",
+    "ShowInVisualization": true,
+    "IsVisualization": true,
+    "recDataSource": false,
+    "sidCountry": "美国",
+    "sidCountryEN": "America",
+    "sidDesc": "数据源:美国出口统计\n数据类型:统计数据\n货物运输方式:全运输\n更新周期:按月更新\n数据范围:201401-202610",
+    "sidDescEN": "Data Source: United States Stats(EXP)\nData Type: Statistical Data\nModes of Transportation: All modes \nUpdate Period: Monthly update\nData Range:201401-202610",
+    "bfState": "NA",
+    "continent": "北美和大洋洲",
+    "continent_EN": "North America and Oceania",
+    "hasHscodeDesc": false
+   }
+  },
+  {
+   "k": "111",
+   "v": {
+    "newAddSign": 0,
+    "isMajor": 3506,
+    "notExport": null,
+    "type": 1,
+    "titleCN": "巴拉圭",
+    "titleEN": "Paraguay",
+    "value": "111",
+    "imgName": "Paraguay",
+    "docCount": 0,
+    "otherType": 0,
+    "searchCode": "PY",
+    "pinYinQuanPin": "balagui",
+    "pinYinFirst": "blg",
+    "ShowInVisualization": true,
+    "IsVisualization": true,
+    "recDataSource": false,
+    "sidCountry": "巴拉圭",
+    "sidCountryEN": "Paraguay",
+    "sidDesc": "数据源:巴拉圭\n数据类型:关单数据\n货物运输方式:全运输\n更新周期:一次性提供\n数据范围:201401-202208",
+    "sidDescEN": "Data Source: Paraguay\nData Type:  Customs Declaration Data\nModes of Transportation: All modes \nUpdate Period: One-time offer\nData Range:201401-202208",
+    "bfState": "SA",
+    "continent": "南美洲",
+    "continent_EN": "South America",
+    "hasHscodeDesc": false
+   }
+  }
+ ]
+}
+
+=== 4. consumerManage state ===
+{
+ "sourceList": {
+  "type": "array",
+  "len": 2,
+  "sample": "{\"label\":\"环球搜\",\"value\":\"1\"}"
+ },
+ "socialList": {
+  "type": "array",
+  "len": 8,
+  "sample": "{\"label\":\"Facebook\",\"value\":\"1\"}"
+ },
+ "groupList": {
+  "type": "array",
+  "len": 0,
+  "sample": null
+ },
+ "countryList": {
+  "type": "array",
+  "len": 0,
+  "sample": null
+ },
+ "formGloableSearch": {
+  "type": "boolean",
+  "value": false
+ },
+ "jumpParamsCompanyName": {
+  "type": "string",
+  "value": ""
+ }
+}
+
+=== 5. 关键方法源码 ===
+{
+ "dataSourceList": "function(){this.$refs.country.show()}",
+ "getUserCountries": "function(){this.countryLoading=!0,this.sourceList=[];var e=Object(s[\"q\"])(this.$store.getters.countryTree),t=this.$store.state.user.userSid,r=0,n=0,a=0;for(r=0;r<e.length;r++){var i=e[r].children;for(n=0;n<i.length;n++){var o=i[n].children;for(a=0;a<o.length;a++){var l=o[a],c=l.value,h=t.indexOf(c),d=(this.WordRptService||this.TradeCondition)&&!l.ShowInVisualization;h<0||d?(o.splice(a,1),a--,this.VisualizationHideSids.push(c)):this.sourceList.push(l)}0===o.length&&(i.splice(n,1),n--)}0===i.length&&(e.splice(r,1),r--)}this.taglist.items=e,this.countryLoading=!1}",
+ "countrysave": "function(e){this.setSID(e)}",
+ "simpleConditionDialog": "function(e){var t=this;this.showSimpleConditionDialog=!0,this.simpleConditionDialogContent=e,this.$nextTick((function(){\"DataRange\"===e&&t.setDate(\"dateObj_SimpleCondition_Dialog\",!1)}))}"
+}
