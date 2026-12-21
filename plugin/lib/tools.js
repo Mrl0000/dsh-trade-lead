@@ -351,10 +351,13 @@ export function buildToolDefinitions(service) {
         + 'unknown the field stays null, so pass isDecisionMaker explicitly once a human has confirmed it. '
         + 'relationship (champion, blocker, neutral, untouched) is independent of function. Every email '
         + 'records its type (personal, role, company, unknown) classified from the local part, its '
-        + 'verification status, and the channel it came from. The contact keeps a quality score that '
-        + 'multiplies tag confidence, channel trust, verification strength and completeness, so a guessed '
-        + 'address never scores high even when the role is certain. sourceUrl becomes part of the evidence '
-        + 'chain.',
+        + 'verification status, and the channel it came from. A person keeps two separate conclusions: '
+        + 'a trust score (0-100) computed as tag confidence times reach times completeness, and emailReady, '
+        + 'whether the mail can be sent at all. Pass every contact route you found, not just email: '
+        + 'phones, whatsapp, zalo, telegram, line, kakao, wechat, linkedin. Each route counts as a separate '
+        + 'reach channel, so a person found only on WhatsApp is not treated as unreachable. A hard-bounced '
+        + 'or SMTP-invalid email is dropped from the channel set instead of being scored. sourceUrl becomes '
+        + 'part of the evidence chain.',
       parameters: {
         type: 'object',
         properties: {
@@ -404,12 +407,26 @@ export function buildToolDefinitions(service) {
           channel: {
             type: 'string',
             description:
-              'Where this contact came from: official_site, linkedin_person, linkedin_company, trade_show, '
-              + 'enrichment_api, google_search, pattern_guess. Drives the channel-trust factor.',
+              'Where this contact came from: registry, official_site, linkedin_person, linkedin_company, '
+              + 'trade_show, enrichment_api, google_search, pattern_guess. Drives the source-trust factor. '
+              + 'registry is the company registration database: it yields names and titles reliably but '
+              + 'almost never email.',
           },
-          phones: { type: 'array', items: { type: 'string' }, description: 'Phone numbers.' },
-          whatsapp: { type: 'string', description: 'WhatsApp number.' },
-          linkedin: { type: 'string', description: 'LinkedIn profile URL.' },
+          phones: {
+            type: 'array',
+            items: {},
+            description:
+              'Phone numbers. A bare string is accepted, with the source channel recorded as unknown. When '
+              + 'you know where the number came from, pass { value, channel } instead so the number is '
+              + 'weighed by its real source trust.',
+          },
+          whatsapp: { type: 'string', description: 'WhatsApp number or handle.' },
+          zalo: { type: 'string', description: 'Zalo id, phone number or profile URL.' },
+          telegram: { type: 'string', description: 'Telegram handle or phone number.' },
+          line: { type: 'string', description: 'LINE id.' },
+          kakao: { type: 'string', description: 'KakaoTalk id.' },
+          wechat: { type: 'string', description: 'WeChat id. Last-resort route for overseas buyers.' },
+          linkedin: { type: 'string', description: 'LinkedIn profile URL; also makes LinkedIn direct message a reach channel.' },
           sourceUrl: { type: 'string', description: 'Where this person was found.' },
         },
         required: ['accountId'],
@@ -422,12 +439,15 @@ export function buildToolDefinitions(service) {
       name: 'trade_lead_contact_quality',
       description:
         'Read how trustworthy each contact of an account is. Returns one row per contact with its function '
-        + 'tags, tag basis, decision-maker state and basis, relationship, quality score and the four factors '
-        + 'behind it (tag confidence, channel trust, verification strength, completeness), each email with '
-        + 'its type, verification state and source channel, the per-tag coverage counts, whether the '
-        + 'decision maker is confirmed or still pending, whether deep research is sufficient, and the '
-        + 'remaining gaps. A contact counts as reachable only when it is a confirmed decision maker AND its '
-        + 'quality score reaches 60.',
+        + 'tags, tag basis, decision-maker state and basis, relationship, the trust score and the factors '
+        + 'behind it (tag confidence, strongest channel value, vetoed channel count, completeness, reach), '
+        + 'each contact route actually found (email, phones, WhatsApp, Zalo, Telegram, LINE, KakaoTalk, '
+        + 'WeChat, LinkedIn), each email with its type, verification state and source channel, the per-tag '
+        + 'coverage counts, and whether the decision maker is confirmed or still pending. Two independent '
+        + 'answers are given per contact: emailReady means the mail can be sent today, reachReady means the '
+        + 'person can be contacted through some route at all. The account is ready only when a confirmed '
+        + 'decision maker has emailReady true; missingEmail marks the case where a confirmed decision maker '
+        + 'is reachable but has no sendable email. Remaining gaps are listed.',
       parameters: {
         type: 'object',
         properties: {

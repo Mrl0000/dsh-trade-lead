@@ -10,7 +10,7 @@
 |---|---|
 | 流水线看板 | S1–S6 各阶段数量、平均停留天数、停滞数；每条账户的所在阶段、停留天数、画像分、层级、人名/角色邮箱数；指标与目标告警 |
 | 画像评分卡 | A/B/C/D 四池分栏，按画像分排序，可点进账户看逐项得分与依据；多条产品线时按线分组统计 |
-| 关键人档案 | 按职能标签分区（拍板管钱 / 采购经办 / 技术把关 / 使用部门 / 前台窗口 / 未打标签），另标已确认与待确认的拍板人；每个邮箱带类型（人名/角色/公司/全收）与验证状态；带可信度、证据链与阶段历史 |
+| 关键人档案 | 按职能标签分区（拍板管钱 / 采购经办 / 技术把关 / 使用部门 / 前台窗口 / 未打标签），另标已确认与待确认的拍板人；每人显示可信度档位与能否发信两个标签、所有已找到的通道（邮箱、电话、WhatsApp、Zalo、Telegram、LINE、KakaoTalk、微信、LinkedIn）；每个邮箱带类型（人名/角色/公司/全收）与验证状态；带证据链与阶段历史 |
 
 ## 数据模型
 
@@ -30,6 +30,39 @@
 账户级汇总 `hasDecisionMaker`（有人被确认能拍板）与 `decisionMakerPending`（有人可能拍板但没确认）。两者都假才是真缺口。
 
 - **Touch** 只记录，不发送。本版本不含自动发信与送达追踪。
+
+## 联系人可信度
+
+每人给两个独立结论，不是一个数字：
+
+| 结论 | 字段 | 回答 |
+|---|---|---|
+| 可信度分数 | `quality.score` | 这条数据值不值得跟 |
+| 能否发信 | `quality.emailReady` | 今天能不能发开发信 |
+| 能否触达 | `quality.reachReady` | 有没有任何一条通道能联系上 |
+
+```
+tag = tagVerifiedBy 或 roleVerifiedBy 为 human ? 1 : (tagConfidence ?? 0.3)
+      （tag < 0.85 且 isDecisionMaker === true 且 decisionMakerVerifiedBy === 'human' 时托底到 0.85）
+单通道强度 = 通道价值 × 渠道可信度 × 验证修正
+reach = min(1, 最强 + 次强×0.15 + 第三×0.08)
+completeness = 0.5×有名字 + 0.5×有职位
+score = round(tag × reach × completeness × 100)
+```
+
+通道价值（`REACH_CHANNELS`）：人名邮箱 1.00 / 岗位邮箱 0.85 / 公司邮箱 0.70 / WhatsApp 0.70 / 电话 0.65 / LinkedIn 私信 0.60 / Zalo·LINE·Telegram·KakaoTalk 0.55 / 微信 0.50。
+
+渠道可信度（`CONTACT_CHANNELS`）：工商登记库 0.95 / 官网 0.90 / LinkedIn 个人页 0.90 / 展会名录 0.75 / LinkedIn 公司员工列表 0.75 / 反查接口 0.60 / 谷歌定向检索 0.55 / 格式推测 0.25。
+
+验证是否决位，不是乘数：命中 `hard_bounce` 或 `smtp_invalid` 的通道直接剔除，`soft_bounce` 记 0.5，其余记 1。catch-all 不降权——样本里 catch-all 退信 4.0%，低于非 catch-all 的 8.3%。
+
+`emailReady` 只认 `smtp_valid` / `mx_ok` / `catchall` 三种验证状态。分数高不等于能发：官网直读未验证的人名邮箱 81 分发不了，无姓名只有岗位邮箱 mx_ok 的 23 分反而能发。`quality.reason` 写明卡在哪一步；缺邮箱时说「缺邮箱，可通过 WhatsApp 触达」，不说「不可达」。
+
+账户级 `contactQuality.ready` 要求「有确认拍板人且该人 `emailReady`」。`missingEmail` 单独标「有拍板人但缺邮箱」。汇总里 `emailReadyCount` 与 `reachReadyCount` 分开计。
+
+`phones` 接受两种形状：字符串数组（channel 记为 `unknown`），或 `{value, channel, verifiedAt}` 对象数组。后者让号码按真实来源渠道计权。
+
+完整公式推导与 17 个校准场景见仓库根目录 `25-联系人评分与渠道识别改造.md`。
 
 ## 评分
 

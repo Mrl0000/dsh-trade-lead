@@ -160,15 +160,30 @@ window.__ModuleLoader__.load({
         tunerSaved: '已保存',
         qualityTitle: '关键人可信度',
         quality: '可信度',
-        qualityHigh: '可直接联系',
-        qualityMedium: '需补证据',
-        qualityLow: '不可直接联系',
+        qualityHigh: '可信度高',
+        qualityMedium: '可信度中',
+        qualityLow: '可信度低',
         qualityFactors: '构成',
         qualityRole: '职能',
         qualityChannel: '渠道',
         qualityVerify: '验证',
         qualityComplete: '完整度',
+        qualityReach: '可达度',
+        qualityVetoed: '已剔除通道',
         qualityReason: '说明',
+        // 分数回答"这个人值不值得跟"，邮箱标签回答"今天能不能发信"，两件事分开显示
+        emailSendable: '可发开发信',
+        emailMissing: '缺邮箱',
+        emailDead: '邮箱无效',
+        reachVia: '可触达',
+        contactRoutes: '联系方式',
+        routeEmail: '邮箱',
+        routePhone: '电话',
+        routeWhatsapp: 'WhatsApp',
+        routeLinkedin: 'LinkedIn',
+        routeSocial: '其他社交',
+        socialsLabel: '社交通道',
+        noRoutes: '无任何联系方式',
         channelLabel: '渠道',
         channelsTitle: '关键人挖掘渠道',
         channelsSub: '按可信度排序；前一个拿不到才降级到下一个',
@@ -328,15 +343,29 @@ window.__ModuleLoader__.load({
         tunerSaved: 'Saved',
         qualityTitle: 'Decision-maker trust',
         quality: 'Trust',
-        qualityHigh: 'reachable',
-        qualityMedium: 'needs evidence',
-        qualityLow: 'not reachable',
+        qualityHigh: 'high trust',
+        qualityMedium: 'medium trust',
+        qualityLow: 'low trust',
         qualityFactors: 'Factors',
         qualityRole: 'Function',
         qualityChannel: 'Channel',
         qualityVerify: 'Verify',
         qualityComplete: 'Completeness',
+        qualityReach: 'Reach',
+        qualityVetoed: 'Vetoed',
         qualityReason: 'Why',
+        emailSendable: 'can send email',
+        emailMissing: 'no email',
+        emailDead: 'email dead',
+        reachVia: 'reachable',
+        contactRoutes: 'Contact routes',
+        routeEmail: 'Email',
+        routePhone: 'Phone',
+        routeWhatsapp: 'WhatsApp',
+        routeLinkedin: 'LinkedIn',
+        routeSocial: 'Other social',
+        socialsLabel: 'Social channels',
+        noRoutes: 'No contact route',
         channelLabel: 'Channel',
         channelsTitle: 'Contact discovery channels',
         channelsSub: 'Ordered by trust; fall back to the next only when the previous yields nothing',
@@ -1101,16 +1130,32 @@ window.__ModuleLoader__.load({
           h(Tag, { tone: 'idle' }, account.stage),
           account.productLine ? h(Tag, { tone: 'idle' }, account.productLine) : null),
 
+        // 联系方式区按通道分开显示，不只有邮箱计数：
+        // 只有 WhatsApp 的账户也是一条能推进的线索，藏起来会让人误判成没线索
         h('div', { className: 'tl-cards' },
           h(StatCard, { label: t('personalEmail'), value: account.contactSummary?.personalEmailCount || 0 }),
           h(StatCard, { label: t('roleEmail'), value: account.contactSummary?.roleEmailCount || 0 }),
+          h(StatCard, {
+            label: t('routeWhatsapp'), value: account.contactSummary?.whatsappCount || 0,
+          }),
+          h(StatCard, { label: t('routePhone'), value: account.contactSummary?.phoneCount || 0 }),
+          h(StatCard, { label: t('routeLinkedin'), value: account.contactSummary?.linkedinCount || 0 }),
+          h(StatCard, { label: t('routeSocial'), value: account.contactSummary?.socialCount || 0 })),
+        h('div', { className: 'tl-cards' },
+          h(StatCard, {
+            label: t('emailSendable'), value: account.contactSummary?.emailReadyCount || 0,
+            extra: detail.quality?.missingEmail ? t('emailMissing') : '',
+            alert: (account.contactSummary?.total || 0) > 0 && (account.contactSummary?.emailReadyCount || 0) === 0,
+          }),
+          h(StatCard, { label: t('reachVia'), value: account.contactSummary?.reachReadyCount || 0 }),
           h(StatCard, {
             label: t('gap'), value: gaps.length, alert: gaps.length > 0,
             extra: gaps.length ? gaps.join(' / ') : '',
           }),
           h(StatCard, {
             label: t('quality'), value: detail.quality?.rows?.[0]?.quality?.score ?? '—',
-            extra: detail.quality?.ready ? t('qualityHigh') : t('qualityLow'),
+            extra: detail.quality?.ready ? t('emailSendable')
+              : (detail.quality?.missingEmail ? t('emailMissing') : t('qualityLow')),
             alert: detail.quality ? !detail.quality.ready : false,
           })),
 
@@ -1252,26 +1297,51 @@ window.__ModuleLoader__.load({
         ? (quality.label === 'high' ? t('qualityHigh')
           : quality.label === 'medium' ? t('qualityMedium') : t('qualityLow'))
         : ''
+      // 分数说这个人值不值得跟，邮箱标签说今天能不能发信。两件事分开，避免
+      // "可信度高但发不了"的人被显示成可以直接联系。
+      const emailTag = !quality ? null
+        : quality.emailReady
+          ? { tone: 'ok', text: t('emailSendable') }
+          : (quality.reachReady
+            ? { tone: 'warn', text: t('emailMissing') }
+            : { tone: 'err', text: t('emailDead') })
+      // 通道清单：这个人身上实际有哪些联系方式
+      const routes = []
+      if ((contact.emails || []).length > 0) routes.push(`${t('routeEmail')} ${contact.emails.length}`)
+      if ((contact.phones || []).length > 0) routes.push(`${t('routePhone')} ${contact.phones.length}`)
+      if (contact.whatsapp) routes.push(`${t('routeWhatsapp')} 1`)
+      if (contact.linkedin) routes.push(`${t('routeLinkedin')} 1`)
+      if ((contact.socials || []).length > 0) {
+        routes.push(`${t('routeSocial')} ${contact.socials.map((s) => s.channel).join('/')}`)
+      }
 
       return h('div', { className: 'tl-person' },
         h('div', { className: 'tl-person-head' },
           h('div', null,
             h('div', { className: 'tl-person-name' }, contact.name || '—'),
             h('div', { className: 'tl-person-title' }, contact.title || '—')),
-          quality
-            ? h(Tag, { tone: qualityTone }, `${t('quality')} ${quality.score}`)
-            : null),
+          h('div', null,
+            quality
+              ? h(Tag, { tone: qualityTone }, `${t('quality')} ${quality.score}`)
+              : null,
+            emailTag ? h(Tag, { tone: emailTag.tone }, emailTag.text) : null)),
 
         quality
           ? h('div', { className: 'tl-basis' },
             `${qualityText}　${t('qualityFactors')}：`
             + `${t('qualityRole')} ${quality.factors.tagConfidence} · `
             + `${t('qualityChannel')} ${quality.factors.channelTrust} · `
-            + `${t('qualityVerify')} ${quality.factors.verifyStrength} · `
+            // verifyStrength 现在是"被剔除的通道数"，标签也跟着改，不然读起来像验证强度
+            + `${t('qualityVetoed')} ${quality.factors.verifyStrength} · `
+            + `${t('qualityReach')} ${quality.factors.reach ?? '—'} · `
             + `${t('qualityComplete')} ${quality.factors.completeness}`,
             h('br'),
             `${t('qualityReason')}：${quality.reason}`)
           : null,
+
+        // 通道要多于邮箱：只有 WhatsApp 的人不显示出来，界面就和判定不一致了
+        h('div', { className: 'tl-basis' },
+          `${t('contactRoutes')}：${routes.length ? routes.join(' / ') : t('noRoutes')}`),
 
         (contact.emails || []).map((email) => h('div', { key: email.address, className: 'tl-email' },
           h('span', { className: 'tl-email-addr' }, email.address),
@@ -1283,7 +1353,9 @@ window.__ModuleLoader__.load({
         (contact.functionTags || []).length > 0
           ? h('div', { className: 'tl-basis' },
             `${t('basis')}：${contact.functionTags.map((tag) => t(tag)).join(' / ')}`
-            + (contact.tagBasis ? `（${contact.tagBasis}）` : '')
+            + (contact.tagBasis
+              ? `（${Array.isArray(contact.tagBasis) ? contact.tagBasis.join('；') : contact.tagBasis}）`
+              : '')
             + (contact.tagConfidence !== undefined
               ? `　${Math.round((contact.tagConfidence || 0) * 100)}%` : '')
             + (contact.tagVerifiedBy === 'human' ? '　已人工确认' : ''))
@@ -1327,7 +1399,23 @@ window.__ModuleLoader__.load({
           `${t('waterfallLabel')}：${(info.waterfall || []).map((k) => {
             const found = (info.channels || []).find((c) => c.key === k)
             return found ? found.label : k
-          }).join(' → ')}`))
+          }).join(' → ')}`),
+
+        // 通道（怎么联系）与渠道（从哪找到）是两份清单，分开列。
+        // 找到人但联系不上，问题出在通道上，不在渠道上。
+        (info.reachChannels || []).length > 0
+          ? h('div', { style: { marginTop: 10 } },
+            h('div', { className: 'tl-section-t' }, t('contactRoutes')),
+            h('table', { className: 'tl-table' },
+              h('thead', null, h('tr', null,
+                h('th', { scope: 'col' }, t('channelLabel')),
+                h('th', { scope: 'col' }, t('channelTrustLabel')),
+                h('th', { scope: 'col' }, t('basis')))),
+              h('tbody', null, info.reachChannels.map((c) => h('tr', { key: c.key },
+                h('td', null, c.label),
+                h('td', { className: 'tl-mono' }, Math.round(c.value * 100)),
+                h('td', { className: 'tl-cell-note' }, c.note))))))
+          : null)
     }
 
     // ---------- 主面板 ----------

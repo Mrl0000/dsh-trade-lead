@@ -7,6 +7,7 @@ import {
   FUNCTION_TAGS, RELATIONSHIPS,
   normalizeHsCode, normalizeDomain,
   isoNow, daysBetween, isStale, channelTrust, CONTACT_CHANNELS,
+  REACH_CHANNELS, reachValue,
   resolveEvidenceSource, buildProvenanceRef,
 } from './model.js'
 import { scoreAccount } from './scoring.js'
@@ -19,73 +20,195 @@ import {
 } from './crawl.js'
 import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
 
+// 来源不明的联系方式按最低可信渠道计，不按 0 计。
+// 按 0 计会让"只有 WhatsApp、不知道从哪拿到的"人直接归零，等于丢掉一条可用线索。
+const UNKNOWN_SOURCE_TRUST = 0.55
+
+// 社交通道字段：各自独立存，不用一个 boolean 表示"有联系方式"。
+const SOCIAL_FIELDS = ['zalo', 'telegram', 'line', 'kakao', 'wechat']
+
+// 只有这三档算"可以发开发信"。catch-all 不降权：实测退信 4.0%，低于非 catch-all 的 8.3%。
+const EMAIL_READY_STATUSES = ['smtp_valid', 'mx_ok', 'catchall']
+
+// 邮箱类型 → 触达通道。判不出类型的按公司邮箱算，不按人名邮箱算。
+const EMAIL_TYPE_TO_REACH = {
+  personal: 'email_personal',
+  role: 'email_role',
+  company: 'email_company',
+  unknown: 'email_company',
+}
+
+/** 电话既可以存字符串，也可以存 { value, channel, verifiedAt }。读取时统一成后一种。 */
+export function normalizePhones(phones) {
+  return (phones || []).map((phone) => {
+    if (typeof phone === 'string') return { value: phone.trim(), channel: 'unknown', verifiedAt: null }
+    return {
+      value: String(phone?.value ?? '').trim(),
+      channel: phone?.channel || 'unknown',
+      verifiedAt: phone?.verifiedAt || null,
+    }
+  }).filter((phone) => phone.value)
+}
+
+/** 验证状态修正：硬退与 SMTP 无效直接把通道剔除，软退减半，其余不扣。 */
+function statusModifier(status) {
+  if (status === 'hard_bounce' || status === 'smtp_invalid') return 0
+  if (status === 'soft_bounce') return 0.5
+  return 1
+}
+
 /**
- * 一个人作为"关键人"的可信度：0-100。
- * 四个因子相乘而不是相加，因为任何一项为 0 都不该给出高分：
- *   角色置信度 × 渠道可信度 × 邮箱验证强度 × 信息完整度
+ * 这个人是从哪个渠道找到的。
+ * 邮箱自带 channel，电话可选带 channel，都没有时按来源不明的最低可信渠道计。
+ */
+function contactSourceTrust(contact) {
+  const declared = contact.sourceChannel || ''
+  if (declared && declared !== 'unknown') {
+    const trust = channelTrust(declared)
+    if (trust > 0) return trust
+  }
+  const trusts = [
+    ...(contact.emails || []).map((e) => channelTrust(e.channel)),
+    ...normalizePhones(contact.phones).map((p) => channelTrust(p.channel)),
+  ].filter((t) => t > 0)
+  if (trusts.length > 0) return Math.max(...trusts)
+  return UNKNOWN_SOURCE_TRUST
+}
+
+function reachLabel(key) {
+  return REACH_CHANNELS.find((c) => c.key === key)?.label ?? key
+}
+
+/**
+ * 一个人作为"关键人"的可信度：0-100，另有能不能发开发信、能不能触达两个独立结论。
  *
- * 为什么不用加法：加法会让"角色判得很准 + 渠道是猜的"拿到中等分，
- * 但一个猜出来的邮箱，即使角色再准，也不该被当成可联系的决策人。
+ * score = 标签置信度 × 可达度 × 完整度 × 100
+ *
+ * 可达度按通道算：每个通道 strength = 通道价值 × 来源可信度 × 状态修正，
+ * 取最强三项合成 reach = 最强 + 次强 × 0.15 + 第三 × 0.08，封顶 1。
+ *
+ * 三个和旧公式不同的地方：
+ * - 验证状态从乘数改为否决。旧公式里 62% 的样本落在同一档，乘数只带噪声；
+ *   真正有区分度的只有"无效"和"有效"两端。
+ * - LinkedIn 从完整度移进通道表。旧公式里只有 LinkedIn 人页、没有邮箱的人得 0 分，
+ *   但 LinkedIn 私信本身是可用通道。
+ * - 没有邮箱也可以高分。能不能发开发信由 emailReady 单独回答，不由分数回答。
  */
 export function assessContactQuality(contact) {
-  // 角色置信度：多标签体系下叫 tagConfidence；旧的 roleConfidence 保留兼容。
-  // 人工确认过职能（tagVerifiedBy）或决策人判断（decisionMakerVerifiedBy）都算满分。
-  const humanVerified = contact.tagVerifiedBy === 'human'
-    || contact.roleVerifiedBy === 'human'
-    || contact.decisionMakerVerifiedBy === 'human'
-  const roleConf = humanVerified ? 1 : (contact.tagConfidence ?? contact.roleConfidence ?? 0.3)
-
-  const emails = contact.emails || []
-  const bestChannel = emails.reduce((max, e) => Math.max(max, channelTrust(e.channel)), 0)
-
-  const verifyRank = {
-    smtp_valid: 1, mx_ok: 0.75, catchall: 0.5, timeout: 0.35,
-    unverified: 0.2, soft_bounce: 0.1, smtp_invalid: 0, hard_bounce: 0,
+  // 标签置信度：人工确认职能拿满权重；人工确认的拍板人给 0.85 下限，
+  // 因为职能标签可能还没跟着重判（线上 C00007 就是这样）。
+  let tag = contact.tagVerifiedBy === 'human' || contact.roleVerifiedBy === 'human'
+    ? 1
+    : (contact.tagConfidence ?? contact.roleConfidence ?? 0.3)
+  if (tag < 0.85 && contact.isDecisionMaker === true && contact.decisionMakerVerifiedBy === 'human') {
+    tag = 0.85
   }
-  const bestVerify = emails.reduce((max, e) => Math.max(max, verifyRank[e.verifyStatus] ?? 0.2), 0)
 
-  // 信息完整度：有名字、有职位、有 LinkedIn 各占一点
-  let completeness = 0
-  if (contact.name) completeness += 0.34
-  if (contact.title) completeness += 0.33
-  if (contact.linkedin) completeness += 0.33
+  const sourceTrust = contactSourceTrust(contact)
+  const channels = []
+  let vetoed = 0
 
-  const score = Math.round(roleConf * bestChannel * bestVerify * completeness * 100)
+  // 邮箱：通道由邮箱类型决定，来源由这个邮箱自己的 channel 决定
+  for (const email of contact.emails || []) {
+    const type = EMAIL_TYPE_TO_REACH[email.type] || 'email_company'
+    const modifier = statusModifier(email.verifyStatus)
+    if (modifier === 0) vetoed += 1
+    channels.push({
+      type,
+      strength: reachValue(type) * (channelTrust(email.channel) || UNKNOWN_SOURCE_TRUST) * modifier,
+      verifyStatus: email.verifyStatus || 'unverified',
+      vetoed: modifier === 0,
+    })
+  }
+
+  // 电话：通道价值固定，来源取电话自己的 channel，没有就用这个人的来源
+  for (const phone of normalizePhones(contact.phones)) {
+    channels.push({
+      type: 'phone',
+      strength: reachValue('phone') * (channelTrust(phone.channel) || sourceTrust),
+      verifyStatus: phone.verifiedAt ? 'mx_ok' : 'unverified',
+      vetoed: false,
+    })
+  }
+
+  // 社交通道：没有独立来源字段，统一用这个人的来源可信度
+  if (contact.whatsapp) channels.push({ type: 'whatsapp', strength: reachValue('whatsapp') * sourceTrust, verifyStatus: 'unverified', vetoed: false })
+  if (contact.zalo || contact.telegram || contact.line || contact.kakao) {
+    channels.push({ type: 'zalo', strength: reachValue('zalo') * sourceTrust, verifyStatus: 'unverified', vetoed: false })
+  }
+  if (contact.wechat) channels.push({ type: 'wechat', strength: reachValue('wechat') * sourceTrust, verifyStatus: 'unverified', vetoed: false })
+  // LinkedIn 私信的来源固定是 LinkedIn 个人页
+  if (contact.linkedin) channels.push({ type: 'linkedin_dm', strength: reachValue('linkedin_dm') * channelTrust('linkedin_person'), verifyStatus: 'unverified', vetoed: false })
+
+  // 同一类通道只算一次，取最强的那条：两个个人邮箱不比一个人名邮箱更能找到人
+  const strongest = new Map()
+  for (const channel of channels) {
+    if (channel.vetoed) continue
+    const current = strongest.get(channel.type)
+    if (!current || channel.strength > current.strength) strongest.set(channel.type, channel)
+  }
+  const ranked = [...strongest.values()].sort((a, b) => b.strength - a.strength)
+  const top = ranked.slice(0, 3)
+  const reach = Math.min(1, (top[0]?.strength || 0) + (top[1]?.strength || 0) * 0.15 + (top[2]?.strength || 0) * 0.08)
+
+  // 完整度只看姓名和职位：职位决定该不该找他，姓名决定找的是不是他
+  const completeness = (contact.name ? 0.5 : 0) + (contact.title ? 0.5 : 0)
+
+  const score = Math.round(tag * reach * completeness * 100)
+
+  const emailChannels = channels.filter((c) => c.type.startsWith('email_') && !c.vetoed)
+  const emailReady = emailChannels.some((c) => EMAIL_READY_STATUSES.includes(c.verifyStatus))
+  const reachReady = reach > 0
 
   const reasons = []
-  if (roleConf < 0.5) reasons.push('职能标签置信度低')
-  if (bestChannel < 0.7) reasons.push(`联系方式来自「${bestChannel < 0.5 ? '低' : '中'}可信渠道」(${Math.round(bestChannel * 100)})`)
-  if (emails.length === 0) {
-    reasons.push('没有邮箱')
-  } else if (bestVerify <= 0.5) {
-    // Catch-all / 未验证 / 超时都落在这里：不是"无效"，是"验不出真假"，所以措辞要说清
-    const hasCatchall = emails.some((e) => e.verifyStatus === 'catchall')
-    reasons.push(hasCatchall ? '域名全收（Catch-all），邮箱真假验不出' : '邮箱未验证或验证不确定')
+  const best = top[0]?.strength || 0
+  if (best === 0) {
+    reasons.push('没有任何可触达通道，只有姓名与职位不足以联系')
+  } else {
+    if (best < 0.3) reasons.push(`联系方式来自「低可信渠道」(${Math.round(best * 100)})`)
+    if (emailChannels.length === 0) {
+      // 没邮箱不等于联系不上：这里说清先走哪条通道，不说"不可达"
+      reasons.push(`缺邮箱，可通过 ${reachLabel(top[0].type)} 触达`)
+    } else if (!emailReady) {
+      const strongestEmail = emailChannels.reduce((a, b) => (b.strength > a.strength ? b : a))
+      if (strongestEmail.verifyStatus === 'soft_bounce') {
+        reasons.push('邮箱软退，需换地址或改走其他通道')
+      } else if (strongestEmail.verifyStatus === 'timeout') {
+        reasons.push('邮箱验证超时，结论不明，发开发信前需重验')
+      } else {
+        reasons.push('邮箱未验证，发开发信前需补验证')
+      }
+    }
   }
-  if (completeness < 0.7) reasons.push('资料不完整（缺姓名/职位/LinkedIn）')
+  if (tag < 0.5) reasons.push('职能标签置信度低')
+  if (completeness < 1) {
+    const missing = [contact.name ? '' : '姓名', contact.title ? '' : '职位'].filter(Boolean)
+    reasons.push(`资料不完整（缺${missing.join('/')}）`)
+  }
 
   let label = 'low'
   if (score >= 60) label = 'high'
   else if (score >= 30) label = 'medium'
 
-  // 只有真正高分才说"都合格"，否则必须指出还差什么——
-  // 否则一个 45 分的人也会显示"都合格"，读起来像自相矛盾。
-  let reason
-  if (reasons.length === 0) {
-    reason = label === 'high' ? '职能、渠道、验证、完整度都合格' : '各因子均达标但综合偏低，建议补一个更强渠道'
-  } else {
-    reason = reasons.join('；')
-  }
+  const reason = reasons.length > 0
+    ? reasons.join('；')
+    : (label === 'high' ? '通道、职能、完整度都合格' : '通道偏弱，建议补一个更强通道')
 
   return {
     score,
     label,
     reason,
+    emailReady,
+    reachReady,
+    topChannels: top.map((c) => ({ type: c.type, label: reachLabel(c.type), strength: Math.round(c.strength * 100) })),
     factors: {
-      tagConfidence: Math.round(roleConf * 100),
-      channelTrust: Math.round(bestChannel * 100),
-      verifyStrength: Math.round(bestVerify * 100),
+      tagConfidence: Math.round(tag * 100),
+      // 最强通道的通道价值，和 factors.reach 一起看才读得懂分数
+      channelTrust: Math.round(reachValue(top[0]?.type || '') * 100),
+      // 被否决的通道数：硬退 / SMTP 无效。原来的"验证强度"改成这个更有区分度。
+      verifyStrength: vetoed,
       completeness: Math.round(completeness * 100),
+      reach: Math.round(reach * 100),
     },
   }
 }
@@ -680,9 +803,18 @@ export class TradeLeadService {
           language: input.language || '',
           timezone: input.timezone || '',
           emails,
-          phones: input.phones || [],
+          phones: normalizePhones(input.phones),
           whatsapp: input.whatsapp || '',
+          // 社交通道各自独立。存空串表示没找到，不表示没有。
+          zalo: input.zalo || '',
+          telegram: input.telegram || '',
+          line: input.line || '',
+          kakao: input.kakao || '',
+          wechat: input.wechat || '',
           linkedin: input.linkedin || '',
+          // 这个人的来源渠道：邮箱、电话各自带 channel 时以各自的为准，
+          // 这里记录"这个人整条记录是从哪拿到的"，用作没有单通道来源时的兜底。
+          sourceChannel: input.channel || '',
           evidence: [{
             source: input.sourceUrl || input.linkedin || '',
             at: isoNow(),
@@ -712,8 +844,21 @@ export class TradeLeadService {
           if (existing) Object.assign(existing, email)
           else contact.emails.push(email)
         }
-        if (input.phones?.length) contact.phones = [...new Set([...contact.phones, ...input.phones])]
+        if (input.phones?.length) {
+          // 电话可以重复采集，按号码去重；后采到的渠道信息覆盖先前的
+          const merged = normalizePhones(contact.phones)
+          for (const phone of normalizePhones(input.phones)) {
+            const existing = merged.find((p) => p.value === phone.value)
+            if (existing) Object.assign(existing, phone)
+            else merged.push(phone)
+          }
+          contact.phones = merged
+        }
         if (input.whatsapp) contact.whatsapp = input.whatsapp
+        for (const key of SOCIAL_FIELDS) {
+          if (input[key]) contact[key] = input[key]
+        }
+        if (input.channel) contact.sourceChannel = input.channel
         if (input.linkedin) contact.linkedin = input.linkedin
       }
 
@@ -743,6 +888,15 @@ export class TradeLeadService {
       // 其余全部归为"不是具体某个人"：角色邮箱、公司名邮箱、判不了的
       roleEmailCount: breakdown.role + breakdown.company + breakdown.unknown,
       total: contacts.length,
+      // 通道要分开数。旧版只有一个"有联系方式"的 boolean，
+      // 结果只有 WhatsApp 的人在评分卡里得 0 分，明明能触达却被当成没线索。
+      whatsappCount: contacts.filter((c) => c.whatsapp).length,
+      phoneCount: contacts.filter((c) => normalizePhones(c.phones).length > 0).length,
+      linkedinCount: contacts.filter((c) => c.linkedin).length,
+      socialCount: contacts.filter((c) => SOCIAL_FIELDS.some((k) => c[k])).length,
+      // 两个独立的就绪口径：能发开发信 vs 能触达
+      emailReadyCount: contacts.filter((c) => assessContactQuality(c).emailReady).length,
+      reachReadyCount: contacts.filter((c) => assessContactQuality(c).reachReady).length,
       breakdown: { ...breakdown, catchall },
     }
     // 账户级决策人覆盖度：界面和 KPI 都用这个，不再各算各的。
@@ -985,9 +1139,18 @@ export class TradeLeadService {
     const state = await this.store.read()
     const account = state.accounts[accountId]
     if (!account) throw new Error(`账户不存在：${accountId}`)
-    const contacts = Object.values(state.contacts).filter((c) => c.accountId === accountId)
+    const raw = Object.values(state.contacts).filter((c) => c.accountId === accountId)
     const touches = Object.values(state.touches).filter((t) => t.accountId === accountId)
     const logs = state.stageLogs.filter((l) => l.accountId === accountId)
+
+    // 档案页要显示每个人的通道与分数，所以在这里补齐派生字段。
+    // 分数每次按当前公式重算，不直接用存下来的 quality：公式改过之后旧值会误导。
+    const contacts = raw.map((contact) => ({
+      ...contact,
+      phones: normalizePhones(contact.phones),
+      socials: SOCIAL_FIELDS.filter((k) => contact[k]).map((k) => ({ channel: k, value: contact[k] })),
+      quality: assessContactQuality(contact),
+    }))
 
     // 档案页按职能标签分组，不再按单一角色分组。
     // 一个人有多个标签时，会同时出现在多个分组里——这是刻意的：
@@ -1075,6 +1238,9 @@ export class TradeLeadService {
   contactChannels() {
     return {
       channels: CONTACT_CHANNELS.map((c) => ({ ...c })),
+      // 通道（不是渠道）：找到人之后用什么方式联系他。渠道回答"从哪找到"，
+      // 通道回答"怎么联系"，两个清单分开，界面上也是两组。
+      reachChannels: REACH_CHANNELS.map((c) => ({ ...c })),
       // 每个渠道适合补哪类职能的人
       tagFit: {
         decision: ['official_site', 'linkedin_person', 'trade_show'],
@@ -1105,7 +1271,12 @@ export class TradeLeadService {
       decisionMakerBasis: c.decisionMakerBasis || '',
       decisionMakerVerifiedBy: c.decisionMakerVerifiedBy || '',
       relationship: c.relationship || 'untouched',
-      quality: c.quality || assessContactQuality(c),
+      // 每次按当前公式重算，不用存下来的 quality：公式改过之后旧值会误导
+      quality: assessContactQuality(c),
+      whatsapp: c.whatsapp || '',
+      linkedin: c.linkedin || '',
+      phones: normalizePhones(c.phones),
+      socials: SOCIAL_FIELDS.filter((k) => c[k]).map((k) => ({ channel: k, value: c[k] })),
       emails: (c.emails || []).map((e) => ({
         address: e.address,
         type: e.type,
@@ -1119,6 +1290,13 @@ export class TradeLeadService {
     const hasDecisionMaker = account.hasDecisionMaker === true
     const decisionMakerPending = account.decisionMakerPending === true
 
+    // 就绪 = 有确认的拍板人，且这个拍板人可以发开发信。
+    // 只看分数不够：分数高但邮箱未验证的人，发开发信当天就退信。
+    const confirmed = rows.filter((r) => r.isDecisionMaker === true)
+    const ready = confirmed.some((r) => r.quality.emailReady)
+    // 缺邮箱单独报：这类账户不用回去重挖人，先走 WhatsApp/电话，同时补邮箱
+    const missingEmail = confirmed.some((r) => r.quality.reachReady && !r.quality.emailReady)
+
     return {
       accountId,
       accountName: account.name,
@@ -1126,13 +1304,14 @@ export class TradeLeadService {
       coverage,
       hasDecisionMaker,
       decisionMakerPending,
-      // 深挖是否够用：要有确认的拍板人，且至少一个人 quality ≥ 60
-      ready: hasDecisionMaker && rows.some((r) => r.isDecisionMaker === true && r.quality.score >= 60),
+      ready,
+      missingEmail,
       gaps: [
         !hasDecisionMaker && !decisionMakerPending ? '缺拍板人，当前只有经办或窗口岗' : '',
         !hasDecisionMaker && decisionMakerPending ? '有人可能拍板但未确认，需核实职级' : '',
         !hasDecisionMaker ? '缺拍板人' : '',
-        !rows.some((r) => r.quality.score >= 60) ? '没有人达到可直接联系的置信度' : '',
+        missingEmail ? '已有拍板人但缺邮箱，可先走 WhatsApp/电话触达，同时补邮箱' : '',
+        !rows.some((r) => r.quality.reachReady) ? '没有任何可触达通道' : '',
       ].filter(Boolean),
     }
   }

@@ -179,19 +179,38 @@ export const DIMENSION_RULES = {
     }
   },
 
+  /**
+   * 数据可及性：能不能联系上这个买家。
+   *
+   * 分成两个口径：能发开发信（emailReadyCount）和只能触达（reachReadyCount）。
+   * 只有 WhatsApp、没有邮箱的账户给一半分而不是 0——人能联系上，
+   * 只是走不了邮件，把它算成"没有联系方式"会让这类线索永远进不了 A/B 池。
+   */
   reachability(account, dicts, params, max) {
     let ratio = 0
     const basis = []
     if (account.domain) { ratio += 0.5; basis.push('有域名') } else { basis.push('无域名') }
     const c = account.contactSummary || {}
-    if ((c.personalEmailCount || 0) > 0) {
+    if ((c.emailReadyCount || 0) > 0) {
       ratio += 0.5
-      basis.push(`人名邮箱 ${c.personalEmailCount} 个`)
+      basis.push(`可发开发信的联系人 ${c.emailReadyCount} 个`)
+    } else if ((c.reachReadyCount || 0) > 0) {
+      ratio += 0.25
+      const parts = []
+      if ((c.whatsappCount || 0) > 0) parts.push(`WhatsApp ${c.whatsappCount}`)
+      if ((c.phoneCount || 0) > 0) parts.push(`电话 ${c.phoneCount}`)
+      if ((c.linkedinCount || 0) > 0) parts.push(`LinkedIn ${c.linkedinCount}`)
+      if ((c.socialCount || 0) > 0) parts.push(`其他社交 ${c.socialCount}`)
+      basis.push(`无邮箱，可触达 ${c.reachReadyCount} 人（${parts.join('、') || '通道不明'}）`)
+    } else if ((c.personalEmailCount || 0) > 0) {
+      // 有人名邮箱但一封都发不出去：地址被退信或验证不通过
+      ratio += 0.1
+      basis.push(`人名邮箱 ${c.personalEmailCount} 个但都不可发`)
     } else if ((c.roleEmailCount || 0) > 0) {
-      ratio += 0.2
+      ratio += 0.1
       basis.push(`仅角色邮箱 ${c.roleEmailCount} 个`)
     } else {
-      basis.push('无联系方式')
+      basis.push('无可触达通道')
     }
     return { score: Math.round(max * ratio), basis: basis.join('；') }
   },

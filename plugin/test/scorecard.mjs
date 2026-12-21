@@ -312,38 +312,171 @@ await test('关键人可信度：职能准 + 渠道差 = 低分（乘法不是�
     functionTags: ['purchasing'], tagConfidence: 0.9,
     emails: [{ address: 'j@x.com', type: 'personal', verifyStatus: 'smtp_valid', channel: 'official_site' }],
   })
+  // 同样是这个人，邮箱是猜出来的、还没验证
   const guessed = assessContactQuality({
     name: 'John Smith', title: 'Purchasing Manager', linkedin: 'https://linkedin.com/in/x',
     functionTags: ['purchasing'], tagConfidence: 0.9,
     emails: [{ address: 'j@x.com', type: 'personal', verifyStatus: 'unverified', channel: 'pattern_guess' }],
   })
+  // 只有猜的邮箱、没有其他通道：先看这个纯场景
+  const guessedOnly = assessContactQuality({
+    name: 'John Smith', title: 'Purchasing Manager',
+    functionTags: ['purchasing'], tagConfidence: 0.9,
+    emails: [{ address: 'j@x.com', type: 'personal', verifyStatus: 'unverified', channel: 'pattern_guess' }],
+  })
   assert.ok(good.score >= 60, `好渠道应 ≥60，实际 ${good.score}`)
-  assert.ok(guessed.score < 30, `猜的邮箱应 <30，实际 ${guessed.score}`)
   assert.equal(good.label, 'high')
-  assert.equal(guessed.label, 'low')
-  assert.ok(guessed.reason.includes('低可信渠道') || guessed.reason.includes('未经验证'))
+  // 猜出来的邮箱不能单独把人推到高分
+  assert.ok(guessedOnly.score <= 25, `只有猜的邮箱应 ≤25，实际 ${guessedOnly.score}`)
+  assert.equal(guessedOnly.label, 'low')
+  assert.equal(guessedOnly.emailReady, false, '未验证的推测邮箱不能算可发开发信')
+  assert.ok(guessedOnly.reason.includes('低可信渠道') || guessedOnly.reason.includes('未经验证'))
+  // 但有 LinkedIn 私信兜底时，这个人仍然可以触达——分数降下来不等于没线索
+  assert.ok(guessed.score < good.score, '渠道变差分数必须下降')
+  assert.equal(guessed.reachReady, true, 'LinkedIn 是可触达通道')
 })
 
-await test('关键人可信度：退信地址直接不及格', () => {
+await test('关键人可信度：退信地址从通道里剔除', () => {
+  // 只有这一个邮箱，退了就真的没有通道了
   const dead = assessContactQuality({
-    name: 'A B', title: 'Purchasing Manager', linkedin: 'x',
+    name: 'A B', title: 'Purchasing Manager',
     functionTags: ['purchasing'], tagConfidence: 0.9,
     emails: [{ address: 'a@x.com', type: 'personal', verifyStatus: 'hard_bounce', channel: 'official_site' }],
   })
   assert.equal(dead.score, 0)
+  assert.equal(dead.emailReady, false)
+  assert.equal(dead.reachReady, false)
+  assert.equal(dead.topChannels.length, 0, '硬退地址不该出现在通道清单里')
+
+  // 退信不等于这个人不可达：还有 LinkedIn 时照常算可达
+  const withOther = assessContactQuality({
+    name: 'A B', title: 'Purchasing Manager', linkedin: 'x',
+    functionTags: ['purchasing'], tagConfidence: 0.9,
+    emails: [{ address: 'a@x.com', type: 'personal', verifyStatus: 'hard_bounce', channel: 'official_site' }],
+  })
+  assert.ok(withOther.score > 0)
+  assert.equal(withOther.emailReady, false, '退信地址不能算可发开发信')
+  assert.ok(withOther.topChannels.every((c) => !c.type.startsWith('email_')))
 })
 
 await test('关键人可信度：人工确认过职能或决策人判断都拿满分权重', () => {
   const base = {
     name: 'A B', title: 'Unknown Role', linkedin: 'x',
     tagConfidence: 0.1,
+    // 0.85 下限只对"人工确认这是拍板人"生效，所以这个字段要是 true
+    isDecisionMaker: true,
     emails: [{ address: 'a@x.com', type: 'personal', verifyStatus: 'smtp_valid', channel: 'official_site' }],
   }
   const auto = assessContactQuality(base)
   const byTag = assessContactQuality({ ...base, tagVerifiedBy: 'human' })
   const byDecision = assessContactQuality({ ...base, decisionMakerVerifiedBy: 'human' })
   assert.ok(byTag.score > auto.score, '人工确认职能应该提高分数')
-  assert.equal(byTag.score, byDecision.score, '两种人工确认权重应一致')
+  assert.ok(byDecision.score > auto.score, '人工确认拍板人也应该提高分数')
+  // 职能标签人工确认拿满权重 1.0，拍板人确认只给 0.85 下限，
+  // 因为拍板人身份不改变"这个岗位管不管采购"这件事
+  assert.ok(byTag.score >= byDecision.score)
+  assert.equal(byDecision.factors.tagConfidence, 85)
+
+  // 人工确认"不是拍板人"时不给下限：那样会把经办岗抬成决策人
+  const notDm = assessContactQuality({ ...base, isDecisionMaker: false, decisionMakerVerifiedBy: 'human' })
+  assert.equal(notDm.factors.tagConfidence, 10)
+})
+
+// ===========================================================================
+// 二之二、25 号文 4.5 节校准表：17 个场景逐个断言（允许 ±2 分）
+// 这张表是把"新公式到底给多少分"钉死的唯一依据，以后改通道价值或来源
+// 可信度，这里会先红。
+// ===========================================================================
+
+await test('校准表：17 个场景的分数与可发信判定', () => {
+  // 标准人物：General Director，职能置信度 0.9，有姓名有职位
+  const person = { name: 'Tran Van Hung', title: 'General Director', tagConfidence: 0.9 }
+  const email = (type, verifyStatus, channel) => ({
+    ...person, emails: [{ address: type === 'role' ? 'info@x.com' : 'a@x.com', type, verifyStatus, channel }],
+  })
+
+  const cases = [
+    // [场景, 联系人, 期望分, 期望等级, 期望 emailReady]
+    ['仅官网 WhatsApp', { ...person, whatsapp: '8490', sourceChannel: 'official_site' }, 57, 'medium', false],
+    ['仅官网电话', { ...person, phones: [{ value: '8490', channel: 'official_site' }] }, 53, 'medium', false],
+    ['仅 LinkedIn 个人页', { ...person, linkedin: 'https://linkedin.com/in/x' }, 49, 'medium', false],
+    ['仅 Zalo', { ...person, zalo: '8490', sourceChannel: 'official_site' }, 45, 'medium', false],
+    ['WhatsApp + 电话', {
+      ...person, whatsapp: '8490', phones: [{ value: '8490', channel: 'official_site' }], sourceChannel: 'official_site',
+    }, 65, 'high', false],
+    ['人名邮箱 catch-all', email('personal', 'catchall', 'official_site'), 81, 'high', true],
+    ['人名邮箱 mx_ok', email('personal', 'mx_ok', 'official_site'), 81, 'high', true],
+    ['人名邮箱 smtp_valid', email('personal', 'smtp_valid', 'official_site'), 81, 'high', true],
+    ['岗位邮箱 mx_ok', email('role', 'mx_ok', 'official_site'), 69, 'high', true],
+    ['岗位邮箱 硬退', email('role', 'hard_bounce', 'official_site'), 0, 'low', false],
+    ['人名邮箱 软退', email('personal', 'soft_bounce', 'official_site'), 41, 'medium', false],
+    ['格式推测 + 未验证', email('personal', 'unverified', 'pattern_guess'), 23, 'low', false],
+    ['官网直读 + 未验证', email('personal', 'unverified', 'official_site'), 81, 'high', false],
+    ['人名邮箱 + WhatsApp', {
+      ...email('personal', 'mx_ok', 'official_site'), whatsapp: '8490', sourceChannel: 'official_site',
+    }, 90, 'high', true],
+    ['人名邮箱 + WhatsApp + 电话', {
+      ...email('personal', 'smtp_valid', 'official_site'),
+      whatsapp: '8490', phones: [{ value: '8490', channel: 'official_site' }], sourceChannel: 'official_site',
+    }, 90, 'high', true],
+    ['登记库只给姓名职位', { ...person, sourceChannel: 'registry' }, 0, 'low', false],
+    // 最后一行与前 16 行不同：姓名未知、职能置信度 0.6、完整度 0.5
+    ['无姓名，仅岗位邮箱', {
+      title: 'Sales mailbox', tagConfidence: 0.6,
+      emails: [{ address: 'sales@x.com', type: 'role', verifyStatus: 'mx_ok', channel: 'official_site' }],
+    }, 23, 'low', true],
+  ]
+
+  for (const [label, contact, expected, tier, canMail] of cases) {
+    const q = assessContactQuality(contact)
+    assert.ok(Math.abs(q.score - expected) <= 2, `${label}：期望 ${expected}±2，实际 ${q.score}`)
+    assert.equal(q.label, tier, `${label}：等级应为 ${tier}，实际 ${q.label}`)
+    assert.equal(q.emailReady, canMail, `${label}：emailReady 应为 ${canMail}`)
+  }
+})
+
+await test('校准表：两条要单独说明的场景', () => {
+  const person = { name: 'Tran Van Hung', title: 'General Director', tagConfidence: 0.9 }
+  // 官网直读但未验证：分数高、发不了。分数与能否发信是两条输出。
+  const official = assessContactQuality({
+    ...person, emails: [{ address: 'a@x.com', type: 'personal', verifyStatus: 'unverified', channel: 'official_site' }],
+  })
+  assert.ok(official.score > 70)
+  assert.equal(official.emailReady, false)
+
+  // 无姓名但岗位邮箱：分数低、可以发
+  const noName = assessContactQuality({
+    title: 'Sales mailbox', tagConfidence: 0.6,
+    emails: [{ address: 'sales@x.com', type: 'role', verifyStatus: 'mx_ok', channel: 'official_site' }],
+  })
+  assert.ok(noName.score < 30)
+  assert.equal(noName.emailReady, true)
+})
+
+await test('校准表：catch-all 不降权，与同源 mx_ok 同分', () => {
+  const mk = (verifyStatus) => assessContactQuality({
+    name: 'Tran Van Hung', title: 'General Director', tagConfidence: 0.9,
+    emails: [{ address: 'a@x.com', type: 'personal', verifyStatus, channel: 'official_site' }],
+  })
+  const catchall = mk('catchall')
+  const mxOk = mk('mx_ok')
+  assert.ok(Math.abs(catchall.score - mxOk.score) <= 2, `catch-all 不应低于 mx_ok：${catchall.score} vs ${mxOk.score}`)
+  assert.equal(catchall.emailReady, true, 'catch-all 算可发，只是无法证明')
+})
+
+await test('校准表：多通道只叠加一层次强，reach 封顶 1', () => {
+  const person = { name: 'Tran Van Hung', title: 'General Director', tagConfidence: 0.9 }
+  const three = assessContactQuality({
+    ...person,
+    emails: [{ address: 'a@x.com', type: 'personal', verifyStatus: 'smtp_valid', channel: 'official_site' }],
+    whatsapp: '8490',
+    phones: [{ value: '8490', channel: 'official_site' }],
+    sourceChannel: 'official_site',
+  })
+  assert.ok(three.factors.reach <= 100, `reach 不应超过 100，实际 ${three.factors.reach}`)
+  assert.equal(three.score, 90, '三通道分数封顶在 90，不是 100')
+  // 堆通道能把分数推高，但推不过 tag 与完整度的乘积
+  assert.ok(three.topChannels.length <= 3)
 })
 
 // ===========================================================================
@@ -621,6 +754,57 @@ await test('决策人三态：明确判 false 与「还没判断」是两回事'
       quality.decisionMakerPending, false,
       '明确 false 的人不算「待确认拍板人」，否则账户永远带着一个假缺口',
     )
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('账户就绪：只有 WhatsApp 的拍板人也算缺邮箱，不算不可达', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trade-lead-missing-email-'))
+  try {
+    const service = new TradeLeadService(resolveConfig({}))
+    service.store.root = dir
+    service.store.file = join(dir, 'state.json')
+    service.store.state = null
+    service.store.mtimeMs = 0
+
+    const batch = await service.createBatch({ name: '测试', productLine: 'SATA-SSD', country: '马来西亚' })
+    await service.importRows(batch.id, [{
+      name: 'Aurora Storage', domain: 'aurora.example', hsCode: '85235111',
+      description: 'SATA SSD', shipmentCount: 10,
+    }])
+    const state = await service.state()
+    const account = Object.values(state.accounts)[0]
+
+    // 拍板人只有 WhatsApp，一个邮箱都没有
+    await service.upsertContact({
+      accountId: account.id,
+      name: 'Tran Van Hung',
+      title: 'General Director',
+      whatsapp: '84900000000',
+      isDecisionMaker: true,
+      decisionMakerBasis: '人工核对：总经理能拍板',
+      channel: 'official_site',
+    })
+
+    const quality = await service.contactQuality(account.id)
+    assert.equal(quality.hasDecisionMaker, true)
+    assert.equal(quality.ready, false, '没有可用邮箱，不能算就绪')
+    assert.equal(quality.missingEmail, true, '缺邮箱要单独标出来')
+    assert.ok(
+      quality.gaps.every((g) => !g.includes('不可达')),
+      `能通过 WhatsApp 联系上，gaps 里不该出现「不可达」：${quality.gaps.join('/')}`,
+    )
+    assert.ok(
+      quality.gaps.some((g) => g.includes('缺邮箱')),
+      `gaps 应说明缺邮箱：${quality.gaps.join('/')}`,
+    )
+    // 账户汇总也要分开数：能触达 1 人，能发信 0 人
+    const after = await service.state()
+    const summary = Object.values(after.accounts)[0].contactSummary
+    assert.equal(summary.whatsappCount, 1)
+    assert.equal(summary.emailReadyCount, 0)
+    assert.equal(summary.reachReadyCount, 1)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

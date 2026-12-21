@@ -209,14 +209,33 @@ await test('评分卡数据含按产品线分组信息', () => {
 await test('关键人可信度数据完整', () => {
   const q = detail.quality
   assert.equal(q.ready, true, `应就绪，gaps: ${q.gaps.join('/')}`)
+  assert.equal(q.missingEmail, false, '这个人的邮箱验证通过，不该标缺邮箱')
   const top = q.rows[0]
   assert.ok(top.quality.score >= 60)
   assert.equal(top.quality.label, 'high')
+  assert.equal(top.quality.emailReady, true)
+  assert.equal(top.quality.reachReady, true)
+  // 触达通道要单独给出，界面才能显示「最强是哪个通道、值多少」
+  assert.ok(Array.isArray(top.quality.topChannels) && top.quality.topChannels.length > 0, '缺 topChannels')
+  // 最强通道是邮箱本身（`weiming@` 拼法与姓名对不上，按公司邮箱归类，但仍是最强）
+  assert.ok(top.quality.topChannels[0].type.startsWith('email_'), '最强通道应是邮箱')
+  assert.ok(top.quality.topChannels[0].strength > 0)
   assert.equal(top.emails[0].channelTrust, 0.9)
-  for (const k of ['tagConfidence', 'channelTrust', 'verifyStrength', 'completeness']) {
+  for (const k of ['tagConfidence', 'channelTrust', 'verifyStrength', 'completeness', 'reach']) {
     assert.ok(k in top.quality.factors, `缺因子 ${k}`)
   }
   assert.ok(top.quality.reason.length > 0, '缺说明')
+})
+
+await test('账户汇总把能发信与能触达分开计数', () => {
+  const summary = detail.account.contactSummary
+  for (const k of ['whatsappCount', 'phoneCount', 'linkedinCount', 'socialCount', 'emailReadyCount', 'reachReadyCount']) {
+    assert.equal(typeof summary[k], 'number', `汇总缺 ${k}`)
+  }
+  // 这个人只有一个 smtp_valid 的人名邮箱加一个 LinkedIn
+  assert.equal(summary.emailReadyCount, 1)
+  assert.equal(summary.linkedinCount, 1)
+  assert.equal(summary.whatsappCount, 0)
 })
 
 await test('渠道清单数据可用于渲染', () => {

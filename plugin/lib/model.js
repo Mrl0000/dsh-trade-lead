@@ -325,17 +325,39 @@ export function suggestDecisionMaker(functionTags, context = {}) {
  * 排序 = 可信度从高到低；越靠前的渠道，拿到的信息越接近真实。
  */
 export const CONTACT_CHANNELS = [
+  { key: 'registry', label: '工商登记库', trust: 0.95, note: '法定登记信息，人名与职务直接可查，但通常没有邮箱' },
   { key: 'official_site', label: '官网团队页/联系我们', trust: 0.9, note: '公司自己公布的，人和职位都对得上' },
-  { key: 'linkedin_person', label: 'LinkedIn 个人页', trust: 0.85, note: '有职位、任职时间，可交叉验证' },
-  { key: 'linkedin_company', label: 'LinkedIn 公司员工列表', trust: 0.7, note: '能看到谁在这家公司，但职位可能过期' },
-  { key: 'trade_show', label: '展会/名录/协会', trust: 0.7, note: '参展联系人，通常是真的采购负责人' },
+  { key: 'linkedin_person', label: 'LinkedIn 个人页', trust: 0.9, note: '有职位、任职时间，可交叉验证' },
+  { key: 'linkedin_company', label: 'LinkedIn 公司员工列表', trust: 0.75, note: '能看到谁在这家公司，但职位可能过期' },
+  { key: 'trade_show', label: '展会/名录/协会', trust: 0.75, note: '参展联系人，通常是真的采购负责人' },
   { key: 'enrichment_api', label: '第三方反查接口', trust: 0.6, note: '机器匹配，需二次确认' },
-  { key: 'google_search', label: '谷歌定向检索', trust: 0.5, note: '可能是旧页面或缓存' },
-  { key: 'pattern_guess', label: '邮箱格式推测', trust: 0.2, note: '未经证实的组合，退信风险高' },
+  { key: 'google_search', label: '谷歌定向检索', trust: 0.55, note: '可能是旧页面或缓存' },
+  { key: 'pattern_guess', label: '邮箱格式推测', trust: 0.25, note: '未经证实的组合，退信风险高' },
 ]
 
 export function channelTrust(key) {
   return CONTACT_CHANNELS.find((c) => c.key === key)?.trust ?? 0
+}
+
+/**
+ * 触达通道价值。用于回答"通过这个通道能不能直接找到这个人"。
+ * 和 CONTACT_CHANNELS 分开：渠道说的是"信息从哪来"，通道说的是"用什么联系上"。
+ * 同一个联系方式既有来源渠道，也有触达通道，两者相乘才是它的强度。
+ * 排序 = 通道价值从高到低。
+ */
+export const REACH_CHANNELS = [
+  { key: 'email_personal', label: '人名邮箱', value: 1.0, note: '直达个人，且能判断是不是本人' },
+  { key: 'email_role', label: '岗位邮箱', value: 0.85, note: '能发到公司，但可能多人共用，也可能被前台过滤' },
+  { key: 'email_company', label: '公司邮箱', value: 0.7, note: '能到公司，不一定是这个人看' },
+  { key: 'whatsapp', label: 'WhatsApp', value: 0.7, note: '越南、印尼、中东常用，回复率高于邮件' },
+  { key: 'phone', label: '电话', value: 0.65, note: '能直接对话，但需要时区与语言配合' },
+  { key: 'linkedin_dm', label: 'LinkedIn 私信', value: 0.6, note: '能定位到人，非付费账号回复受限' },
+  { key: 'zalo', label: 'Zalo/LINE/Telegram/KakaoTalk', value: 0.55, note: '越南、日韩、泰国的本地即时通信，需先加到联系人' },
+  { key: 'wechat', label: '微信', value: 0.5, note: '国内与部分东南亚华人圈可用，加好友有门槛' },
+]
+
+export function reachValue(key) {
+  return REACH_CHANNELS.find((c) => c.key === key)?.value ?? 0
 }
 
 /**
