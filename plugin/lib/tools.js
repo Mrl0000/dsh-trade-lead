@@ -102,7 +102,7 @@ export function buildToolDefinitions(service) {
         + 'batch of SSD accounts and a batch of RDIMM accounts get different gates and weights. Every product line '
         + 'has seven boolean gates plus five weighted dimensions summing to 100; what the gates check differs by '
         + 'line (for example the sixth gate tests "not a software carrier" on SSD and "not a raw-component-only '
-        + 'buyer" on memory modules). Sets tier A/B/C and records the basis of every gate and dimension. '
+        + 'buyer" on memory modules). Sets tier A/B/C/D and records the basis of every gate and dimension. '
         + 'Returns tier counts overall and per product line, plus any accounts skipped for a missing scorecard.',
       parameters: {
         type: 'object',
