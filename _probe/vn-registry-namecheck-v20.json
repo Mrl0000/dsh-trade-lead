@@ -1,0 +1,81 @@
+[
+  {
+    "brand": "PHONG VŨ",
+    "matched": "CÔNG TY TNHH SẢN XUẤT ĐẦU TƯ THƯƠNG MẠI DỊCH VỤ PHONG VŨ",
+    "siteNames": [],
+    "verdict": "官网无自述字号",
+    "sameAs": null
+  },
+  {
+    "brand": "GEARVN",
+    "matched": "CÔNG TY TNHH THƯƠNG MẠI GEARVN",
+    "siteNames": [
+      "công ty càng lớn số càng lệch",
+      "công ty vẫn rùa bò: việc nào để cloud, việc nào chạy máy tại công ty",
+      "Công ty TNHH Thương Mại GearVN"
+    ],
+    "verdict": "同",
+    "sameAs": "Công ty TNHH Thương Mại GearVN"
+  },
+  {
+    "brand": "XUÂN VINH",
+    "matched": "CÔNG TY TNHH TM DV XUÂN VĨNH",
+    "siteNames": [
+      "CÔNG TY TNHH XUÂN VINH",
+      "Công ty TNHH Xuân Vinh"
+    ],
+    "verdict": "同",
+    "sameAs": "CÔNG TY TNHH XUÂN VINH"
+  },
+  {
+    "brand": "TRẦN ANH",
+    "matched": "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ CÔNG NGHỆ TRẦN ANH",
+    "siteNames": [],
+    "verdict": "官网无自述字号",
+    "sameAs": null
+  },
+  {
+    "brand": "HOÀNG HÀ",
+    "matched": "CÔNG TY TNHH TMDV HOÀNG HÀ",
+    "siteNames": [
+      "Công ty tin rằng khách hàng chính là nhân tố quan trọng cho phát triển của",
+      "Công ty TNHH Dịch Vụ Và Công Nghệ Hoàng",
+      "công ty hàng đầu trong lĩnh vực lắp"
+    ],
+    "verdict": "不同",
+    "sameAs": null
+  },
+  {
+    "brand": "NGUYỄN CÔNG",
+    "matched": "CÔNG TY CỔ PHẦN KỶ NGUYÊN CỘNG",
+    "siteNames": [],
+    "verdict": "官网无自述字号",
+    "sameAs": null
+  },
+  {
+    "brand": "TIN HỌC NGÔI SAO",
+    "matched": "CÔNG TY TNHH MỘT THÀNH VIÊN CÔNG NGHỆ - TIN HỌC NGÔI SAO",
+    "siteNames": [],
+    "verdict": "官网无自述字号",
+    "sameAs": null
+  },
+  {
+    "brand": "LÊ BẢO MINH",
+    "matched": "CÔNG TY CỔ PHẦN THƯƠNG MẠI LÊ BẢO MINH",
+    "siteNames": [
+      "Công ty thành viên",
+      "Công ty Lê Bảo Minh thành công đột phá với chiến lược ‘vì khách hàng’ &#8211; Vietnamnet.vn"
+    ],
+    "verdict": "不同",
+    "sameAs": null
+  },
+  {
+    "brand": "PICO",
+    "matched": "CÔNG TY TNHH PICO TECHNOLOGY VIỆT NAM",
+    "siteNames": [
+      "Công ty cổ phần Pico Retail"
+    ],
+    "verdict": "不同",
+    "sameAs": null
+  }
+]

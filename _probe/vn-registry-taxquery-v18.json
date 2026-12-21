@@ -1,0 +1,74 @@
+[
+  {
+    "brand": "THINKPRO",
+    "taxId": "0107273909",
+    "site": "thinkpro.vn",
+    "expected": "CÔNG TY TNHH CÔNG NGHỆ THINK VIỆT NAM",
+    "total": 1,
+    "records": [
+      {
+        "company": "CÔNG TY TNHH CÔNG NGHỆ THINK VIỆT NAM",
+        "rep": "Trần Văn Long",
+        "address": "Số 105/562 đường Láng, Phường Láng Hạ, Quận Đống đa, Hà Nội Thành phố Hà Nội Thành phố Hải Phòng Tỉnh Hải Dươn"
+      }
+    ]
+  },
+  {
+    "brand": "VI TÍNH 24H",
+    "taxId": "0316337070",
+    "site": "vitinh24h.com",
+    "expected": "CÔNG TY TNHH TM VÀ DV TIN HỌC HUY AN PHÁT",
+    "total": 1,
+    "records": [
+      {
+        "company": "CÔNG TY TNHH THƯƠNG MẠI VÀ DỊCH VỤ TIN HỌC HUY AN PHÁT",
+        "rep": "Nguyễn Việt Tân",
+        "address": "C4 đường B Trưng Trắc, Khu dân cư Sông Đà, Phường 15, Quận Gò Vấp, Thành phố Hồ Chí Minh Thành phố Hà Nội Thàn"
+      }
+    ]
+  },
+  {
+    "brand": "MEMORY ZONE",
+    "taxId": "0311427563",
+    "site": "memoryzone.com.vn",
+    "expected": "CÔNG TY TNHH DỊCH VỤ TIN HỌC SIÊU TỐC",
+    "total": 1,
+    "records": [
+      {
+        "company": "CÔNG TY TNHH DỊCH VỤ TIN HỌC SIÊU TỐC",
+        "rep": "Lê Minh Thảo",
+        "address": "Số 91-93 Đường số 5, Phường An Phú, Quận 2, TP Hồ Chí Minh Thành phố Hà Nội Thành phố Hải Phòng Tỉnh Hải Dương"
+      }
+    ]
+  },
+  {
+    "brand": "XUÂN VINH",
+    "taxId": "0400557356",
+    "site": "xuanvinh.vn",
+    "expected": "（官网税号，需核对归属）",
+    "total": 1,
+    "records": [
+      {
+        "company": "CÔNG TY TNHH XUÂN VINH",
+        "rep": "Trần Xuân Vinh",
+        "address": "92-94 Hàm Nghi, Phường Thạc Gián, Quận Thanh Khê, Đà Nẵng Thành phố Hà Nội Thành phố Hải Phòng Tỉnh Hải Dương "
+      }
+    ]
+  },
+  {
+    "brand": "PICO",
+    "taxId": "0110485438",
+    "site": "pico.vn",
+    "expected": "（官网税号，需核对归属）",
+    "total": 1,
+    "records": []
+  },
+  {
+    "brand": "假税号对照",
+    "taxId": "9999999999",
+    "site": "-",
+    "expected": "应为 0 条",
+    "total": 0,
+    "records": []
+  }
+]

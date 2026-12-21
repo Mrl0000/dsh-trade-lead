@@ -1,0 +1,211 @@
+[
+  {
+    "brand": "PHONG VŨ",
+    "site": "phongvu.vn",
+    "note": "越南最大 IT 零售连锁",
+    "status": "hit",
+    "legal_rep": "Ngô Văn Danh",
+    "matched_company": "CÔNG TY TNHH SẢN XUẤT ĐẦU TƯ THƯƠNG MẠI DỊCH VỤ PHONG VŨ",
+    "address": "Nhà số 04, đường số 17, khu dân cư lô số 49, Khu đô thị Nam, Phường Hưng Thạnh, Quận Cái Răng, Cần Thơ CÔNG TY TNHH TM D",
+    "rank": 6,
+    "listed_total": 218
+  },
+  {
+    "brand": "GEARVN",
+    "site": "gearvn.com",
+    "note": "PC/游戏硬件零售连锁",
+    "status": "hit",
+    "legal_rep": "Nguyễn Thế Anh",
+    "matched_company": "CÔNG TY TNHH THƯƠNG MẠI GEARVN",
+    "address": "82 Hoàng Hoa Thám, Phường 12, Quận Tân Bình, Thành phố Hồ Chí Minh CÔNG TY TNHH CÔNG NGHỆ GEARVN(NTNN) Mã số thuế: - Đại",
+    "rank": 1,
+    "listed_total": 3
+  },
+  {
+    "brand": "HANOICOMPUTER",
+    "site": "hanoicomputercorp.com",
+    "note": "北越 IT 分销",
+    "status": "no_hit",
+    "listed_total": 3,
+    "top": [
+      "CÔNG TY CỔ PHẦN HANOICOMPUTER TỪ SƠN",
+      "CÔNG TY CỔ PHẦN HANOICOMPUTER BẮC TỪ LIÊM"
+    ]
+  },
+  {
+    "brand": "AN PHÁT",
+    "site": "anphat.com.vn",
+    "note": "IT 零售与分销",
+    "status": "no_hit",
+    "listed_total": 5588,
+    "top": [
+      "CÔNG TY TNHH AN PHÁT APH",
+      "CÔNG TY TNHH TM VT VÀ XÂY DỰNG AN PHÁT KT 668",
+      "CÔNG TY TNHH PHÁT TRIỂN THƯƠNG MẠI VÀ DỊCH VỤ AN PHÁT VIỆT N"
+    ]
+  },
+  {
+    "brand": "TÂN DOANH",
+    "site": "tandoanh.vn",
+    "note": "IT 零售",
+    "status": "no_hit",
+    "listed_total": 4,
+    "top": [
+      "CÔNG TY CỔ PHẦN ĐẦU TƯ XÂY DỰNG TÂN DOANH",
+      "CÔNG TY TNHH TÂN DOANH CHÚNG"
+    ]
+  },
+  {
+    "brand": "XUÂN VINH",
+    "site": "xuanvinh.vn",
+    "note": "IT 分销，代理多品牌存储",
+    "status": "hit",
+    "legal_rep": "Nguyễn Xuân Vĩnh",
+    "matched_company": "CÔNG TY TNHH TM DV XUÂN VĨNH",
+    "address": "Số 64, ấp Quyết Thành, Xã Lộc Khánh, Huyện Lộc Ninh, Bình Phước CÔNG TY TNHH MTV NGÔ XUÂN VINH Mã số thuế: - Đại diện ph",
+    "rank": 1,
+    "listed_total": 105
+  },
+  {
+    "brand": "TRẦN ANH",
+    "site": "trananh.vn",
+    "note": "IT 零售连锁",
+    "status": "hit",
+    "legal_rep": "Nguyễn Huy Bình",
+    "matched_company": "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ CÔNG NGHỆ TRẦN ANH",
+    "address": "Số 32 Ngõ 237 Hoàng Văn Thái, Phường Khương Đình, Quận Thanh Xuân, Hà Nội CÔNG TY TNHH IN VÀ THƯƠNG MẠI TRẦN ANH Mã số t",
+    "rank": 17,
+    "listed_total": 322
+  },
+  {
+    "brand": "HOÀNG HÀ",
+    "site": "hoanghapc.vn",
+    "note": "IT 零售",
+    "status": "hit",
+    "legal_rep": "Nguyễn Công Phúc",
+    "matched_company": "CÔNG TY TNHH TMDV HOÀNG HÀ",
+    "address": "Số 10/2, tổ 2, khu phố Khánh Long, Phường Tân Phước Khánh, Thành phố Tân Uyên, Bình Dương CÔNG TY TNHH THƯƠNG MẠI DỊCH V",
+    "rank": 6,
+    "listed_total": 1025
+  },
+  {
+    "brand": "NGUYỄN CÔNG",
+    "site": "nguyencongpc.vn",
+    "note": "PC 零售",
+    "status": "hit",
+    "legal_rep": "Nguyễn Văn Tùng",
+    "matched_company": "CÔNG TY CỔ PHẦN KỶ NGUYÊN CỘNG",
+    "address": "Lầu M, số 30-32 Yersin, Phường Nguyễn Thái Bình, Quận 1, Thành phố Hồ Chí Minh CÔNG TY TNHH MTV THƯƠNG MẠI VÀ DỊCH VỤ BẢ",
+    "rank": 9,
+    "listed_total": 150
+  },
+  {
+    "brand": "THINKPRO",
+    "site": "thinkpro.vn",
+    "note": "笔记本/存储零售",
+    "status": "no_hit",
+    "listed_total": 0,
+    "top": []
+  },
+  {
+    "brand": "VI TÍNH 24H",
+    "site": "vitinh24h.vn",
+    "note": "IT 零售",
+    "status": "no_hit",
+    "listed_total": 0,
+    "top": []
+  },
+  {
+    "brand": "KTC COMPUTER",
+    "site": "ktccomputer.vn",
+    "note": "IT 零售",
+    "status": "no_hit",
+    "listed_total": 0,
+    "top": []
+  },
+  {
+    "brand": "TIN HỌC NGÔI SAO",
+    "site": "nkstar.com.vn",
+    "note": "IT 零售与分销",
+    "status": "hit",
+    "legal_rep": "Nguyễn Tấn Hưng",
+    "matched_company": "CÔNG TY TNHH MỘT THÀNH VIÊN CÔNG NGHỆ - TIN HỌC NGÔI SAO",
+    "address": "99 Quang Trung, Phường Lê Hồng Phong, Thành phố Quảng Ngãi, Quảng Ngãi CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ ĐÀO TẠO NGOẠI NGỮ",
+    "rank": 2,
+    "listed_total": 5
+  },
+  {
+    "brand": "MAI HOÀNG",
+    "site": "maihoang.com.vn",
+    "note": "IT 分销（v8 已确认）",
+    "status": "no_hit",
+    "listed_total": 4157,
+    "top": [
+      "CÔNG TY TNHH PHÁT TRIỂN THƯƠNG MẠI HOÀNG NAM PHÁT",
+      "CÔNG TY TNHH MTV DỊCH VỤ THƯƠNG MẠI HOÀNG PHÁT ĐẠT",
+      "CÔNG TY TNHH ĐẦU TƯ THƯƠNG MẠI HOÀNG QUỐC BẢO"
+    ]
+  },
+  {
+    "brand": "VIẾT SƠN",
+    "site": "vietson.com",
+    "note": "IT 分销（站内已确认）",
+    "status": "no_hit",
+    "listed_total": 141,
+    "top": [
+      "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ VIỆT SƠN HD",
+      "CÔNG TY TNHH XNK VÀ DV VIỆT SƠN",
+      "CÔNG TY TNHH XÂY DỰNG THƯƠNG MẠI DỊCH VỤ VIỆT SƠN"
+    ]
+  },
+  {
+    "brand": "PICO",
+    "site": "pico.vn",
+    "note": "IT 零售",
+    "status": "hit",
+    "legal_rep": "Dương Văn Hợp",
+    "matched_company": "CÔNG TY TNHH PICO TECHNOLOGY VIỆT NAM",
+    "address": "Số 99 Quan Nhân, Phường Nhân Chính, Quận Thanh Xuân, Thành phố Hà Nội CÔNG TY TNHH PICO PLAY VIETNAM Mã số thuế: - Đại d",
+    "rank": 3,
+    "listed_total": 27
+  },
+  {
+    "brand": "LÊ BẢO MINH",
+    "site": "lebaominh.vn",
+    "note": "IT 分销",
+    "status": "hit",
+    "legal_rep": "Hoàng Anh Tuấn",
+    "matched_company": "CÔNG TY CỔ PHẦN THƯƠNG MẠI LÊ BẢO MINH",
+    "address": "134/4B Hoàng Hoa Thám, Phường 12, Quận Tân Bình, TP Hồ Chí Minh CÔNG TY TNHH DỊCH VỤ LÊ BẢO MINH Mã số thuế: - Đại diện",
+    "rank": 4,
+    "listed_total": 11
+  },
+  {
+    "brand": "SAIBACK",
+    "site": "saiback.com",
+    "note": "存储/内存专业分销",
+    "status": "no_hit",
+    "listed_total": 0,
+    "top": []
+  },
+  {
+    "brand": "MEMORY ZONE",
+    "site": "memoryzone.vn",
+    "note": "存储专业零售",
+    "status": "no_hit",
+    "listed_total": 0,
+    "top": []
+  },
+  {
+    "brand": "TÍN THÀNH",
+    "site": "tinthanh.vn",
+    "note": "IT 分销",
+    "status": "no_hit",
+    "listed_total": 696,
+    "top": [
+      "CÔNG TY TRÁCH NHIỆM HỮU HẠN VẬT LIỆU XÂY DỰNG TRUNG TÍN THÀN",
+      "CÔNG TY TNHH ĐẦU TƯ VÀ PHÁT TRIỂN GIÁO DỤC TÍN THÀNH NHÂN",
+      "CÔNG TY TNHH CÔNG NGHỆ THÔNG TIN THANH NGÂN"
+    ]
+  }
+]

@@ -1,0 +1,169 @@
+[
+  {
+    "brand": "GEARVN",
+    "brandCity": "Hồ Chí Minh",
+    "v10Matched": "CÔNG TY TNHH THƯƠNG MẠI GEARVN",
+    "probes": [
+      {
+        "q": "CÔNG TY TNHH THƯƠNG MẠI GEARVN",
+        "total": 1,
+        "records": [
+          {
+            "company": "CÔNG TY TNHH THƯƠNG MẠI GEARVN",
+            "rep": "Nguyễn Thế Anh",
+            "address": "82 Hoàng Hoa Thám, Phường 12, Quận Tân Bình, Thành phố Hồ Chí Minh Thành phố Hà Nội Thành "
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "XUÂN VINH",
+    "brandCity": "Hồ Chí Minh",
+    "v10Matched": "CÔNG TY TNHH TM DV XUÂN VĨNH",
+    "probes": [
+      {
+        "q": "CÔNG TY TNHH TM DV XUÂN VĨNH",
+        "total": 2,
+        "records": [
+          {
+            "company": "CÔNG TY TNHH TM DV XUÂN VĨNH",
+            "rep": "Nguyễn Xuân Vĩnh",
+            "address": "Số 64, ấp Quyết Thành, Xã Lộc Khánh, Huyện Lộc Ninh, Bình Phước CÔNG TY TNHH TM DV XUÂN VI"
+          }
+        ]
+      },
+      {
+        "q": "XUÂN VĨNH",
+        "total": 105,
+        "records": [
+          {
+            "company": "CÔNG TY TNHH TM DV XUÂN VĨNH",
+            "rep": "Nguyễn Xuân Vĩnh",
+            "address": "Số 64, ấp Quyết Thành, Xã Lộc Khánh, Huyện Lộc Ninh, Bình Phước CÔNG TY TNHH MTV NGÔ XUÂN "
+          },
+          {
+            "company": "CÔNG TY TNHH MỘT THÀNH VIÊN YẾN SÀO XUÂN VINH KIÊN GIANG",
+            "rep": "Trương Mỹ Tiên",
+            "address": "Số 595 đường Phạm Hùng, Phường Vĩnh Lạc, Thành phố Rạch Giá, Kiên Giang CÔNG TY TNHH THANH"
+          },
+          {
+            "company": "CÔNG TY TNHH DỊCH VỤ VẬN TẢI XUÂN VINH",
+            "rep": "Phan Thị Thảo",
+            "address": "Ô 33, Lô F, Đường D2, Khu nhà ở thương mại Thuận Lợi, Khu phố An Lợi, Phường Hòa Lợi, Thàn"
+          },
+          {
+            "company": "CÔNG TY TNHH XÂY DỰNG VÀ THƯƠNG MẠI XUÂN VINH QUANG",
+            "rep": "Trần Văn Học",
+            "address": "Số nhà 102 An Đà, Phường Đằng Giang, Quận Ngô Quyền, Hải Phòng CÔNG TY TNHH SẢN XUẤT THƯƠN"
+          },
+          {
+            "company": "CÔNG TY TNHH DỊCH VỤ SERUM MỸ PHẨM SKINCARE XUÂN VĨNH HẰNG",
+            "rep": "Trần Thị Thu Hằng",
+            "address": "26/11/12 Đường Phú Thọ Hòa, Phường Hoà Thạnh, Quận Tân Phú, Thành phố Hồ Chí Minh DNTN VŨ "
+          },
+          {
+            "company": "CÔNG TY TNHH VĂN PHÒNG PHẨM XUÂN VINH ĐÀ NẴNG",
+            "rep": "Hà Thị Hồng",
+            "address": "25 Lê Nổ, Phường Hoà Cường Nam, Quận Hải Châu, Thành phố Đà Nẵng CÔNG TY TNHH NGUYỄN XUÂN "
+          },
+          {
+            "company": "CÔNG TY TNHH KINH DOANH TỔNG HỢP TÂN XUÂN VINH",
+            "rep": "Ngô Trần Anh Ry",
+            "address": "Thôn An Ngoại, Xã Vĩnh Thịnh, Huyện Vĩnh Thạnh, Tỉnh Bình Định DNTN CHO THUÊ NHÀ TRỌ PHẠM "
+          },
+          {
+            "company": "CÔNG TY TNHH SẢN XUẤT THƯƠNG MẠI DỊCH VỤ XUÂN VINH",
+            "rep": "Huỳnh Thị Xuân",
+            "address": "E1/6S Đường Thới Hòa, Ấp 5, Xã Vĩnh Lộc A, Huyện Bình Chánh, Thành phố Hồ Chí Minh CÔNG TY"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "TRẦN ANH",
+    "brandCity": "Hà Nội",
+    "v10Matched": "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ CÔNG NGHỆ TRẦN ANH",
+    "probes": [
+      {
+        "q": "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ CÔNG NGHỆ TRẦN ANH",
+        "total": 1,
+        "records": [
+          {
+            "company": "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ CÔNG NGHỆ TRẦN ANH",
+            "rep": "Nguyễn Huy Bình",
+            "address": "Số 32 Ngõ 237 Hoàng Văn Thái, Phường Khương Đình, Quận Thanh Xuân, Hà Nội Thành phố Hà Nội"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "TIN HỌC NGÔI SAO",
+    "brandCity": "Quảng Ngãi",
+    "v10Matched": "CÔNG TY TNHH MỘT THÀNH VIÊN CÔNG NGHỆ - TIN HỌC NGÔI SAO",
+    "probes": [
+      {
+        "q": "CÔNG TY TNHH MỘT THÀNH VIÊN CÔNG NGHỆ - TIN HỌC NGÔI SAO",
+        "total": 1,
+        "records": [
+          {
+            "company": "CÔNG TY TNHH MỘT THÀNH VIÊN CÔNG NGHỆ - TIN HỌC NGÔI SAO",
+            "rep": "Nguyễn Tấn Hưng",
+            "address": "99 Quang Trung, Phường Lê Hồng Phong, Thành phố Quảng Ngãi, Quảng Ngãi Thành phố Hà Nội Th"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "LÊ BẢO MINH",
+    "brandCity": "Hồ Chí Minh",
+    "v10Matched": "CÔNG TY CỔ PHẦN THƯƠNG MẠI LÊ BẢO MINH",
+    "probes": [
+      {
+        "q": "CÔNG TY CỔ PHẦN THƯƠNG MẠI LÊ BẢO MINH",
+        "total": 1,
+        "records": [
+          {
+            "company": "CÔNG TY CỔ PHẦN THƯƠNG MẠI LÊ BẢO MINH",
+            "rep": "Hoàng Anh Tuấn",
+            "address": "134/4B Hoàng Hoa Thám, Phường 12, Quận Tân Bình, TP Hồ Chí Minh Thành phố Hà Nội Thành phố"
+          }
+        ]
+      },
+      {
+        "q": "LÊ BẢO MINH",
+        "total": 11,
+        "records": [
+          {
+            "company": "CÔNG TY TNHH SẢN XUẤT TMDV PHA LÊ BẢO MINH",
+            "rep": "Lê Văn Minh",
+            "address": "350/54/74 Lê Đức Thọ, Phường 6, Quận Gò Vấp, TP Hồ Chí Minh CÔNG TY TNHH THƯƠNG MẠI VÀ XÂY"
+          },
+          {
+            "company": "CÔNG TY CỔ PHẦN BẤT ĐỘNG SẢN LÊ BẢO MINH",
+            "rep": "Nguyễn Thị Ánh Tuyết",
+            "address": "184 Nam Kỳ Khởi Nghĩa, Phường 06, Quận 3, TP Hồ Chí Minh CÔNG TY TNHH DỊCH VỤ LÊ BẢO MINH "
+          },
+          {
+            "company": "CÔNG TY CỔ PHẦN LÊ BẢO MINH (NTNN)",
+            "rep": "Lê Thị Ngọc Hải",
+            "address": "Tầng 31, Tòa Nhà Saigon Trade Center, 37 Tôn Đức Thắng, Phường Bến Nghé, Quận 1, TP Hồ Chí"
+          },
+          {
+            "company": "CÔNG TY CỔ PHẦN THƯƠNG MẠI LÊ BẢO MINH",
+            "rep": "Hoàng Anh Tuấn",
+            "address": "134/4B Hoàng Hoa Thám, Phường 12, Quận Tân Bình, TP Hồ Chí Minh CÔNG TY TNHH DỊCH VỤ LÊ BẢ"
+          },
+          {
+            "company": "CÔNG TY CỔ PHẦN LÊ BẢO MINH",
+            "rep": "Lê Thị Ngọc Hải",
+            "address": "Tầng 31, Tòa Nhà Saigon Trade Center, 37 Tôn Đức Thắng, Phường Bến Nghé, Quận 1, TP Hồ Chí"
+          }
+        ]
+      }
+    ]
+  }
+]

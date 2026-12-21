@@ -1,0 +1,227 @@
+[
+  {
+    "brand": "HANOICOMPUTER",
+    "domains": [
+      "hanoicomputercorp.com",
+      "hanoicomputer.vn"
+    ],
+    "fetched": null,
+    "nums": [],
+    "names": [],
+    "queries": [],
+    "errors": [
+      "https://hanoicomputercorp.com: URLError",
+      "https://www.hanoicomputercorp.com: URLError",
+      "http://hanoicomputercorp.com: HTTPError",
+      "http://www.hanoicomputercorp.com: HTTPError",
+      "https://hanoicomputer.vn: HTTPError",
+      "https://www.hanoicomputer.vn: HTTPError",
+      "http://hanoicomputer.vn: HTTPError",
+      "http://www.hanoicomputer.vn: HTTPError"
+    ]
+  },
+  {
+    "brand": "AN PHÁT",
+    "domains": [
+      "anphat.com.vn"
+    ],
+    "fetched": "https://anphat.com.vn",
+    "nums": [],
+    "names": [],
+    "queries": []
+  },
+  {
+    "brand": "TÂN DOANH",
+    "domains": [
+      "tandoanh.vn"
+    ],
+    "fetched": "https://tandoanh.vn",
+    "nums": [],
+    "names": [
+      "Công ty TNHH TH Hoàng Phương"
+    ],
+    "queries": [
+      {
+        "q": "Công ty TNHH TH Hoàng Phương",
+        "total": 0,
+        "records": []
+      }
+    ]
+  },
+  {
+    "brand": "THINKPRO",
+    "domains": [
+      "thinkpro.vn"
+    ],
+    "fetched": "https://thinkpro.vn",
+    "nums": [
+      "0107273909"
+    ],
+    "names": [
+      "Công ty TNHH Công nghệ Think Việt Nam - GPĐKKD: 0107273909 do sở KH & ĐT TP Hà Nội cấp ngày 09/03/2020"
+    ],
+    "queries": [
+      {
+        "q": "0107273909",
+        "total": 1,
+        "records": [
+          {
+            "company": "CÔNG TY TNHH CÔNG NGHỆ THINK VIỆT NAM",
+            "rep": "Trần Văn Long",
+            "address": "Số 105/562 đường Láng, Phường Láng Hạ, Quận Đống đa, Hà Nội (adsbygoog"
+          }
+        ]
+      },
+      {
+        "q": "Công ty TNHH Công nghệ Think Việt Nam - GPĐKKD: 0107273909 do sở KH & ĐT TP Hà Nội cấp ngày 09/03/2020",
+        "error": "HTTPError"
+      }
+    ]
+  },
+  {
+    "brand": "VI TÍNH 24H",
+    "domains": [
+      "vitinh24h.vn",
+      "vitinh24h.com"
+    ],
+    "fetched": "https://www.vitinh24h.com",
+    "nums": [
+      "0316337070"
+    ],
+    "names": [
+      "CÔNG TY DỊCH VỤ TIN HỌC HUY AN PHÁT"
+    ],
+    "queries": [
+      {
+        "q": "0316337070",
+        "total": 1,
+        "records": [
+          {
+            "company": "CÔNG TY TNHH THƯƠNG MẠI VÀ DỊCH VỤ TIN HỌC HUY AN PHÁT",
+            "rep": "Nguyễn Việt Tân",
+            "address": "C4 đường B Trưng Trắc, Khu dân cư Sông Đà, Phường 15, Quận Gò Vấp, Thà"
+          }
+        ]
+      },
+      {
+        "q": "CÔNG TY DỊCH VỤ TIN HỌC HUY AN PHÁT",
+        "total": 0,
+        "records": []
+      }
+    ],
+    "errors": [
+      "https://vitinh24h.vn: URLError",
+      "https://www.vitinh24h.vn: URLError",
+      "http://vitinh24h.vn: HTTPError",
+      "http://www.vitinh24h.vn: HTTPError",
+      "https://vitinh24h.com: URLError"
+    ]
+  },
+  {
+    "brand": "KTC COMPUTER",
+    "domains": [
+      "ktccomputer.vn",
+      "ktccomputer.vn"
+    ],
+    "fetched": null,
+    "nums": [],
+    "names": [],
+    "queries": [],
+    "errors": [
+      "https://ktccomputer.vn: URLError",
+      "https://www.ktccomputer.vn: URLError",
+      "http://ktccomputer.vn: HTTPError",
+      "http://www.ktccomputer.vn: HTTPError",
+      "https://ktccomputer.vn: URLError",
+      "https://www.ktccomputer.vn: URLError",
+      "http://ktccomputer.vn: HTTPError",
+      "http://www.ktccomputer.vn: HTTPError"
+    ]
+  },
+  {
+    "brand": "VIẾT SƠN",
+    "domains": [
+      "vietson.com",
+      "vietson.vn"
+    ],
+    "fetched": null,
+    "nums": [],
+    "names": [],
+    "queries": [],
+    "errors": [
+      "https://vietson.com: URLError",
+      "https://www.vietson.com: URLError",
+      "http://vietson.com: TimeoutError",
+      "http://www.vietson.com: TimeoutError",
+      "https://vietson.vn: URLError",
+      "https://www.vietson.vn: URLError",
+      "http://vietson.vn: HTTPError",
+      "http://www.vietson.vn: HTTPError"
+    ]
+  },
+  {
+    "brand": "SAIBACK",
+    "domains": [
+      "saiback.com"
+    ],
+    "fetched": "https://saiback.com",
+    "nums": [],
+    "names": [],
+    "queries": []
+  },
+  {
+    "brand": "MEMORY ZONE",
+    "domains": [
+      "memoryzone.vn",
+      "memoryzone.com.vn"
+    ],
+    "fetched": "https://memoryzone.com.vn",
+    "nums": [
+      "0311427563"
+    ],
+    "names": [
+      "CÔNG TY TNHH DỊCH VỤ TIN HỌC SIÊU TỐC"
+    ],
+    "queries": [
+      {
+        "q": "0311427563",
+        "total": 1,
+        "records": [
+          {
+            "company": "CÔNG TY TNHH DỊCH VỤ TIN HỌC SIÊU TỐC",
+            "rep": "Lê Minh Thảo",
+            "address": "Số 91-93 Đường số 5, Phường An Phú, Quận 2, TP Hồ Chí Minh (adsbygoogl"
+          }
+        ]
+      },
+      {
+        "q": "CÔNG TY TNHH DỊCH VỤ TIN HỌC SIÊU TỐC",
+        "total": 1,
+        "records": [
+          {
+            "company": "CÔNG TY TNHH DỊCH VỤ TIN HỌC SIÊU TỐC",
+            "rep": "Lê Minh Thảo",
+            "address": "Số 91-93 Đường số 5, Phường An Phú, Quận 2, TP Hồ Chí Minh (adsbygoogl"
+          }
+        ]
+      }
+    ],
+    "errors": [
+      "https://memoryzone.vn: URLError",
+      "https://www.memoryzone.vn: URLError",
+      "http://memoryzone.vn: HTTPError",
+      "http://www.memoryzone.vn: HTTPError"
+    ]
+  },
+  {
+    "brand": "TÍN THÀNH",
+    "domains": [
+      "tinthanh.vn",
+      "tinthanh.com"
+    ],
+    "fetched": "https://tinthanh.vn",
+    "nums": [],
+    "names": [],
+    "queries": []
+  }
+]
