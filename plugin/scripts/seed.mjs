@@ -59,7 +59,7 @@ const report = await service.importRows(batch.id, rows)
 console.log(`导入完成：新建 ${report.created}，合并 ${report.merged}，跳过 ${report.skipped.length}`)
 
 const scoring = await service.scoreBatch(batch.id)
-console.log(`打分完成：A=${scoring.A} B=${scoring.B} C=${scoring.C}`)
+console.log(`打分完成：A=${scoring.A} B=${scoring.B} C=${scoring.C} D=${scoring.D}`)
 
 // ---------- 可选：人工确认产线（演示 G7 从"待核"变成"已核"） ----------
 const state = await service.state()

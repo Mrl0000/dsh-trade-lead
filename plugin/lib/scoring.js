@@ -8,7 +8,7 @@
 // 是因为它写在 SSD 的评分卡里，不是写死在引擎里。
 
 export const DEFAULT_SCORING = {
-  tierThresholds: { A: 75, B: 50 },
+  tierThresholds: { A: 75, B: 60, C: 45 },
   confidenceFloor: 40,
 }
 
@@ -304,19 +304,65 @@ export function scoreAccount(account, { template, dictionaries = {}, scoring = D
   const weak = evidence.filter((e) => e.strength !== 'strong').length
   const confidence = Math.min(100, strong * 25 + weak * 10)
 
-  // ---------- 分层 ----------
+  // ---------- 分层（四层） ----------
+  //
+  // 判定顺序不能换。命中硬门槛的账户直接 D，不看分数——
+  // 因为「品类不对味」这类硬门槛是「这家不是客户」，不是「这家分低」。
+  // 顺序反了（先看分数再看门槛），一个分数 80 但品类不对的公司会进 B。
   const thresholds = template.tierThresholds || scoring.tierThresholds
+  const tierB = thresholds.B ?? 60
+  const tierC = thresholds.C ?? 45
+  const doubleGate = template.doubleGate || []
+
   let tier
-  if (failedBlocking.length > 0) tier = 'C'
-  else if (total >= thresholds.A && productionState === 'verified') tier = 'A'
-  else if (total >= thresholds.B) tier = 'B'
-  else tier = 'C'
+  let tierReason
+
+  if (failedBlocking.length > 0) {
+    tier = 'D'
+    tierReason = `命中硬门槛 ${failedBlocking.map((g) => g.id).join('/')}：`
+      + failedBlocking.map((g) => g.detail).join('；')
+  } else if (total < tierC) {
+    tier = 'D'
+    tierReason = `总分 ${total} < ${tierC}`
+  } else if (total < tierB) {
+    tier = 'C'
+    tierReason = `总分 ${total}，落在 ${tierC}–${tierB - 1}（观察）`
+  } else if (total >= (thresholds.A ?? 75)) {
+    // 总分达标还要过双门槛与产线核验，任一不过就降 B。
+    // 产线核验（G7）是人工项，不参与 failedBlocking，所以必须在这里单独判：
+    // 待核账户最高只能到 B，这是原有约定，四层改造没有取消它。
+    const partByKey = Object.fromEntries(parts.map((p) => [p.key, p.score]))
+    const missed = doubleGate.filter((gate) => {
+      const score = partByKey[gate.key]
+      return Number.isFinite(score) && Number.isFinite(gate.min) && score < gate.min
+    })
+    const missingDim = doubleGate.filter((gate) => !Number.isFinite(partByKey[gate.key]))
+    if (productionState !== 'verified') {
+      tier = 'B'
+      tierReason = `总分 ${total} ≥ ${thresholds.A ?? 75}，但生产属性`
+        + `${productionState === 'rejected' ? '已确认不具备' : '待核'}，A 级要求已核`
+    } else if (missingDim.length > 0) {
+      tier = 'B'
+      tierReason = `总分 ${total} ≥ ${thresholds.A ?? 75}，但评分卡缺维度 ${missingDim.map((g) => g.key).join('/')}，无法验证双门槛`
+    } else if (missed.length > 0) {
+      tier = 'B'
+      tierReason = `总分 ${total} ≥ ${thresholds.A ?? 75}，但双门槛未过：`
+        + missed.map((g) => `${g.label} ${partByKey[g.key]}/${g.min}`).join('，')
+    } else {
+      tier = 'A'
+      tierReason = `总分 ${total} ≥ ${thresholds.A ?? 75}，双门槛均通过，生产属性已核`
+    }
+  } else {
+    tier = 'B'
+    tierReason = `总分 ${total}，落在 ${tierB}–${(thresholds.A ?? 75) - 1}（复核）`
+  }
 
   return {
     productLine: account.productLine || null,
     score: total,
     scoreMax: templateMax,
     tier,
+    tierReason,
     gates,
     parts,
     confidence,

@@ -111,6 +111,8 @@ const contact = await service.upsertContact({
   linkedin: 'https://linkedin.com/in/x',
   channel: 'official_site',
   sourceUrl: 'https://aurora.example/team',
+  // 人工确认过这个人拍板：三态里只有 true 才让账户判定就绪
+  isDecisionMaker: true,
 })
 await service.updateEmailVerification(contact.id, 'weiming@aurora.example', 'smtp_valid')
 
@@ -162,6 +164,39 @@ await test('多产品线数据本身是对的', () => {
   assert.equal(Object.keys(scorecard.byLine).length, 2)
 })
 
+await test('四层池：A/B/C/D 四个池都在，且规则文案齐全', () => {
+  for (const tier of ['A', 'B', 'C', 'D']) {
+    assert.ok(Array.isArray(scorecard.pools[tier]), `缺 ${tier} 池`)
+    assert.equal(typeof scorecard.counts[tier], 'number', `缺 ${tier} 池计数`)
+    assert.ok(scorecard.rules['SATA-SSD'][tier], `缺 ${tier} 池的规则文案`)
+  }
+  // D 池是「不投入深挖」，语气上不能写成"已排除"——排除要人工走阶段机
+  assert.ok(scorecard.rules['SATA-SSD'].D.includes('硬门槛'), 'D 池规则应写明硬门槛这一来源')
+  assert.ok(!scorecard.rules['SATA-SSD'].D.includes('已排除'), 'D 池不等于已排除')
+})
+
+await test('四层池：池里账户数与 counts 一致，且每个账户都有落层理由', () => {
+  let sum = 0
+  for (const tier of ['A', 'B', 'C', 'D']) {
+    assert.equal(scorecard.pools[tier].length, scorecard.counts[tier], `${tier} 池数与计数不一致`)
+    sum += scorecard.pools[tier].length
+    for (const account of scorecard.pools[tier]) {
+      assert.equal(account.tier, tier, `${account.name} 放错了池`)
+      assert.ok(account.tierReason && account.tierReason.length > 0, `${account.name} 缺落层理由`)
+    }
+  }
+  assert.equal(sum, scorecard.total, '四个池加起来应等于总数，不能有账户落在池外')
+})
+
+await test('分层标签：D 层也有自己的配色，不会渲染成空样式', () => {
+  // 四层配色写在样式表里，A/B/C/D 各一条；缺一条 D 池的标签就没有颜色
+  for (const tier of ['A', 'B', 'C', 'D']) {
+    assert.ok(src.includes(`.tl-tag[data-t="${tier}"]`), `样式表缺 ${tier} 层的标签配色`)
+    assert.ok(src.includes(`.tl-pool[data-tier="${tier}"]`), `样式表缺 ${tier} 池的边框配色`)
+  }
+  assert.ok(src.includes('grid-template-columns:repeat(4,1fr)'), '四池布局应是四列')
+})
+
 await test('评分卡数据含按产品线分组信息', () => {
   const ssdRule = scorecard.rules['SATA-SSD']
   const dimmRule = scorecard.rules.RDIMM
@@ -178,7 +213,7 @@ await test('关键人可信度数据完整', () => {
   assert.ok(top.quality.score >= 60)
   assert.equal(top.quality.label, 'high')
   assert.equal(top.emails[0].channelTrust, 0.9)
-  for (const k of ['roleConfidence', 'channelTrust', 'verifyStrength', 'completeness']) {
+  for (const k of ['tagConfidence', 'channelTrust', 'verifyStrength', 'completeness']) {
     assert.ok(k in top.quality.factors, `缺因子 ${k}`)
   }
   assert.ok(top.quality.reason.length > 0, '缺说明')

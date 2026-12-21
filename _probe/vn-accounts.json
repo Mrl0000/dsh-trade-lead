@@ -1,0 +1,371 @@
+[
+  {
+    "id": "A00010",
+    "name": "SPRING PERMANENT COMPUTER JOINT STOCK COMPANY",
+    "domain": "",
+    "tier": "B",
+    "stage": "S4",
+    "fitScore": 85,
+    "hasContact": true
+  },
+  {
+    "id": "A00012",
+    "name": "LANH DUNG ELECTRONICS COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 46,
+    "hasContact": false
+  },
+  {
+    "id": "A00013",
+    "name": "SYNNEX FPT DISTRIBUTION COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 45,
+    "hasContact": false
+  },
+  {
+    "id": "A00015",
+    "name": "WISOL HANOI LIMITED LIABILITY COMPANY",
+    "domain": "",
+    "tier": "B",
+    "stage": "S1",
+    "fitScore": 61,
+    "hasContact": false
+  },
+  {
+    "id": "A00017",
+    "name": "SONY ELECTRONICS VIETNAM COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 30,
+    "hasContact": false
+  },
+  {
+    "id": "A00018",
+    "name": "QMH COMPUTER LIMITED LIABILITY COMPANY",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 30,
+    "hasContact": false
+  },
+  {
+    "id": "A00019",
+    "name": "LUXSHARE - ICT (NGHE AN) LIMITED",
+    "domain": "",
+    "tier": "B",
+    "stage": "S1",
+    "fitScore": 59,
+    "hasContact": false
+  },
+  {
+    "id": "A00021",
+    "name": "WISTRON INFOCOMM (VIETNAM) CO.,LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 29,
+    "hasContact": false
+  },
+  {
+    "id": "A00023",
+    "name": "MAI HOANG INFORMATIC JOINT STOCK COMPANY",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 29,
+    "hasContact": false
+  },
+  {
+    "id": "A00024",
+    "name": "SEOJIN AUTO COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 28,
+    "hasContact": false
+  },
+  {
+    "id": "A00025",
+    "name": "SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 28,
+    "hasContact": false
+  },
+  {
+    "id": "A00027",
+    "name": "BROTHER INDUSTRIES (VIETNAM) LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 28,
+    "hasContact": false
+  },
+  {
+    "id": "A00028",
+    "name": "ISCVINA MANUFACTURING COMPANY LIMITED",
+    "domain": "",
+    "tier": "B",
+    "stage": "S1",
+    "fitScore": 58,
+    "hasContact": false
+  },
+  {
+    "id": "A00031",
+    "name": "VIET SON INFORMATIC JOINT STOCK COMPANY",
+    "domain": "",
+    "tier": "B",
+    "stage": "S1",
+    "fitScore": 58,
+    "hasContact": false
+  },
+  {
+    "id": "A00033",
+    "name": "ALMUS VINA CO.,LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 28,
+    "hasContact": false
+  },
+  {
+    "id": "A00034",
+    "name": "PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 28,
+    "hasContact": false
+  },
+  {
+    "id": "A00035",
+    "name": "LITE-ON VIETNAM CO.,LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 28,
+    "hasContact": false
+  },
+  {
+    "id": "A00036",
+    "name": "ISTAR TECHNOLOGY COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 28,
+    "hasContact": false
+  },
+  {
+    "id": "A00037",
+    "name": "SHARP MANUFACTURING VIETNAM COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00038",
+    "name": "YOUNYI ELECTRONICS VINA LIMITED COMPANY",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00039",
+    "name": "DBG TECHNOLOGY (VIETNAM) COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00040",
+    "name": "FUTURE INNOVATION VIETNAM COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00043",
+    "name": "GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00044",
+    "name": "CARLSBERG VIETNAM BREWERIES LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00045",
+    "name": "POWER LOGICS VINA CO.,LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00046",
+    "name": "LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM)",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00047",
+    "name": "QISDA VIETNAM CO.,LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00049",
+    "name": "KIEN AN TRANSPOWER COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00050",
+    "name": "NMS TECHNOLOGY JOINT STOCK COMPANY",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00051",
+    "name": "TETRA PAK VIETNAM JOINT STOCK COMPANY",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00052",
+    "name": "LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00053",
+    "name": "IBM VIETNAM COMPANY LIMITED",
+    "domain": "",
+    "tier": "B",
+    "stage": "S1",
+    "fitScore": 56,
+    "hasContact": false
+  },
+  {
+    "id": "A00054",
+    "name": "LUXSHARE - ICT (VIETNAM) LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00055",
+    "name": "FORTECHVN CO.,LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00057",
+    "name": "BRANCH OF OMRON VIETNAM COMPANY LIMITED IN HO CHI MINH CITY",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00058",
+    "name": "GERMTON INDUSTRIAL COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00059",
+    "name": "PARTRON VINA CO.,LTD.",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00060",
+    "name": "PW VIETNAM SOFTWARE & SERVICE COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00061",
+    "name": "VIETNAM IMOU NETWORK TECHNOLOGY COMPANY LIMITED",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00062",
+    "name": "FCT VINH THINH JOINT STOCK COMPANY",
+    "domain": "",
+    "tier": "C",
+    "stage": "S1",
+    "fitScore": 26,
+    "hasContact": false
+  },
+  {
+    "id": "A00063",
+    "name": "MABUCHI MOTOR DANANG LIMITED",
+    "domain": "",
+    "tier": "B",
+    "stage": "S1",
+    "fitScore": 56,
+    "hasContact": false
+  }
+]

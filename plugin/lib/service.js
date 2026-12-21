@@ -3,10 +3,21 @@
 import { Store } from './store.js'
 import {
   STAGE_INFO, STAGES, STAGE_EXCLUDED,
-  classifyEmailType, classifyDmuRole, normalizeHsCode, normalizeDomain,
+  classifyEmailType, classifyFunctionTags, suggestDecisionMaker, hasTag,
+  FUNCTION_TAGS, RELATIONSHIPS,
+  normalizeHsCode, normalizeDomain,
   isoNow, daysBetween, isStale, channelTrust, CONTACT_CHANNELS,
   resolveEvidenceSource, buildProvenanceRef,
 } from './model.js'
+import { scoreAccount } from './scoring.js'
+import { lineDictionaries, lineScorecard, buildPatchedScorecard } from './config.js'
+import {
+  createCrawlPlan, recordProbe, recordPage,
+  summarizePlan, nextPendingWindow, crawlInstruction,
+  judgeCap, splitMonthWindow, verifyPageTurn, rowsFingerprint,
+  CAP_LAST_PAGE, PAGE_SIZE,
+} from './crawl.js'
+import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
 
 /**
  * 一个人作为"关键人"的可信度：0-100。
@@ -17,7 +28,12 @@ import {
  * 但一个猜出来的邮箱，即使角色再准，也不该被当成可联系的决策人。
  */
 export function assessContactQuality(contact) {
-  const roleConf = contact.roleVerifiedBy === 'human' ? 1 : (contact.roleConfidence ?? 0.3)
+  // 角色置信度：多标签体系下叫 tagConfidence；旧的 roleConfidence 保留兼容。
+  // 人工确认过职能（tagVerifiedBy）或决策人判断（decisionMakerVerifiedBy）都算满分。
+  const humanVerified = contact.tagVerifiedBy === 'human'
+    || contact.roleVerifiedBy === 'human'
+    || contact.decisionMakerVerifiedBy === 'human'
+  const roleConf = humanVerified ? 1 : (contact.tagConfidence ?? contact.roleConfidence ?? 0.3)
 
   const emails = contact.emails || []
   const bestChannel = emails.reduce((max, e) => Math.max(max, channelTrust(e.channel)), 0)
@@ -37,7 +53,7 @@ export function assessContactQuality(contact) {
   const score = Math.round(roleConf * bestChannel * bestVerify * completeness * 100)
 
   const reasons = []
-  if (roleConf < 0.5) reasons.push('角色判定置信度低')
+  if (roleConf < 0.5) reasons.push('职能标签置信度低')
   if (bestChannel < 0.7) reasons.push(`联系方式来自「${bestChannel < 0.5 ? '低' : '中'}可信渠道」(${Math.round(bestChannel * 100)})`)
   if (emails.length === 0) {
     reasons.push('没有邮箱')
@@ -56,7 +72,7 @@ export function assessContactQuality(contact) {
   // 否则一个 45 分的人也会显示"都合格"，读起来像自相矛盾。
   let reason
   if (reasons.length === 0) {
-    reason = label === 'high' ? '角色、渠道、验证、完整度都合格' : '各因子均达标但综合偏低，建议补一个更强渠道'
+    reason = label === 'high' ? '职能、渠道、验证、完整度都合格' : '各因子均达标但综合偏低，建议补一个更强渠道'
   } else {
     reason = reasons.join('；')
   }
@@ -66,22 +82,13 @@ export function assessContactQuality(contact) {
     label,
     reason,
     factors: {
-      roleConfidence: Math.round(roleConf * 100),
+      tagConfidence: Math.round(roleConf * 100),
       channelTrust: Math.round(bestChannel * 100),
       verifyStrength: Math.round(bestVerify * 100),
       completeness: Math.round(completeness * 100),
     },
   }
 }
-import { scoreAccount } from './scoring.js'
-import { lineDictionaries, lineScorecard, buildPatchedScorecard } from './config.js'
-import {
-  createCrawlPlan, recordProbe, recordPage,
-  summarizePlan, nextPendingWindow, crawlInstruction,
-  judgeCap, splitMonthWindow, verifyPageTurn, rowsFingerprint,
-  CAP_LAST_PAGE, PAGE_SIZE,
-} from './crawl.js'
-import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
 
 /**
  * 海关数据里的匿名采购商占位串。
@@ -123,19 +130,28 @@ function hitsAnyWord(text, words) {
  * 每个账户的"下一步该干什么"。由阶段、打分结果、决策人缺口推导，
  * 不依赖人工填写的字段——素材包定义了这类列但从来没有写入点。
  */
-function nextActionFor(account, { personalEmails, roleEmails, hasBuyer, hasChampion }) {
+function nextActionFor(account, { personalEmails, roleEmails, hasDecisionMaker, decisionMakerPending }) {
   if (account.stage === STAGE_EXCLUDED) return '已排除，如需重启走退回并写明原因'
   if (account.stage === 'S1') return '清洗去重、剔同行与非生产主体'
-  if (account.stage === 'S2') return '运行打分，决定是否进 A/B 池'
+  if (account.stage === 'S2') return '运行打分，决定分层'
   if (account.stage === 'S3') {
-    if (account.tier === 'C') return 'C 池：不深挖，做一次性群发或放弃'
+    // 四层各有对应动作：A 直接深挖，B 补证复核，C 等信号，D 不投入
+    if (account.tier === 'D') return 'D 池：不投入深挖；如需清除走 advanceStage 标排除并写原因'
+    if (account.tier === 'C') return 'C 池：不主动投入深挖，等新信号再复核'
+    if (account.tier === 'B') {
+      if (account.fitDetail?.pendingProductionReview) return 'B 池：待核生产属性（G7），核实后可升 A'
+      return 'B 池：补证或复核，升 A 后按 A 推进'
+    }
     if (account.fitDetail?.pendingProductionReview) return '待核生产属性（G7），确认后才能升 A'
-    return '进深挖：找 Economic Buyer 与 Champion'
+    return 'A 池：直接进深挖，先找拍板管钱的人'
   }
   if (account.stage === 'S4') {
-    if (!hasBuyer && !hasChampion) return `只挖到守门人，继续找决策人（现有 ${personalEmails + roleEmails} 个地址）`
-    if (personalEmails === 0) return '拿到人名邮箱后才能进验证'
-    return '补齐其余 DMU 角色，或推进到验证'
+    if (hasDecisionMaker) {
+      if (personalEmails === 0) return '已找到拍板人，但需要人名邮箱才能进验证'
+      return '拍板人已到手，补齐采购经办与使用部门'
+    }
+    if (decisionMakerPending) return `有人可能拍板但未确认（现有 ${personalEmails + roleEmails} 个地址），先确认职级`
+    return `只挖到经办或窗口岗，继续找拍板人（现有 ${personalEmails + roleEmails} 个地址）`
   }
   if (account.stage === 'S5') {
     if (personalEmails === 0 && roleEmails === 0) return '无可发送地址，退回 S4 深挖'
@@ -542,7 +558,7 @@ export class TradeLeadService {
         tierThresholds: this.config.scoring.tierThresholds,
         confidenceFloor: this.config.scoring.confidenceFloor,
       }
-      const summary = { A: 0, B: 0, C: 0, scored: 0, skipped: [], byLine: {} }
+      const summary = { A: 0, B: 0, C: 0, D: 0, scored: 0, skipped: [], byLine: {} }
 
       for (const account of Object.values(state.accounts)) {
         if (batchId && account.batchId !== batchId) continue
@@ -558,15 +574,24 @@ export class TradeLeadService {
         const input = { ...account, description: (account.descriptions || []).join(' | ') }
         const result = scoreAccount(input, { template, dictionaries: dicts, scoring: globalScoring })
 
+        // 层级变化留痕：旧 tier 存进 tierHistory，便于回溯「改造前是几层」
+        if (account.tier && account.tier !== result.tier) {
+          if (!Array.isArray(account.tierHistory)) account.tierHistory = []
+          account.tierHistory.push({ from: account.tier, to: result.tier, at: isoNow(), reason: result.tierReason })
+          if (account.tierHistory.length > 20) account.tierHistory = account.tierHistory.slice(-20)
+        }
+
         account.fitScore = result.score
         account.scoreMax = result.scoreMax
         account.tier = result.tier
+        account.tierReason = result.tierReason
         account.fitDetail = result
         account.confidence = result.confidence
 
         summary[result.tier] += 1
         summary.scored += 1
-        const bucket = summary.byLine[lineKey] || (summary.byLine[lineKey] = { A: 0, B: 0, C: 0, scored: 0 })
+        const bucket = summary.byLine[lineKey]
+          || (summary.byLine[lineKey] = { A: 0, B: 0, C: 0, D: 0, scored: 0 })
         bucket[result.tier] += 1
         bucket.scored += 1
       }
@@ -587,12 +612,39 @@ export class TradeLeadService {
         (c) => c.accountId === input.accountId && c.key === key,
       )
 
-      const roleInfo = input.role
-        ? { role: input.role, basis: input.roleBasis || '人工指定', confidence: 1 }
-        : classifyDmuRole(input.title, {
+      // 职能标签：调用方可以直接给 functionTags（多标签），否则按职位判定。
+      // 角色不再是单值：同一个人可以既是采购经办又是前台窗口，两个标签都保留。
+      const tagInfo = Array.isArray(input.functionTags) && input.functionTags.length > 0
+        ? {
+          functionTags: input.functionTags.filter((x) => FUNCTION_TAGS.includes(x)),
+          basis: input.tagBasis || '人工指定',
+          confidence: 1,
+        }
+        : classifyFunctionTags(input.title, {
           department: input.department,
-          smallCompany: Boolean(account.smallCompany),
+          companySize: account.companySize || null,
         })
+
+      // 决策人三态：人工给的值优先，否则系统按标签与公司规模给建议。
+      // null 表示「判断不了」，与 false（明确不是）不同——判成 false 会让真决策人永远不被跟进。
+      let isDecisionMaker
+      let decisionMakerBasis
+      if (input.isDecisionMaker === true || input.isDecisionMaker === false || input.isDecisionMaker === null) {
+        isDecisionMaker = input.isDecisionMaker
+        decisionMakerBasis = input.decisionMakerBasis || '人工指定'
+      } else {
+        const sug = suggestDecisionMaker(tagInfo.functionTags, { companySize: account.companySize || null })
+        isDecisionMaker = sug.isDecisionMaker
+        decisionMakerBasis = sug.basis
+      }
+      // 人工确认过的决策人判断不再被系统改写
+      const decisionMakerVerifiedBy = input.decisionMakerVerifiedBy
+        || (input.isDecisionMaker !== undefined ? 'human' : '')
+
+      // 关系标签：与职能正交。默认未接触。
+      const relationship = RELATIONSHIPS.includes(input.relationship)
+        ? input.relationship
+        : 'untouched'
 
       const emails = (input.emails || []).map((raw) => {
         const address = typeof raw === 'string' ? raw : raw.address
@@ -617,10 +669,14 @@ export class TradeLeadService {
           name: input.name || '',
           title: input.title || '',
           department: input.department || '',
-          role: roleInfo.role,
-          roleBasis: roleInfo.basis,
-          roleConfidence: roleInfo.confidence ?? 0.5,
-          roleVerifiedBy: input.roleVerifiedBy || '', // 'human' | '' —— 人确认过的角色
+          // 多标签替代原来的单一 role。保留 role 字段仅作历史兼容，新逻辑不读它。
+          functionTags: tagInfo.functionTags,
+          tagBasis: tagInfo.basis,
+          tagConfidence: tagInfo.confidence ?? 0.5,
+          isDecisionMaker,
+          decisionMakerBasis,
+          decisionMakerVerifiedBy,
+          relationship,
           language: input.language || '',
           timezone: input.timezone || '',
           emails,
@@ -637,14 +693,20 @@ export class TradeLeadService {
         state.contacts[contact.id] = contact
       } else {
         if (input.name) contact.name = input.name
-        if (input.title) {
-          contact.title = input.title
-          contact.role = roleInfo.role
-          contact.roleBasis = roleInfo.basis
-          contact.roleConfidence = roleInfo.confidence ?? 0.5
+        if (input.title || Array.isArray(input.functionTags)) {
+          if (input.title) contact.title = input.title
+          contact.functionTags = tagInfo.functionTags
+          contact.tagBasis = tagInfo.basis
+          contact.tagConfidence = tagInfo.confidence ?? 0.5
         }
         if (input.department) contact.department = input.department
-        if (input.roleVerifiedBy) contact.roleVerifiedBy = input.roleVerifiedBy
+        // 决策人只在该字段被显式给出时更新，避免改个邮箱把人工判定冲掉
+        if (input.isDecisionMaker !== undefined) {
+          contact.isDecisionMaker = isDecisionMaker
+          contact.decisionMakerBasis = decisionMakerBasis
+          contact.decisionMakerVerifiedBy = decisionMakerVerifiedBy
+        }
+        if (RELATIONSHIPS.includes(input.relationship)) contact.relationship = relationship
         for (const email of emails) {
           const existing = contact.emails.find((e) => e.address === email.address)
           if (existing) Object.assign(existing, email)
@@ -683,15 +745,17 @@ export class TradeLeadService {
       total: contacts.length,
       breakdown: { ...breakdown, catchall },
     }
-    account.contactRoles = contacts.map((c) => c.role)
-    // 账户级决策人覆盖度：界面和 KPI 都用这个，不再各算各的
-    account.dmuCoverage = {
-      economic_buyer: contacts.filter((c) => c.role === 'economic_buyer').length,
-      champion: contacts.filter((c) => c.role === 'champion').length,
-      technical_buyer: contacts.filter((c) => c.role === 'technical_buyer').length,
-      gatekeeper: contacts.filter((c) => c.role === 'gatekeeper').length,
-      unknown: contacts.filter((c) => c.role === 'unknown').length,
+    // 账户级决策人覆盖度：界面和 KPI 都用这个，不再各算各的。
+    // 三态语义：hasDecisionMaker 为 true 才算「有拍板人」；
+    // decisionMakerPending 为 true 说明有人「可能拍板但没确认」，两者都不是时要继续挖。
+    const withTags = contacts.filter((c) => Array.isArray(c.functionTags) && c.functionTags.length > 0)
+    account.tagCoverage = {}
+    for (const tag of FUNCTION_TAGS) {
+      account.tagCoverage[tag] = contacts.filter((c) => hasTag(c, tag)).length
     }
+    account.hasDecisionMaker = contacts.some((c) => c.isDecisionMaker === true)
+    account.decisionMakerPending = contacts.some((c) => c.isDecisionMaker === null)
+    account.tagCount = withTags.length
   }
 
   /** 记录邮箱验证结果（本地语法/MX 或外部工具回填）。 */
@@ -810,9 +874,10 @@ export class TradeLeadService {
 
       const personalEmails = account.contactSummary?.personalEmailCount || 0
       const roleEmails = account.contactSummary?.roleEmailCount || 0
-      const roles = account.contactRoles || []
-      const hasBuyer = roles.includes('economic_buyer')
-      const hasChampion = roles.includes('champion')
+      // 四层改造后，决策人不再是「有没有 economic_buyer 角色」，而是三态字段：
+      // hasDecisionMaker=true 才算有拍板人；pending 表示有可能但没确认。
+      const hasDecisionMaker = account.hasDecisionMaker === true
+      const decisionMakerPending = account.decisionMakerPending === true
 
       rows.push({
         id: account.id,
@@ -826,14 +891,16 @@ export class TradeLeadService {
         staleLimit: limit,
         fitScore: account.fitScore ?? null,
         tier: account.tier || null,
+        tierReason: account.tierReason || '',
         confidence: account.confidence ?? null,
-        nextAction: nextActionFor(account, { personalEmails, roleEmails, hasBuyer, hasChampion }),
+        nextAction: nextActionFor(account, { personalEmails, roleEmails, hasDecisionMaker, decisionMakerPending }),
         failReason: account.fitDetail?.blockedBy?.join(', ') || '',
         personalEmails,
         roleEmails,
-        hasBuyer,
-        hasChampion,
-        gap: !hasBuyer || !hasChampion,
+        hasDecisionMaker,
+        decisionMakerPending,
+        // 缺口：既没有确认的拍板人、也没有待确认的人，才算真缺口
+        gap: !hasDecisionMaker && !decisionMakerPending,
       })
     }
 
@@ -892,9 +959,19 @@ export class TradeLeadService {
       warnings.push(`硬退率 ${(metrics.hardBounceRate * 100).toFixed(2)}% 高于目标 ${((targets.hardBounceRate ?? 0) * 100).toFixed(1)}%`)
     }
 
+    // 决策人覆盖：四层改造后按三态统计，不再按单一角色
+    const decisionMakerCount = contacts.filter((c) => c.isDecisionMaker === true).length
+    const decisionMakerPendingCount = contacts.filter((c) => c.isDecisionMaker === null).length
+    const accountsWithDecisionMaker = accounts.filter((a) => a.hasDecisionMaker === true).length
+
     return {
       accounts: accounts.length,
       contacts: contacts.length,
+      decisionMaker: {
+        confirmed: decisionMakerCount,
+        pending: decisionMakerPendingCount,
+        accountsCovered: accountsWithDecisionMaker,
+      },
       emails: { total: totalEmails, personal, role, company, catchall, unknown, verified },
       touches: { sent, replied, hardBounce },
       metrics,
@@ -911,9 +988,32 @@ export class TradeLeadService {
     const contacts = Object.values(state.contacts).filter((c) => c.accountId === accountId)
     const touches = Object.values(state.touches).filter((t) => t.accountId === accountId)
     const logs = state.stageLogs.filter((l) => l.accountId === accountId)
-    const grouped = { economic_buyer: [], champion: [], technical_buyer: [], gatekeeper: [], unknown: [] }
-    for (const contact of contacts) (grouped[contact.role] || grouped.unknown).push(contact)
-    return { account, contacts, touches, stageLogs: logs, grouped }
+
+    // 档案页按职能标签分组，不再按单一角色分组。
+    // 一个人有多个标签时，会同时出现在多个分组里——这是刻意的：
+    // 「Assistant Purchasing Manager」既该在采购组里，也该在前台窗口组里。
+    const grouped = {}
+    for (const tag of FUNCTION_TAGS) grouped[tag] = []
+    grouped.noTag = []
+    for (const contact of contacts) {
+      const tags = Array.isArray(contact.functionTags) ? contact.functionTags : []
+      if (tags.length === 0) { grouped.noTag.push(contact); continue }
+      for (const tag of tags) (grouped[tag] || grouped.noTag).push(contact)
+    }
+
+    // 拍板人单独拎出来：档案页最上面就是要回答「有没有找到拍板的人」
+    const decisionMakers = contacts.filter((c) => c.isDecisionMaker === true)
+    const decisionMakerPendingContacts = contacts.filter((c) => c.isDecisionMaker === null)
+
+    return {
+      account,
+      contacts,
+      touches,
+      stageLogs: logs,
+      grouped,
+      decisionMakers,
+      decisionMakerPendingContacts,
+    }
   }
 
   /** Tab2：评分卡视图。不同产品线的账户用各自阈值，所以分层规则按线分别给出。 */
@@ -922,14 +1022,15 @@ export class TradeLeadService {
     const accounts = Object.values(state.accounts)
       .filter((a) => (!batchId || a.batchId === batchId) && a.fitDetail)
       .sort((a, b) => (b.fitScore || 0) - (a.fitScore || 0))
-    const pools = { A: [], B: [], C: [] }
-    for (const account of accounts) (pools[account.tier] || pools.C).push(account)
+    // 四池。未知 tier 归 D，避免脏数据造成空池。
+    const pools = { A: [], B: [], C: [], D: [] }
+    for (const account of accounts) (pools[account.tier] || pools.D).push(account)
 
-    // 按产品线分别统计，便于界面上看清"哪些是 SSD 的、哪些是 RDIMM 的"
+    // 按产品线分别统计，便于界面上看清「哪些是 SSD 的、哪些是 RDIMM 的」
     const byLine = {}
     for (const account of accounts) {
       const key = account.productLine || '(未指定)'
-      const bucket = byLine[key] || (byLine[key] = { total: 0, A: 0, B: 0, C: 0, pending: 0 })
+      const bucket = byLine[key] || (byLine[key] = { total: 0, A: 0, B: 0, C: 0, D: 0, pending: 0 })
       bucket.total += 1
       bucket[account.tier] = (bucket[account.tier] || 0) + 1
       if (account.fitDetail?.pendingProductionReview) bucket.pending += 1
@@ -939,11 +1040,15 @@ export class TradeLeadService {
     for (const [key, bucket] of Object.entries(byLine)) {
       const template = lineScorecard(this.config, key)
       const t = template?.tierThresholds || this.config.scoring.tierThresholds
+      const gateText = (template?.doubleGate || [])
+        .map((g) => `${g.label} ≥ ${g.min}`)
+        .join(' 且 ')
       rules[key] = {
         label: this.config.productLines?.[key]?.label || key,
-        A: `画像分 ≥ ${t.A} 且生产属性已核`,
-        B: `画像分 ≥ ${t.B}${bucket.pending > 0 ? `（含 ${bucket.pending} 家待核）` : ''}`,
-        C: `画像分 < ${t.B} 或任一硬门槛未通过`,
+        A: `画像分 ≥ ${t.A}${gateText ? ` 且 ${gateText}` : ''} 且生产属性已核`,
+        B: `${t.B}–${t.A - 1}，或 ≥ ${t.A} 但双门槛未过或生产属性待核${bucket.pending > 0 ? `（含 ${bucket.pending} 家待核）` : ''}`,
+        C: `${t.C}–${t.B - 1}（观察，等新信号）`,
+        D: `画像分 < ${t.C}，或任一硬门槛未通过（不投入深挖）`,
         pending: bucket.pending,
         total: bucket.total,
       }
@@ -951,7 +1056,9 @@ export class TradeLeadService {
 
     return {
       pools,
-      counts: { A: pools.A.length, B: pools.B.length, C: pools.C.length },
+      counts: {
+        A: pools.A.length, B: pools.B.length, C: pools.C.length, D: pools.D.length,
+      },
       total: accounts.length,
       byLine,
       rules,
@@ -968,19 +1075,20 @@ export class TradeLeadService {
   contactChannels() {
     return {
       channels: CONTACT_CHANNELS.map((c) => ({ ...c })),
-      // 每个渠道适合补哪个 DMU 角色
-      roleFit: {
-        economic_buyer: ['official_site', 'linkedin_person', 'trade_show'],
-        champion: ['linkedin_person', 'linkedin_company', 'trade_show', 'enrichment_api'],
-        technical_buyer: ['linkedin_company', 'linkedin_person', 'official_site'],
-        gatekeeper: ['official_site', 'google_search'],
+      // 每个渠道适合补哪类职能的人
+      tagFit: {
+        decision: ['official_site', 'linkedin_person', 'trade_show'],
+        purchasing: ['linkedin_person', 'linkedin_company', 'trade_show', 'enrichment_api'],
+        technical: ['linkedin_company', 'linkedin_person', 'official_site'],
+        user_dept: ['linkedin_company', 'official_site', 'google_search'],
+        company_window: ['official_site', 'google_search'],
       },
       // 顺序 = 瀑布顺序：前一个拿不到才降级到下一个
       waterfall: ['official_site', 'linkedin_person', 'linkedin_company', 'trade_show', 'enrichment_api', 'google_search'],
     }
   }
 
-  /** 一个账户的关键人可信度汇总：每个人一条，外加账户级覆盖度。 */
+  /** 一个账户的关键人可信度汇总：每个人一条，外加账户级标签覆盖度。 */
   async contactQuality(accountId) {
     const state = await this.store.read()
     const account = state.accounts[accountId]
@@ -991,9 +1099,12 @@ export class TradeLeadService {
       id: c.id,
       name: c.name || '',
       title: c.title || '',
-      role: c.role,
-      roleBasis: c.roleBasis,
-      roleVerifiedBy: c.roleVerifiedBy || '',
+      functionTags: Array.isArray(c.functionTags) ? c.functionTags : [],
+      tagBasis: c.tagBasis || '',
+      isDecisionMaker: c.isDecisionMaker === undefined ? null : c.isDecisionMaker,
+      decisionMakerBasis: c.decisionMakerBasis || '',
+      decisionMakerVerifiedBy: c.decisionMakerVerifiedBy || '',
+      relationship: c.relationship || 'untouched',
       quality: c.quality || assessContactQuality(c),
       emails: (c.emails || []).map((e) => ({
         address: e.address,
@@ -1004,17 +1115,23 @@ export class TradeLeadService {
       })),
     })).sort((a, b) => b.quality.score - a.quality.score)
 
-    const coverage = account.dmuCoverage || {}
+    const coverage = account.tagCoverage || {}
+    const hasDecisionMaker = account.hasDecisionMaker === true
+    const decisionMakerPending = account.decisionMakerPending === true
+
     return {
       accountId,
       accountName: account.name,
       rows,
       coverage,
-      // 深挖是否够用：要有 economic_buyer 或 champion，且至少一个人 quality ≥ 60
-      ready: rows.some((r) => (r.role === 'economic_buyer' || r.role === 'champion') && r.quality.score >= 60),
+      hasDecisionMaker,
+      decisionMakerPending,
+      // 深挖是否够用：要有确认的拍板人，且至少一个人 quality ≥ 60
+      ready: hasDecisionMaker && rows.some((r) => r.isDecisionMaker === true && r.quality.score >= 60),
       gaps: [
-        !coverage.economic_buyer ? '缺经济决策人' : '',
-        !coverage.champion ? '缺内部推动者' : '',
+        !hasDecisionMaker && !decisionMakerPending ? '缺拍板人，当前只有经办或窗口岗' : '',
+        !hasDecisionMaker && decisionMakerPending ? '有人可能拍板但未确认，需核实职级' : '',
+        !hasDecisionMaker ? '缺拍板人' : '',
         !rows.some((r) => r.quality.score >= 60) ? '没有人达到可直接联系的置信度' : '',
       ].filter(Boolean),
     }
@@ -1162,8 +1279,8 @@ export class TradeLeadService {
       confidenceFloor: this.config.scoring.confidenceFloor,
     }
 
-    const before = { A: 0, B: 0, C: 0 }
-    const after = { A: 0, B: 0, C: 0 }
+    const before = { A: 0, B: 0, C: 0, D: 0 }
+    const after = { A: 0, B: 0, C: 0, D: 0 }
     const moved = []
     let scored = 0
 

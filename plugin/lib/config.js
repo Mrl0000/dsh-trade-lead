@@ -25,7 +25,13 @@ export const DEFAULT_CONFIG = {
         'm.2', 'u.2', 'sata ssd', '2.5 inch ssd', 'ssd unit',
       ],
       scorecard: {
-        tierThresholds: { A: 75, B: 50 },
+        // 四层分层：A ≥ 75 且双门槛都过；B 60–74，或 ≥75 但双门槛没过；C 45–59；D < 45 或命中硬门槛
+        tierThresholds: { A: 75, B: 60, C: 45 },
+        // 双门槛：总分够了还要看这两项，避免「规模大但品类不对」的账户进 A
+        doubleGate: [
+          { key: 'categoryStrength', label: '品类匹配度', min: 20 },
+          { key: 'entityNature', label: '角色可信度', min: 16 },
+        ],
         gates: [
           { id: 'G1', label: '主体可识别', rule: 'namedEntity' },
           { id: 'G2', label: '品类对味', rule: 'categoryMatch' },
@@ -67,7 +73,12 @@ export const DEFAULT_CONFIG = {
       rawsWords: ['dram', 'ddr4', 'ddr5', 'lpddr', 'gdde', 'gddr', 'nand flash', 'flash ic', '颗粒'],
       componentWords: ['dram', 'ddr4', 'ddr5', 'lpddr', 'gddr', 'nand', '颗粒', 'chip', 'ic'],
       scorecard: {
-        tierThresholds: { A: 75, B: 55 },
+        // 四层分层，阈值与 SSD 相同的分档线；B 段是 60 起
+        tierThresholds: { A: 75, B: 60, C: 45 },
+        doubleGate: [
+          { key: 'categoryStrength', label: '品类匹配度', min: 13 },
+          { key: 'entityNature', label: '角色可信度', min: 12 },
+        ],
         gates: [
           { id: 'G1', label: '主体可识别', rule: 'namedEntity' },
           { id: 'G2', label: '品类对味', rule: 'categoryMatch' },
@@ -116,7 +127,12 @@ export const DEFAULT_CONFIG = {
       },
       categoryWords: ['emmc', 'e.mmc', 'e-mmc', 'emcp', 'emcc', 'embedded flash'],
       scorecard: {
-        tierThresholds: { A: 70, B: 45 },
+        // eMMC 的 A 线比另两条低 5 分：元件级生意靠型号精准匹配，总分门槛相应下调
+        tierThresholds: { A: 70, B: 60, C: 45 },
+        doubleGate: [
+          { key: 'categoryStrength', label: '品类匹配度', min: 27 },
+          { key: 'entityNature', label: '角色可信度', min: 12 },
+        ],
         gates: [
           { id: 'G1', label: '主体可识别', rule: 'namedEntity' },
           { id: 'G2', label: '品类对味', rule: 'categoryMatch' },
@@ -181,7 +197,8 @@ export const DEFAULT_CONFIG = {
   staleness: { S1: 2, S2: 2, S3: 2, S4: 5, S5: 3, S6: 3 },
 
   scoring: {
-    tierThresholds: { A: 75, B: 50 },
+    // 全局兜底阈值。每条产品线用自己的 tierThresholds，这里只在该线没配时生效。
+    tierThresholds: { A: 75, B: 60, C: 45 },
     confidenceFloor: 40,
   },
 
@@ -292,17 +309,22 @@ export function validateScorecardPatch(template, patch = {}) {
   if (sum !== 100) errors.push(`维度满分合计必须为 100，当前 ${sum}`)
 
   const baseA = template.tierThresholds?.A ?? 75
-  const baseB = template.tierThresholds?.B ?? 50
+  const baseB = template.tierThresholds?.B ?? 60
+  const baseC = template.tierThresholds?.C ?? 45
   const A = patch.tierThresholds?.A === undefined ? baseA : Number(patch.tierThresholds.A)
   const B = patch.tierThresholds?.B === undefined ? baseB : Number(patch.tierThresholds.B)
-  if (!Number.isFinite(A) || !Number.isFinite(B)) errors.push('阈值必须是数字')
-  else {
+  const C = patch.tierThresholds?.C === undefined ? baseC : Number(patch.tierThresholds.C)
+  if (!Number.isFinite(A) || !Number.isFinite(B) || !Number.isFinite(C)) {
+    errors.push('阈值必须是数字')
+  } else {
+    // 四层要求严格递减：A > B > C > 0
     if (B >= A) errors.push(`A 阈值（${A}）必须大于 B 阈值（${B}）`)
+    if (C >= B) errors.push(`B 阈值（${B}）必须大于 C 阈值（${C}）`)
+    if (C < 0) errors.push('C 阈值不能小于 0')
     if (A > 100) errors.push('A 阈值不能大于 100')
-    if (B < 0) errors.push('B 阈值不能小于 0')
   }
 
-  return { errors, nextMax, tierThresholds: { A, B }, sum }
+  return { errors, nextMax, tierThresholds: { A, B, C }, sum }
 }
 
 /** 用改动生成一份候选评分卡（不落盘，用于预览与保存）。 */

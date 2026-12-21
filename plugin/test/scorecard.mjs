@@ -7,7 +7,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { classifyDmuRole, classifyEmailType, channelTrust, CONTACT_CHANNELS } from '../lib/model.js'
+import { classifyFunctionTags, suggestDecisionMaker, classifyEmailType, channelTrust, CONTACT_CHANNELS } from '../lib/model.js'
 import { scoreAccount, checkCodeWhitelist, GATE_RULES, DIMENSION_RULES } from '../lib/scoring.js'
 import { resolveConfig, lineDictionaries, lineScorecard } from '../lib/config.js'
 import { TradeLeadService, assessContactQuality } from '../lib/service.js'
@@ -76,7 +76,8 @@ await test('同一家公司，换产品线后结论不同', () => {
   })
   assert.equal(dimmResult.hardFail, true, '只买裸颗粒应被 G6 拦下')
   assert.ok(dimmResult.blockedBy.includes('G6'))
-  assert.equal(dimmResult.tier, 'C')
+  // 四层改造后，命中硬门槛一律落 D
+  assert.equal(dimmResult.tier, 'D')
 
   // 同一家公司放到 SSD 线上：描述完全不对味，G2 拦下
   const ssdResult = scoreAccount({ ...company, productLine: 'SATA-SSD' }, {
@@ -144,57 +145,158 @@ await test('三条线的满分都是 100', () => {
 })
 
 // ===========================================================================
-// 二、关键人识别：带置信度，不是命中词就定论
+// 一之二、四层分层的判定路径
+//
+// 用一个最小评分卡单独验证梯子，不依赖三条产品线各自的具体维度。
+// 评分卡里必须有 manual 门槛（生产属性核验），否则 productionState 恒为 null，
+// 所有 ≥A 的账户都会被 cap 到 B，A 这条路就走不到。
 // ===========================================================================
 
-await test('角色判定：助理采购经理 ≠ 守门人', () => {
-  const r = classifyDmuRole('Assistant Purchasing Manager')
-  assert.equal(r.role, 'champion', '含采购职责，应判内部推动者而不是守门人')
+const ladderTemplate = {
+  tierThresholds: { A: 75, B: 60, C: 45 },
+  doubleGate: [{ key: 'entityNature', label: '角色可信度', min: 16 }],
+  gates: [
+    { id: 'G1', label: '主体可识别', rule: 'namedEntity', blocking: true },
+    { id: 'G7', label: '有生产属性', rule: 'productionVerified', manual: true },
+  ],
+  dimensions: [
+    { key: 'scaleActivity', label: '规模与活跃度', max: 80, rule: 'scaleActivity' },
+    { key: 'entityNature', label: '主体性质', max: 20, rule: 'entityNature' },
+  ],
+}
+const ladderOpts = {
+  template: ladderTemplate,
+  dictionaries: {},
+  scoring: { tierThresholds: { A: 75, B: 60, C: 45 }, confidenceFloor: 40 },
+}
+const ladderBase = {
+  name: 'Acme', domain: 'acme.example', hsCodes: ['85235111'], evidence: [],
+  productionVerified: true,
+  shipment: { shipmentCount: 20, daysSinceLastShipment: 30 },
+  entityNature: 'terminal',
+}
+const ladder = (patch) => scoreAccount({ ...ladderBase, ...patch }, ladderOpts)
+
+await test('分层：硬门槛优先于分数，满分也落 D', () => {
+  // 分数 100 但名称为空。两件事判定顺序反了，这家公司会进 A 池。
+  const r = ladder({ name: '' })
+  assert.equal(r.hardFail, true)
+  assert.equal(r.tier, 'D', `命中硬门槛应落 D，实际 ${r.tier}`)
+  assert.ok(r.tierReason.includes('G1'), `tierReason 应写明门槛，实际：${r.tierReason}`)
+})
+
+await test('分层：总分低于 C 阈值落 D', () => {
+  const r = ladder({ shipment: { shipmentCount: 1 } })
+  assert.equal(r.score, 24)
+  assert.equal(r.tier, 'D')
+  assert.ok(r.tierReason.includes('< 45'), `应写明分数低于阈值，实际：${r.tierReason}`)
+})
+
+await test('分层：45–59 落 C，是观察不是淘汰', () => {
+  // 规模两项都缺失时按中性计 40 分；主体渠道商（channel_b 计 0.7）再加 14 分，合计 54，落在 C 段。
+  const r = ladder({ shipment: {}, entityNature: 'channel_b' })
+  assert.ok(r.score >= 45 && r.score < 60, `分数应落在 45–59，实际 ${r.score}`)
+  assert.equal(r.tier, 'C')
+  assert.ok(r.tierReason.includes('观察'))
+})
+
+await test('分层：60–74 落 B', () => {
+  const r = ladder({ shipment: {} })
+  assert.equal(r.score, 60)
+  assert.equal(r.tier, 'B')
+  assert.ok(r.tierReason.includes('复核'))
+})
+
+await test('分层：分数够 A 但双门槛任一条不过，降 B 并写明哪条', () => {
+  const r = ladder({ entityNature: 'unknown' })
+  assert.ok(r.score >= 75, `分数应 ≥ 75，实际 ${r.score}`)
+  assert.equal(r.tier, 'B', `双门槛未过应降 B，实际 ${r.tier}`)
+  assert.ok(r.tierReason.includes('双门槛未过'), `应写明双门槛，实际：${r.tierReason}`)
+  assert.ok(r.tierReason.includes('角色可信度'), '应写明是哪条门槛没过')
+})
+
+await test('分层：分数够 A 且双门槛都过，但生产属性待核，仍只能到 B', () => {
+  const r = ladder({ productionVerified: null })
+  assert.equal(r.pendingProductionReview, true)
+  assert.equal(r.tier, 'B', `待核最高 B，实际 ${r.tier}`)
+  assert.ok(r.tierReason.includes('待核'))
+})
+
+await test('分层：每条路径都有 tierReason，没有账户落在四层之外', () => {
+  const cases = [
+    ladder({ name: '' }), ladder({ shipment: { shipmentCount: 1 } }),
+    ladder({ shipment: {}, entityNature: 'channel_b' }), ladder({ shipment: {} }),
+    ladder({ entityNature: 'unknown' }), ladder({ productionVerified: null }),
+    ladder({}),
+  ]
+  for (const r of cases) {
+    assert.ok(['A', 'B', 'C', 'D'].includes(r.tier), `出现了非法层 ${r.tier}`)
+    assert.ok(typeof r.tierReason === 'string' && r.tierReason.length > 0, '每层都必须给出理由')
+  }
+})
+
+await test('分层：三条线的阈值单调递增 A > B > C', () => {
+  for (const line of ['SATA-SSD', 'RDIMM', 'eMMC']) {
+    const item = lineScorecard(config, line).tierThresholds
+    assert.ok(item.C < item.B, `${line} 的 C(${item.C}) 应小于 B(${item.B})`)
+    assert.ok(item.B < item.A, `${line} 的 B(${item.B}) 应小于 A(${item.A})`)
+  }
+})
+
+// ===========================================================================
+// 二、关键人识别：多标签 + 决策人三态，不是命中词就定论
+// ===========================================================================
+
+await test('职能标签：助理采购经理同时是采购经办和公司窗口', () => {
+  const r = classifyFunctionTags('Assistant Purchasing Manager')
+  assert.ok(r.functionTags.includes('purchasing'), '含采购职责，应有采购经办标签')
+  assert.ok(r.functionTags.includes('company_window'), '助理身份也是对外窗口，两个标签都保留')
   assert.ok(r.confidence >= 0.6, `置信度应较高，实际 ${r.confidence}`)
 })
 
-await test('角色判定：assistant to the MD 才是守门人', () => {
-  const r = classifyDmuRole('Assistant to the Managing Director')
-  assert.equal(r.role, 'gatekeeper')
+await test('职能标签：assistant to the MD 只是窗口', () => {
+  const r = classifyFunctionTags('Assistant to the Managing Director')
+  assert.deepEqual(r.functionTags, ['company_window'], '「助理 + 对象」结构不继承对象职能')
   assert.ok(r.confidence >= 0.7)
 })
 
-await test('角色判定：老板本人是经济决策人', () => {
-  const r = classifyDmuRole('Managing Director')
-  assert.equal(r.role, 'economic_buyer')
+await test('职能标签：老板本人是拍板管钱', () => {
+  const r = classifyFunctionTags('Managing Director')
+  assert.ok(r.functionTags.includes('decision'))
   assert.ok(r.confidence >= 0.85)
+  assert.equal(suggestDecisionMaker(r.functionTags).isDecisionMaker, true)
 })
 
-await test('角色判定：技术专员标 unknown 而不是硬塞', () => {
-  const r = classifyDmuRole('Quality Engineer')
-  assert.equal(r.role, 'unknown', '专员级技术岗是否有采购否决权不明，应标未判定')
-  assert.ok(r.confidence <= 0.4)
+await test('职能标签：技术专员也打技术标签，只是置信度低', () => {
+  // 多标签体系不再因为职级低就丢掉职能：标签说"他管技术"，三态字段说"他不拍板"
+  const r = classifyFunctionTags('Quality Engineer')
+  assert.ok(r.functionTags.includes('technical'), '技术职能要保留')
+  assert.ok(r.confidence <= 0.7, `专员级置信度应偏低，实际 ${r.confidence}`)
+  assert.equal(suggestDecisionMaker(r.functionTags).isDecisionMaker, false, '但不拍板')
 })
 
-await test('角色判定：技术经理才是技术把关人', () => {
-  const r = classifyDmuRole('Engineering Manager')
-  assert.equal(r.role, 'technical_buyer')
-})
-
-await test('角色判定：只有职级没有职能时标 unknown 而不是硬塞', () => {
+await test('职能标签：只有职级没有职能时留空标签', () => {
   // "Director" 只有职级、没有说明管什么，不该假定他管采购
-  const r = classifyDmuRole('Director')
-  assert.equal(r.role, 'unknown')
+  const r = classifyFunctionTags('Director')
+  assert.deepEqual(r.functionTags, [])
   assert.ok(r.confidence <= 0.3, `职能不明时置信度应低，实际 ${r.confidence}`)
 })
 
-await test('角色判定：有明确所有权职能的职位给高置信度', () => {
-  const r = classifyDmuRole('General Manager')
-  assert.equal(r.role, 'economic_buyer')
-  assert.ok(r.confidence >= 0.85)
+await test('职能标签：空职位和乱码都返回空标签且置信度低', () => {
+  assert.deepEqual(classifyFunctionTags('').functionTags, [])
+  assert.equal(classifyFunctionTags('').confidence, 0)
+  const gibberish = classifyFunctionTags('xyz abc')
+  assert.deepEqual(gibberish.functionTags, [])
+  assert.ok(gibberish.confidence <= 0.2)
 })
 
-await test('角色判定：空职位和乱码都返回 unknown 且置信度为 0', () => {
-  assert.equal(classifyDmuRole('').role, 'unknown')
-  assert.equal(classifyDmuRole('').confidence, 0)
-  const gibberish = classifyDmuRole('xyz abc')
-  assert.equal(gibberish.role, 'unknown')
-  assert.ok(gibberish.confidence <= 0.2)
+await test('决策人三态：true / false / null 三种都有明确来源', () => {
+  assert.equal(suggestDecisionMaker(['decision']).isDecisionMaker, true, '一把手拍板')
+  assert.equal(suggestDecisionMaker(['purchasing'], { companySize: 'large' }).isDecisionMaker, false, '大企业采购只经手')
+  assert.equal(suggestDecisionMaker(['purchasing'], { companySize: 'small' }).isDecisionMaker, null, '中小企业采购常拍板，但要人确认')
+  assert.equal(suggestDecisionMaker(['purchasing']).isDecisionMaker, null, '规模未知不判死')
+  assert.equal(suggestDecisionMaker(['technical']).isDecisionMaker, false)
+  assert.equal(suggestDecisionMaker([]).isDecisionMaker, null)
 })
 
 await test('渠道可信度：官网最高，邮箱格式推测最低', () => {
@@ -204,15 +306,15 @@ await test('渠道可信度：官网最高，邮箱格式推测最低', () => {
   assert.equal(CONTACT_CHANNELS[0].trust, Math.max(...CONTACT_CHANNELS.map((c) => c.trust)))
 })
 
-await test('关键人可信度：角色准 + 渠道差 = 低分（乘法不是加法）', () => {
+await test('关键人可信度：职能准 + 渠道差 = 低分（乘法不是加法）', () => {
   const good = assessContactQuality({
     name: 'John Smith', title: 'Purchasing Manager', linkedin: 'https://linkedin.com/in/x',
-    role: 'champion', roleConfidence: 0.9,
+    functionTags: ['purchasing'], tagConfidence: 0.9,
     emails: [{ address: 'j@x.com', type: 'personal', verifyStatus: 'smtp_valid', channel: 'official_site' }],
   })
   const guessed = assessContactQuality({
     name: 'John Smith', title: 'Purchasing Manager', linkedin: 'https://linkedin.com/in/x',
-    role: 'champion', roleConfidence: 0.9,
+    functionTags: ['purchasing'], tagConfidence: 0.9,
     emails: [{ address: 'j@x.com', type: 'personal', verifyStatus: 'unverified', channel: 'pattern_guess' }],
   })
   assert.ok(good.score >= 60, `好渠道应 ≥60，实际 ${good.score}`)
@@ -225,21 +327,23 @@ await test('关键人可信度：角色准 + 渠道差 = 低分（乘法不是�
 await test('关键人可信度：退信地址直接不及格', () => {
   const dead = assessContactQuality({
     name: 'A B', title: 'Purchasing Manager', linkedin: 'x',
-    role: 'champion', roleConfidence: 0.9,
+    functionTags: ['purchasing'], tagConfidence: 0.9,
     emails: [{ address: 'a@x.com', type: 'personal', verifyStatus: 'hard_bounce', channel: 'official_site' }],
   })
   assert.equal(dead.score, 0)
 })
 
-await test('关键人可信度：人工确认过的角色拿满分权重', () => {
+await test('关键人可信度：人工确认过职能或决策人判断都拿满分权重', () => {
   const base = {
     name: 'A B', title: 'Unknown Role', linkedin: 'x',
-    roleConfidence: 0.1,
+    tagConfidence: 0.1,
     emails: [{ address: 'a@x.com', type: 'personal', verifyStatus: 'smtp_valid', channel: 'official_site' }],
   }
   const auto = assessContactQuality(base)
-  const human = assessContactQuality({ ...base, roleVerifiedBy: 'human' })
-  assert.ok(human.score > auto.score, '人工确认应该提高分数')
+  const byTag = assessContactQuality({ ...base, tagVerifiedBy: 'human' })
+  const byDecision = assessContactQuality({ ...base, decisionMakerVerifiedBy: 'human' })
+  assert.ok(byTag.score > auto.score, '人工确认职能应该提高分数')
+  assert.equal(byTag.score, byDecision.score, '两种人工确认权重应一致')
 })
 
 // ===========================================================================
@@ -334,7 +438,8 @@ await test('关键人渠道清单与瀑布顺序齐备', async () => {
     const info = service.contactChannels()
     assert.ok(info.channels.length >= 5)
     assert.equal(info.waterfall[0], 'official_site', '瀑布第一档应是官网')
-    assert.ok(info.roleFit.champion.includes('linkedin_person'))
+    // 四层改造后，渠道按职能标签匹配，不再按单一角色
+    assert.ok(info.tagFit.purchasing.includes('linkedin_person'))
     // 每个渠道都要有说明，不能只给个名字
     for (const c of info.channels) {
       assert.ok(c.key && c.label && c.note, `渠道 ${c.key} 信息不全`)
@@ -386,11 +491,136 @@ await test('账户级决策人覆盖度与深挖就绪判定', async () => {
     await service.updateEmailVerification(contact.id, 'weiming@aurora.example', 'smtp_valid')
 
     quality = await service.contactQuality(account.id)
-    assert.equal(quality.coverage.champion, 1)
-    assert.equal(quality.ready, true, `应判定为可联系，实际 gaps: ${quality.gaps.join('/')}`)
+    // 采购经理在中小企业常直接拍板，但公司规模未知 → 三态为 null（可能拍板，需确认）
+    assert.equal(quality.coverage.purchasing, 1, '应统计到 1 个采购经办')
+    assert.equal(quality.decisionMakerPending, true, '采购经理在规模未知时应标为待确认拍板人')
+    assert.equal(quality.hasDecisionMaker, false, '待确认不算已确认拍板人')
+    assert.equal(quality.ready, false, `未确认拍板人前不应判定就绪，实际 gaps: ${quality.gaps.join('/')}`)
     const top = quality.rows[0]
     assert.ok(top.quality.score >= 60, `采购经理可信度应 ≥60，实际 ${top.quality.score}`)
     assert.equal(top.emails[0].channelTrust, 0.9, '官网渠道可信度应为 0.9')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('档案分组：一个人命中多个标签时同时出现在多个分组里', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trade-lead-multitag-'))
+  try {
+    const service = new TradeLeadService(resolveConfig({}))
+    service.store.root = dir
+    service.store.file = join(dir, 'state.json')
+    service.store.state = null
+    service.store.mtimeMs = 0
+
+    const batch = await service.createBatch({ name: '测试', productLine: 'SATA-SSD', country: '马来西亚' })
+    await service.importRows(batch.id, [{
+      name: 'Aurora Storage', domain: 'aurora.example', hsCode: '85235111',
+      description: 'SATA SSD', shipmentCount: 10,
+    }])
+    const state = await service.state()
+    const account = Object.values(state.accounts)[0]
+
+    // 「助理采购经理」既是采购经办，也是公司对外窗口——两个标签都要保留
+    const contact = await service.upsertContact({
+      accountId: account.id,
+      name: 'Lim Wei Ming',
+      title: 'Assistant Purchasing Manager',
+      emails: ['weiming@aurora.example'],
+      channel: 'official_site',
+    })
+    assert.deepEqual(
+      [...contact.functionTags].sort(),
+      ['company_window', 'purchasing'],
+      `应同时拿到两个标签，实际 ${JSON.stringify(contact.functionTags)}`,
+    )
+
+    const detail = await service.accountDetail(account.id)
+    assert.equal(detail.grouped.purchasing.length, 1, '采购分组应有这个人')
+    assert.equal(detail.grouped.company_window.length, 1, '窗口分组也应有这个人')
+    // 同一个人被两组各算一次，是刻意的：分组回答"谁负责这块"，不是"一共几个人"
+    assert.equal(detail.grouped.purchasing[0].id, detail.grouped.company_window[0].id)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('决策人三态：人工写 true / false 后不会再被自动判断覆盖', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trade-lead-dm-'))
+  try {
+    const service = new TradeLeadService(resolveConfig({}))
+    service.store.root = dir
+    service.store.file = join(dir, 'state.json')
+    service.store.state = null
+    service.store.mtimeMs = 0
+
+    const batch = await service.createBatch({ name: '测试', productLine: 'SATA-SSD', country: '马来西亚' })
+    await service.importRows(batch.id, [{
+      name: 'Aurora Storage', domain: 'aurora.example', hsCode: '85235111',
+      description: 'SATA SSD', shipmentCount: 10,
+    }])
+    const state = await service.state()
+    const account = Object.values(state.accounts)[0]
+
+    // 采购岗 + 规模未知 → 自动判 null
+    const auto = await service.upsertContact({
+      accountId: account.id, name: 'A One', title: 'Purchasing Manager',
+      emails: ['a1@aurora.example'], channel: 'official_site',
+    })
+    assert.equal(auto.isDecisionMaker, null, '规模未知时采购岗应判 null，不判死')
+    assert.equal(auto.decisionMakerVerifiedBy, '', '自动判断不算人工确认')
+
+    // 人工确认他能拍板 → true，并记录是谁确认的
+    const confirmed = await service.upsertContact({
+      accountId: account.id, name: 'A One', title: 'Purchasing Manager',
+      emails: ['a1@aurora.example'], channel: 'official_site',
+      isDecisionMaker: true, decisionMakerBasis: '老板确认过由他签字',
+    })
+    assert.equal(confirmed.isDecisionMaker, true)
+    assert.equal(confirmed.decisionMakerVerifiedBy, 'human')
+
+    // 再写一次但没带 isDecisionMaker：人工结论必须保留，不能被自动判断拉回 null
+    const again = await service.upsertContact({
+      accountId: account.id, name: 'A One', title: 'Purchasing Manager',
+      emails: ['a1@aurora.example'], channel: 'official_site',
+    })
+    assert.equal(again.isDecisionMaker, true, '不带 isDecisionMaker 时不该改写已有的人工结论')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('决策人三态：明确判 false 与「还没判断」是两回事', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trade-lead-dmfalse-'))
+  try {
+    const service = new TradeLeadService(resolveConfig({}))
+    service.store.root = dir
+    service.store.file = join(dir, 'state.json')
+    service.store.state = null
+    service.store.mtimeMs = 0
+
+    const batch = await service.createBatch({ name: '测试', productLine: 'SATA-SSD', country: '马来西亚' })
+    await service.importRows(batch.id, [{
+      name: 'Aurora Storage', domain: 'aurora.example', hsCode: '85235111',
+      description: 'SATA SSD', shipmentCount: 10,
+    }])
+    const state = await service.state()
+    const account = Object.values(state.accounts)[0]
+
+    // 技术岗：明确不拍板（false），不是"没判断"
+    const tech = await service.upsertContact({
+      accountId: account.id, name: 'T One', title: 'Quality Engineer',
+      emails: ['t1@aurora.example'], channel: 'official_site',
+    })
+    assert.deepEqual(tech.functionTags, ['technical'])
+    assert.equal(tech.isDecisionMaker, false, '技术岗应判 false')
+
+    const quality = await service.contactQuality(account.id)
+    assert.equal(quality.hasDecisionMaker, false)
+    assert.equal(
+      quality.decisionMakerPending, false,
+      '明确 false 的人不算「待确认拍板人」，否则账户永远带着一个假缺口',
+    )
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

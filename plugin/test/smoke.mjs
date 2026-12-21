@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { normalizeHsCode, normalizeDomain, classifyEmailType, classifyDmuRole } from '../lib/model.js'
+import { normalizeHsCode, normalizeDomain, classifyEmailType, classifyFunctionTags, suggestDecisionMaker } from '../lib/model.js'
 import { checkCodeWhitelist, scoreAccount } from '../lib/scoring.js'
 import { resolveConfig, lineDictionaries, lineScorecard } from '../lib/config.js'
 import { TradeLeadService } from '../lib/service.js'
@@ -53,30 +53,27 @@ await test('邮箱类型判定', () => {
   assert.equal(classifyEmailType('tang.wei@acmestorage.cn', 'acmestorage.cn'), 'personal')
 })
 
-await test('DMU 角色判定带依据', () => {
-  const ceo = classifyDmuRole('Managing Director')
-  assert.equal(ceo.role, 'economic_buyer')
-  assert.match(ceo.basis, /Managing Director/)
-
-  const buyer = classifyDmuRole('Senior Purchasing Manager')
-  assert.equal(buyer.role, 'champion')
-
-  // 技术职能只有到经理级才算把关人；专员级有没有采购否决权不明，标未判定
-  const engManager = classifyDmuRole('Engineering Manager')
-  assert.equal(engManager.role, 'technical_buyer')
-  const engStaff = classifyDmuRole('Quality Engineer')
-  assert.equal(engStaff.role, 'unknown')
-  assert.ok(engStaff.confidence < 0.5, '专员级技术岗应给低置信度')
-
-  // 「助理 + 对象」是守门人，「助理经理」是次级管理者——不能靠谁先出现来判
-  assert.equal(classifyDmuRole('Assistant to the Managing Director').role, 'gatekeeper')
-  assert.equal(classifyDmuRole('Assistant Purchasing Manager').role, 'champion')
-
-  const unknown = classifyDmuRole('')
-  assert.equal(unknown.role, 'unknown')
+await test('职能标签：一个人可以同时拿多个标签', () => {
+  const ceo = classifyFunctionTags('Managing Director')
+  assert.deepEqual(ceo.functionTags, ['decision'])
+  assert.ok(ceo.basis.some((b) => /Managing Director/i.test(b)), '依据里要写明命中哪个词')
+  // 「助理经理」不是窗口：窗口只有「助理 + 对象」结构
+  const asstBuyer = classifyFunctionTags('Assistant Purchasing Manager')
+  assert.deepEqual(asstBuyer.functionTags, ['purchasing', 'company_window'])
+  // 技术岗一律是技术标签，职级只影响置信度
+  assert.deepEqual(classifyFunctionTags('Engineering Manager').functionTags, ['technical'])
+  const engStaff = classifyFunctionTags('Quality Engineer')
+  assert.deepEqual(engStaff.functionTags, ['technical'])
+  assert.ok(engStaff.confidence < 0.8, '专员级技术岗应给较低置信度')
+  // 「助理 + 对象」是公司窗口，不继承被助理对象的职能
+  const gk = classifyFunctionTags('Assistant to the Managing Director')
+  assert.deepEqual(gk.functionTags, ['company_window'])
+  // 判不了给空标签，不硬塞
+  assert.deepEqual(classifyFunctionTags('').functionTags, [])
+  assert.deepEqual(classifyFunctionTags('xyz abc').functionTags, [])
 })
 
-await test('DMU：越南/亚洲常见一把手职称必须判成经济决策人', () => {
+await test('职能标签：越南/亚洲常见一把手职称必须判成拍板管钱', () => {
   // 「General Director」是越南公司最常用的总经理职称。
   // 曾经漏收，导致所有越南本地公司的老板都被判成 unknown（真跑 2026-12-16 踩到）。
   for (const title of [
@@ -88,27 +85,45 @@ await test('DMU：越南/亚洲常见一把手职称必须判成经济决策人'
     'Chairman',
     'President',
   ]) {
-    const r = classifyDmuRole(title)
-    assert.equal(r.role, 'economic_buyer', `${title} 应判成经济决策人，实际 ${r.role}（${r.basis}）`)
+    const r = classifyFunctionTags(title)
+    assert.ok(r.functionTags.includes('decision'), `${title} 应命中拍板管钱，实际 ${JSON.stringify(r.functionTags)}（${r.basis}）`)
     assert.ok(r.confidence >= 0.8, `${title} 置信度应 ≥ 0.8，实际 ${r.confidence}`)
+    assert.equal(suggestDecisionMaker(r.functionTags).isDecisionMaker, true, `${title} 应判为拍板人`)
   }
 
   // 但「Director」单独出现时职能不明，不能硬判成决策人
-  const bareDirector = classifyDmuRole('Director')
-  assert.equal(bareDirector.role, 'unknown', 'Director 单独出现职能不明，应标未判定')
+  const bareDirector = classifyFunctionTags('Director')
+  assert.deepEqual(bareDirector.functionTags, [], 'Director 单独出现职能不明，应留空标签')
+  assert.equal(suggestDecisionMaker(bareDirector.functionTags).isDecisionMaker, null, '判不了给 null，不给 false')
 })
 
-await test('DMU：越南语采购职称能识别', () => {
+await test('职能标签：越南语采购职称能识别', () => {
   // 越南本地公司职位常用越南语。判错会导致真采购负责人被埋掉。
-  const truongPhong = classifyDmuRole('Trưởng Phòng Mua Hàng')
-  assert.equal(truongPhong.role, 'champion', `越南语采购经理应判 champion，实际 ${truongPhong.role}`)
+  const truongPhong = classifyFunctionTags('Trưởng Phòng Mua Hàng')
+  assert.ok(truongPhong.functionTags.includes('purchasing'), `越南语采购经理应命中采购经办，实际 ${JSON.stringify(truongPhong.functionTags)}`)
+  // 采购岗在规模未知时不判死：给 null，等人确认
+  assert.equal(suggestDecisionMaker(truongPhong.functionTags).isDecisionMaker, null)
 
-  const nhanVien = classifyDmuRole('Nhân viên mua hàng')
-  assert.equal(nhanVien.role, 'champion', `越南语采购专员应判 champion（低置信度），实际 ${nhanVien.role}`)
+  const nhanVien = classifyFunctionTags('Nhân viên mua hàng')
+  assert.ok(nhanVien.functionTags.includes('purchasing'), `越南语采购专员应命中采购经办，实际 ${JSON.stringify(nhanVien.functionTags)}`)
   assert.ok(nhanVien.confidence < 0.8, '专员级采购应给较低置信度')
 })
 
-// ---------- 白名单：847170 必须能通过（这是原包的致命 bug） ----------
+await test('决策人三态：规模决定采购岗是否拍板，技术岗与窗口岗不拍板', () => {
+  // 三态必须都覆盖：true 是、false 否、null 不知道
+  assert.equal(suggestDecisionMaker(['decision']).isDecisionMaker, true)
+  assert.equal(suggestDecisionMaker(['purchasing'], { companySize: 'small' }).isDecisionMaker, null, '小公司采购常拍板但仍要人确认')
+  assert.equal(suggestDecisionMaker(['purchasing'], { companySize: 'large' }).isDecisionMaker, false, '大公司采购只经手')
+  assert.equal(suggestDecisionMaker(['purchasing']).isDecisionMaker, null, '规模未知不能判死')
+  assert.equal(suggestDecisionMaker(['technical']).isDecisionMaker, false)
+  assert.equal(suggestDecisionMaker(['user_dept']).isDecisionMaker, false)
+  assert.equal(suggestDecisionMaker(['company_window']).isDecisionMaker, false)
+  assert.equal(suggestDecisionMaker([]).isDecisionMaker, null)
+  // 每条建议都要有依据，不能只给个布尔
+  for (const tags of [['decision'], ['purchasing'], ['technical'], ['company_window'], []]) {
+    assert.ok(suggestDecisionMaker(tags).basis.length > 0, `${tags} 缺依据`)
+  }
+})
 
 await test('白名单：847170 作为 SSD 合法次码能通过', () => {
   const whitelist = {
@@ -179,7 +194,7 @@ await test('打分：A 池好客户', () => {
   assert.equal(result.gates.length, template.gates.length)
 })
 
-await test('打分：同行被 G4 拦下', () => {
+await test('打分：同行被 G4 拦下，硬门槛落 D 池', () => {
   const account = {
     name: 'Samsung Electronics',
     domain: 'samsung.com',
@@ -191,8 +206,10 @@ await test('打分：同行被 G4 拦下', () => {
   }
   const result = scoreAccount(account, scoringOpts)
   assert.equal(result.hardFail, true)
-  assert.equal(result.tier, 'C')
+  // 四层改造后，命中硬门槛一律落 D，不再落 C
+  assert.equal(result.tier, 'D')
   assert.ok(result.blockedBy.includes('G4'))
+  assert.ok(result.tierReason.includes('G4'), 'tierReason 应写明哪个门槛拦下的')
 })
 
 await test('打分：软件载体被 G6 拦下', () => {
@@ -331,7 +348,9 @@ await test('服务层：导入合并 + 打分 + 阶段机 + KPI', async () => {
       emails: ['john.smith@acme-storage.com', 'info@acme-storage.com'],
       sourceUrl: 'https://acme-storage.com/team',
     })
-    assert.equal(contact.role, 'champion')
+    assert.deepEqual(contact.functionTags, ['purchasing'], '采购经理应打上采购经办标签')
+    assert.equal(contact.isDecisionMaker, null, '公司规模未知时采购经理应标为待确认')
+    assert.equal(contact.relationship, 'untouched', '新联系人默认未接触')
     assert.equal(contact.emails[0].type, 'personal')
     assert.equal(contact.emails[1].type, 'role')
 
@@ -369,7 +388,9 @@ await test('服务层：导入合并 + 打分 + 阶段机 + KPI', async () => {
 
     // 账户详情
     const detail = await service.accountDetail(account.id)
-    assert.equal(detail.grouped.champion.length, 1)
+    assert.equal(detail.grouped.purchasing.length, 1, '采购经理应出现在 purchasing 分组')
+    assert.equal(detail.decisionMakers.length, 0, '未确认拍板人时不该算进拍板人名单')
+    assert.equal(detail.decisionMakerPendingContacts.length, 1, '采购经理应为待确认拍板人')
     assert.ok(detail.stageLogs.length >= 4)
   } finally {
     await rm(dir, { recursive: true, force: true })

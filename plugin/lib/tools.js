@@ -340,15 +340,21 @@ export function buildToolDefinitions(service) {
     {
       name: 'trade_lead_upsert_contact',
       description:
-        'Add or update one decision maker for an account. The DMU role (economic_buyer, champion, '
-        + 'technical_buyer, gatekeeper, unknown) is derived from the job title by a seniority x function rule '
-        + 'that also returns a confidence, and the derivation basis is stored. "Assistant purchasing manager" is '
-        + 'a champion, not a gatekeeper; "assistant to the managing director" is a gatekeeper; a staff-level '
-        + 'technical title stays unknown rather than being forced into a role. Every email records its type '
-        + '(personal, role, company, unknown) classified from the local part, its verification status, and the '
-        + 'channel it came from. The contact keeps a quality score that multiplies role confidence, channel '
-        + 'trust, verification strength and completeness, so a guessed address never scores high even when the '
-        + 'role is certain. sourceUrl becomes part of the evidence chain.',
+        'Add or update one decision maker for an account. A person carries multiple function tags at once '
+        + '(decision, purchasing, technical, user_dept, company_window) derived from the job title by a '
+        + 'function rule that also returns a confidence and the derivation basis; pass functionTags to '
+        + 'override. "Assistant purchasing manager" gets purchasing, not company_window; "assistant to the '
+        + 'managing director" gets company_window; a staff-level technical title gets technical. Being the '
+        + 'decision maker is a separate three-state field: true means confirmed to decide, false means '
+        + 'confirmed not to decide, null means undecidable, which keeps the account on the research list '
+        + 'instead of silently closing it. When the title is a purchasing role and the company size is '
+        + 'unknown the field stays null, so pass isDecisionMaker explicitly once a human has confirmed it. '
+        + 'relationship (champion, blocker, neutral, untouched) is independent of function. Every email '
+        + 'records its type (personal, role, company, unknown) classified from the local part, its '
+        + 'verification status, and the channel it came from. The contact keeps a quality score that '
+        + 'multiplies tag confidence, channel trust, verification strength and completeness, so a guessed '
+        + 'address never scores high even when the role is certain. sourceUrl becomes part of the evidence '
+        + 'chain.',
       parameters: {
         type: 'object',
         properties: {
@@ -356,15 +362,39 @@ export function buildToolDefinitions(service) {
           name: { type: 'string', description: 'Person name; omit when only a role mailbox is known.' },
           title: { type: 'string', description: 'Raw job title text.' },
           department: { type: 'string', description: 'Known department, used when the title alone is ambiguous.' },
-          role: {
-            type: 'string',
-            enum: ['economic_buyer', 'champion', 'technical_buyer', 'gatekeeper', 'unknown'],
-            description: 'Override the role derived from the title.',
+          functionTags: {
+            type: 'array',
+            items: {
+              type: 'string',
+              enum: ['decision', 'purchasing', 'technical', 'user_dept', 'company_window'],
+            },
+            description:
+              'Override the function tags derived from the title. A person can hold several at once, '
+              + 'for example an assistant purchasing manager is both purchasing and a company window.',
           },
-          roleVerifiedBy: {
+          tagBasis: {
+            type: 'string',
+            description: 'Why these tags were assigned, when overriding functionTags by hand.',
+          },
+          tagVerifiedBy: {
             type: 'string',
             enum: ['human'],
-            description: 'Set when a human confirmed the role; raises the role confidence to full weight.',
+            description: 'Set when a human confirmed the function tags; raises tag confidence to full weight.',
+          },
+          isDecisionMaker: {
+            type: 'boolean',
+            description:
+              'Three-state decision-maker flag. true = confirmed to decide, false = confirmed not to '
+              + 'decide, omit = derive from tags and company size (which may leave it undecided).',
+          },
+          decisionMakerBasis: {
+            type: 'string',
+            description: 'Why this decision-maker judgement was made, when set by hand.',
+          },
+          relationship: {
+            type: 'string',
+            enum: ['champion', 'blocker', 'neutral', 'untouched'],
+            description: 'Relationship status, independent of the function tags. Defaults to untouched.',
           },
           emails: {
             type: 'array',
@@ -391,11 +421,13 @@ export function buildToolDefinitions(service) {
     {
       name: 'trade_lead_contact_quality',
       description:
-        'Read how trustworthy each decision maker of an account is. Returns one row per contact with its role, '
-        + 'role basis, quality score and the four factors behind it (role confidence, channel trust, verification '
-        + 'strength, completeness), each email with its type, verification state and source channel, the DMU '
-        + 'coverage counts, whether deep research is sufficient, and the remaining gaps. A contact counts as '
-        + 'reachable only when the role is an economic buyer or champion AND its quality score reaches 60.',
+        'Read how trustworthy each contact of an account is. Returns one row per contact with its function '
+        + 'tags, tag basis, decision-maker state and basis, relationship, quality score and the four factors '
+        + 'behind it (tag confidence, channel trust, verification strength, completeness), each email with '
+        + 'its type, verification state and source channel, the per-tag coverage counts, whether the '
+        + 'decision maker is confirmed or still pending, whether deep research is sufficient, and the '
+        + 'remaining gaps. A contact counts as reachable only when it is a confirmed decision maker AND its '
+        + 'quality score reaches 60.',
       parameters: {
         type: 'object',
         properties: {
@@ -411,8 +443,8 @@ export function buildToolDefinitions(service) {
       name: 'trade_lead_contact_channels',
       description:
         'List the contact-discovery channels with what each can yield, its trust level and its caveat, plus '
-        + 'which channel is best for each DMU role and the waterfall order to try them in. Use it to decide where '
-        + 'to look next for one account instead of guessing.',
+        + 'which channel is best for each function tag and the waterfall order to try them in. Use it to '
+        + 'decide where to look next for one account instead of guessing.',
       parameters: { type: 'object', properties: {} },
       output: textOutput(),
       execute: async () => service.contactChannels(),
@@ -462,7 +494,8 @@ export function buildToolDefinitions(service) {
     {
       name: 'trade_lead_account_detail',
       description:
-        'Read one account: the record, its decision makers grouped by DMU role, recorded touches, and the stage '
+        'Read one account: the record, its contacts grouped by function tag plus the confirmed and pending '
+        + 'decision makers, recorded touches, and the stage '
         + 'history used to compute time in stage.',
       parameters: {
         type: 'object',

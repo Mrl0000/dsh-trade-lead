@@ -53,11 +53,23 @@ window.__ModuleLoader__.load({
         detail: '详情',
         back: '返回列表',
         dmu: '决策人',
-        economic_buyer: '经济决策人',
-        champion: '内部推动者',
-        technical_buyer: '技术把关人',
-        gatekeeper: '守门人',
-        unknown: '未判定',
+        // 四层改造：职能标签与关系标签分开显示，一个人可以同时有多个职能标签
+        decision: '拍板管钱',
+        purchasing: '采购经办',
+        technical: '技术把关',
+        user_dept: '使用部门',
+        company_window: '公司窗口',
+        noTag: '未判定职能',
+        tagBasis: '标签依据',
+        isDecisionMaker: '是否拍板',
+        dmYes: '已确认拍板',
+        dmNo: '确认不拍板',
+        dmPending: '待确认',
+        relationship: '关系',
+        championRel: '内部推动者',
+        blocker: '阻碍者',
+        neutral: '中立',
+        untouched: '未接触',
         roleBasis: '判定依据',
         evidence: '证据链',
         evidenceUnknown: '来源未知（这条记录没有可回溯的采集来源）',
@@ -152,7 +164,7 @@ window.__ModuleLoader__.load({
         qualityMedium: '需补证据',
         qualityLow: '不可直接联系',
         qualityFactors: '构成',
-        qualityRole: '角色',
+        qualityRole: '职能',
         qualityChannel: '渠道',
         qualityVerify: '验证',
         qualityComplete: '完整度',
@@ -161,7 +173,6 @@ window.__ModuleLoader__.load({
         channelsTitle: '关键人挖掘渠道',
         channelsSub: '按可信度排序；前一个拿不到才降级到下一个',
         channelTrustLabel: '可信度',
-        roleFitLabel: '适合补',
         waterfallLabel: '瀑布顺序',
         lotsMissing: '待补',
         scoreOf: '满分',
@@ -211,11 +222,22 @@ window.__ModuleLoader__.load({
         detail: 'Detail',
         back: 'Back',
         dmu: 'Decision maker',
-        economic_buyer: 'Economic buyer',
-        champion: 'Champion',
-        technical_buyer: 'Technical buyer',
-        gatekeeper: 'Gatekeeper',
-        unknown: 'Unknown',
+        decision: 'Budget owner',
+        purchasing: 'Purchasing',
+        technical: 'Technical',
+        user_dept: 'User dept',
+        company_window: 'Company window',
+        noTag: 'Untagged',
+        tagBasis: 'Tag basis',
+        isDecisionMaker: 'Decides',
+        dmYes: 'Confirmed decider',
+        dmNo: 'Confirmed not decider',
+        dmPending: 'Pending',
+        relationship: 'Relationship',
+        championRel: 'Champion',
+        blocker: 'Blocker',
+        neutral: 'Neutral',
+        untouched: 'Untouched',
         roleBasis: 'Role basis',
         evidence: 'Evidence',
         evidenceUnknown: 'Source unknown (no traceable collection origin for this record)',
@@ -285,7 +307,7 @@ window.__ModuleLoader__.load({
         docTitle2: 'Fit scorecard',
         docSub2: 'Each product line has its own scorecard; the sixth gate checks a different thing per line',
         docTitle3: 'Decision makers',
-        docSub3: 'Four DMU roles with each email type, verification state, evidence chain and trust score',
+        docSub3: 'Function tags, decision-maker state, each email type, verification state, evidence chain and trust score',
         byProductLine: 'By product line',
         tuneOpen: 'Adjust scorecard weights…',
         tuneTitle: 'Scorecard tuning',
@@ -310,7 +332,7 @@ window.__ModuleLoader__.load({
         qualityMedium: 'needs evidence',
         qualityLow: 'not reachable',
         qualityFactors: 'Factors',
-        qualityRole: 'Role',
+        qualityRole: 'Function',
         qualityChannel: 'Channel',
         qualityVerify: 'Verify',
         qualityComplete: 'Completeness',
@@ -319,7 +341,6 @@ window.__ModuleLoader__.load({
         channelsTitle: 'Contact discovery channels',
         channelsSub: 'Ordered by trust; fall back to the next only when the previous yields nothing',
         channelTrustLabel: 'Trust',
-        roleFitLabel: 'Best for',
         waterfallLabel: 'Waterfall',
         lotsMissing: 'to fill',
         scoreOf: 'of',
@@ -365,6 +386,7 @@ window.__ModuleLoader__.load({
 .tl-pool[data-tier="A"] { box-shadow: inset 0 3px 0 var(--dsw-alias-state-success-primary); }
 .tl-pool[data-tier="B"] { box-shadow: inset 0 3px 0 var(--dsw-alias-brand-primary); }
 .tl-pool[data-tier="C"] { box-shadow: inset 0 3px 0 var(--dsw-alias-border-l2); }
+.tl-pool[data-tier="D"] { box-shadow: inset 0 3px 0 var(--dsw-alias-state-error-primary); opacity:0.9; }
 .tl-pool-rule { padding:6px 12px; font-size:10px; color:var(--dsw-alias-label-secondary); border-bottom:1px solid var(--dsw-alias-border-l1); }
 .tl-input { font-family:inherit; font-size:12px; padding:4px 8px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
 .tl-input:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-1px; }
@@ -378,11 +400,12 @@ window.__ModuleLoader__.load({
 .tl-tag[data-t="A"] { color:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); }
 .tl-tag[data-t="B"] { color:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
 .tl-tag[data-t="C"] { color:var(--dsw-alias-label-secondary); border-color:var(--dsw-alias-border-l2); }
+.tl-tag[data-t="D"] { color:var(--dsw-alias-state-error-primary); border-color:var(--dsw-alias-border-l2); opacity:0.75; }
 .tl-tag[data-t="warn"] { color:var(--dsw-alias-state-warn-primary); border-color:var(--dsw-alias-state-warn-primary); }
 .tl-tag[data-t="ok"] { color:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); }
 .tl-tag[data-t="err"] { color:var(--dsw-alias-state-error-primary); border-color:var(--dsw-alias-state-error-primary); }
 .tl-tag[data-t="idle"] { color:var(--dsw-alias-state-idle-primary); border-color:var(--dsw-alias-border-l2); }
-.tl-pools { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.tl-pools { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
 .tl-pool { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-1); display:flex; flex-direction:column; min-height:200px; }
 .tl-pool-head { padding:9px 12px; border-bottom:1px solid var(--dsw-alias-border-l1); font-size:12px; font-weight:600; display:flex; justify-content:space-between; }
 .tl-pool-body { flex:1; overflow:auto; max-height:52vh; }
@@ -692,9 +715,10 @@ window.__ModuleLoader__.load({
           h(StatCard, { label: `A ${t('pool')}`, value: data.counts.A }),
           h(StatCard, { label: `B ${t('pool')}`, value: data.counts.B }),
           h(StatCard, { label: `C ${t('pool')}`, value: data.counts.C }),
+          h(StatCard, { label: `D ${t('pool')}`, value: data.counts.D }),
           h(StatCard, { label: t('total'), value: data.total })),
 
-        // 多产品线时先给一张按线分组的概览，让"哪些是 SSD、哪些是 RDIMM"一眼可见
+        // 多产品线时先给一张按线分组的概览，让「哪些是 SSD、哪些是 RDIMM」一眼可见
         lineKeys.length > 1
           ? h('div', { className: 'tl-section' },
             h('div', { className: 'tl-section-t' }, t('byProductLine')),
@@ -704,17 +728,19 @@ window.__ModuleLoader__.load({
                 h('th', { scope: 'col' }, 'A'),
                 h('th', { scope: 'col' }, 'B'),
                 h('th', { scope: 'col' }, 'C'),
+                h('th', { scope: 'col' }, 'D'),
                 h('th', { scope: 'col' }, t('total')))),
               h('tbody', null, lineKeys.map((key) => h('tr', { key },
                 h('td', null, lineRules[key].label),
                 h('td', { className: 'tl-mono' }, data.byLine[key].A),
                 h('td', { className: 'tl-mono' }, data.byLine[key].B),
                 h('td', { className: 'tl-mono' }, data.byLine[key].C),
+                h('td', { className: 'tl-mono' }, data.byLine[key].D),
                 h('td', { className: 'tl-mono' }, data.byLine[key].total))))))
           : null,
 
         h('div', { className: 'tl-pools' },
-          ['A', 'B', 'C'].map((tier) => h('div', { key: tier, className: 'tl-pool', 'data-tier': tier },
+          ['A', 'B', 'C', 'D'].map((tier) => h('div', { key: tier, className: 'tl-pool', 'data-tier': tier },
             h('div', { className: 'tl-pool-head' },
               h('span', null, `${tier} ${t('pool')}`),
               h('span', { className: 'tl-mono' }, (data.pools[tier] || []).length)),
@@ -756,7 +782,7 @@ window.__ModuleLoader__.load({
       const [line, setLine] = useState('')
       const [draft, setDraft] = useState(null)
       const [weights, setWeights] = useState({})
-      const [thresholds, setThresholds] = useState({ A: 75, B: 50 })
+      const [thresholds, setThresholds] = useState({ A: 75, B: 60, C: 45 })
       const [preview, setPreview] = useState(null)
       const [message, setMessage] = useState(null)
       const [busy, setBusy] = useState(false)
@@ -778,7 +804,8 @@ window.__ModuleLoader__.load({
             setWeights(w)
             setThresholds({
               A: body.draft.tierThresholds?.A ?? 75,
-              B: body.draft.tierThresholds?.B ?? 50,
+              B: body.draft.tierThresholds?.B ?? 60,
+              C: body.draft.tierThresholds?.C ?? 45,
             })
           })
           .catch((e) => { if (!abandoned) setMessage({ tone: 'err', text: e.message }) })
@@ -870,6 +897,16 @@ window.__ModuleLoader__.load({
               value: thresholds.B,
               onChange: (e) => setThresholds({ ...thresholds, B: Number(e.target.value) }),
             })),
+          h('label', { className: 'tl-field' },
+            h('span', null, 'C ≥'),
+            h('input', {
+              className: 'tl-input tl-input-num',
+              type: 'number',
+              min: 0,
+              max: 100,
+              value: thresholds.C,
+              onChange: (e) => setThresholds({ ...thresholds, C: Number(e.target.value) }),
+            })),
           h('span', { className: 'tl-field', 'data-bad': totalOk ? undefined : 'true' },
             `${t('sumLabel')} ${total} / 100`)),
 
@@ -912,7 +949,7 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'tl-section' },
             h('div', { className: 'tl-section-t' }, t('impactTitle')),
             h('div', { className: 'tl-cards' },
-              ['A', 'B', 'C'].map((tier) => h(StatCard, {
+              ['A', 'B', 'C', 'D'].map((tier) => h(StatCard, {
                 key: tier,
                 label: `${tier} ${t('pool')}`,
                 value: `${preview.before?.[tier] ?? 0} → ${preview.after?.[tier] ?? 0}`,
@@ -1043,12 +1080,15 @@ window.__ModuleLoader__.load({
                 : h(Tag, { tone: 'ok' }, t('hasDmu'))))))))
       }
 
-      const { account, grouped, touches, stageLogs } = detail
+      const { account, grouped, touches, stageLogs, decisionMakers, decisionMakerPendingContacts } = detail
       const emailCount = (account.contactSummary?.personalEmailCount || 0)
         + (account.contactSummary?.roleEmailCount || 0)
-      const gaps = Object.entries(grouped)
-        .filter(([role, list]) => (role === 'economic_buyer' || role === 'champion') && list.length === 0)
-        .map(([role]) => t(role))
+      // 缺口按三态算：没有确认的拍板人就是缺口，但「待确认」要单独说明，别当成完全没有
+      const hasDecisionMaker = Array.isArray(decisionMakers) && decisionMakers.length > 0
+      const hasPending = Array.isArray(decisionMakerPendingContacts) && decisionMakerPendingContacts.length > 0
+      const gaps = []
+      if (!hasDecisionMaker && hasPending) gaps.push(`${t('dmPending')}：${decisionMakerPendingContacts.length}`)
+      if (!hasDecisionMaker && !hasPending) gaps.push(t('noContact'))
       return h('div', null,
         h('div', { className: 'tl-detail-head' },
           h('button', { className: 'tl-btn', onClick: backToList }, t('back')),
@@ -1107,7 +1147,7 @@ window.__ModuleLoader__.load({
                 }))),
             h('div', { className: 'tl-part-basis' }, part.basis)))) : null,
 
-        h(DmuGrid, { t, grouped, emailCount }),
+        h(DmuGrid, { t, grouped, emailCount, decisionMakers, decisionMakerPendingContacts }),
 
         h(ChannelsPanel, { t, info: channels }),
 
@@ -1170,23 +1210,36 @@ window.__ModuleLoader__.load({
             h('td', null, h(Tag, { tone: toneOf(touch.deliveryStatus) }, touch.deliveryStatus)))))))
     }
 
-    /** DMU 四角色分区。拆出来是为了让档案卡主 return 保持可读的嵌套深度。 */
-    function DmuGrid({ t, grouped, emailCount }) {
-      const roles = ['economic_buyer', 'champion', 'technical_buyer', 'gatekeeper', 'unknown']
-        .filter((role) => (grouped[role] || []).length > 0)
+    /**
+     * 档案页的人分区。按职能标签分组，一个人有多个标签时就出现在多个组里。
+     * 「拍板人」单独置顶，因为它回答的是这个账户最要紧的问题。
+     */
+    function DmuGrid({ t, grouped, emailCount, decisionMakers, decisionMakerPendingContacts }) {
+      const tagOrder = ['decision', 'purchasing', 'technical', 'user_dept', 'company_window', 'noTag']
+        .filter((tag) => (grouped[tag] || []).length > 0)
       const isEmpty = emailCount === 0 && Object.values(grouped).every((list) => list.length === 0)
+      const dmCount = (decisionMakers || []).length
+      const pendingCount = (decisionMakerPendingContacts || []).length
 
       return h('div', { className: 'tl-section' },
         h('div', { className: 'tl-section-t' }, t('dmu')),
+        // 拍板状态一行说清：已确认几个、待确认几个。两者都没有才是真缺口。
+        h('div', { className: 'tl-basis', style: { marginTop: 0, marginBottom: 8 } },
+          dmCount > 0
+            ? `${t('dmYes')} ${dmCount}`
+            : `${t('dmYes')} 0`,
+          pendingCount > 0 ? `　${t('dmPending')} ${pendingCount}` : '',
+          dmCount === 0 && pendingCount === 0 ? `　${t('noContact')}` : ''),
         isEmpty
           ? h(Empty, { t: t('noContact') })
           : h('div', { className: 'tl-dmu-grid' },
-            roles.map((role) => h('div', { key: role, className: 'tl-dmu' },
+            tagOrder.map((tag) => h('div', { key: tag, className: 'tl-dmu' },
               h('div', { className: 'tl-dmu-h' },
-                h('span', null, t(role)),
-                h('span', { className: 'tl-mono' }, grouped[role].length)),
+                h('span', null, t(tag)),
+                h('span', { className: 'tl-mono' }, grouped[tag].length)),
               h('div', { className: 'tl-dmu-b' },
-                grouped[role].map((contact) => h(PersonCard, { key: contact.id, t, contact })))))))
+                // 同一个人可能在多个组里出现，key 要带标签前缀，否则 React 会警告重复
+                grouped[tag].map((contact) => h(PersonCard, { key: `${tag}-${contact.id}`, t, contact })))))))
     }
 
     /** 一个人的卡片：姓名、职位、角色判定依据与置信度、每个邮箱的类型/验证/渠道、可信度、证据链。 */
@@ -1212,7 +1265,7 @@ window.__ModuleLoader__.load({
         quality
           ? h('div', { className: 'tl-basis' },
             `${qualityText}　${t('qualityFactors')}：`
-            + `${t('qualityRole')} ${quality.factors.roleConfidence} · `
+            + `${t('qualityRole')} ${quality.factors.tagConfidence} · `
             + `${t('qualityChannel')} ${quality.factors.channelTrust} · `
             + `${t('qualityVerify')} ${quality.factors.verifyStrength} · `
             + `${t('qualityComplete')} ${quality.factors.completeness}`,
@@ -1226,13 +1279,24 @@ window.__ModuleLoader__.load({
           h(Tag, { tone: VERIFY_TONE[email.verifyStatus] || 'idle' },
             t(VERIFY_KEY[email.verifyStatus] || 'verifyUnverified')))),
 
-        contact.roleBasis
+        // 职能标签、决策人三态、关系，分开显示
+        (contact.functionTags || []).length > 0
           ? h('div', { className: 'tl-basis' },
-            `${t('roleBasis')}：${contact.roleBasis}`
-            + (contact.roleConfidence !== undefined
-              ? `（置信度 ${Math.round((contact.roleConfidence || 0) * 100)}%）` : '')
-            + (contact.roleVerifiedBy === 'human' ? '　✓ 已人工确认' : ''))
+            `${t('basis')}：${contact.functionTags.map((tag) => t(tag)).join(' / ')}`
+            + (contact.tagBasis ? `（${contact.tagBasis}）` : '')
+            + (contact.tagConfidence !== undefined
+              ? `　${Math.round((contact.tagConfidence || 0) * 100)}%` : '')
+            + (contact.tagVerifiedBy === 'human' ? '　已人工确认' : ''))
           : null,
+
+        h('div', { className: 'tl-basis' },
+          `${t('isDecisionMaker')}：`
+          + (contact.isDecisionMaker === true ? t('dmYes')
+            : contact.isDecisionMaker === false ? t('dmNo') : t('dmPending'))
+          + (contact.decisionMakerBasis ? `（${contact.decisionMakerBasis}）` : '')
+          + (contact.relationship && contact.relationship !== 'untouched'
+            ? `　${t('relationship')}：${t(contact.relationship === 'champion' ? 'championRel' : contact.relationship)}`
+            : '')),
 
         (contact.evidence || []).filter((e) => e.source).map((e, i) =>
           h('div', { key: i, className: 'tl-basis' },
