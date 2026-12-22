@@ -492,6 +492,59 @@ test('页面无有效证据判 none', () => {
   assert.equal(out.signals.bodyHitCount, 0)
 })
 
+// ===========================================================================
+// 五、结构词与业务词不能凑成确认级
+// ===========================================================================
+
+test('实测反例 OMRON：分公司名的 in、city 不进特征词', () => {
+  const out = generateDomainCandidates({
+    companyName: 'BRANCH OF OMRON VIETNAM COMPANY LIMITED IN HO CHI MINH CITY',
+  })
+  assert.deepEqual(out.featureWords, ['omron'])
+  assert.ok(out.placeWords.includes('hochiminh'))
+  assert.ok(out.placeWords.includes('vietnam'))
+})
+
+test('实测反例 OMRON：贸易数据站命中 in 与 city 不判 confirmed', () => {
+  // tradeimex.in 是印度贸易数据商，页面上 branch、in、city 到处都是。
+  const out = judgeDomainIdentity({
+    candidateDomain: 'tradeimex.in',
+    companyName: 'BRANCH OF OMRON VIETNAM COMPANY LIMITED IN HO CHI MINH CITY',
+    page: {
+      url: 'https://www.tradeimex.in/',
+      finalUrl: 'https://www.tradeimex.in/',
+      title: 'Global Import Export Trade Data Provider of 100+ Countries',
+      bodyText: pad(
+        'Import export data of 100+ countries. Find buyers and suppliers in every city. '
+        + 'Our branch level records cover Vietnam and other markets, in English.',
+      ),
+      fetched: true,
+    },
+  })
+  assert.equal(out.signals.bodyHitCount, 0, '结构词不该算命中')
+  assert.equal(out.verdict, 'none')
+})
+
+test('业务词两两命中不给 confirmed', () => {
+  // PANASONIC SYSTEM NETWORKS 若把 system 与 networks 当特征词，
+  // 任何电子业页面都能凑够两个命中。
+  const plan = generateDomainCandidates({ companyName: 'PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.' })
+  assert.deepEqual(plan.featureWords, ['panasonic'])
+  const out = judgeDomainIdentity({
+    candidateDomain: 'panasonic.com',
+    companyName: 'PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.',
+    featureWords: ['panasonic'],
+    placeWords: ['vietnam'],
+    page: {
+      url: 'https://panasonic.com',
+      title: 'Panasonic global',
+      bodyText: pad('Panasonic sells electronic components and network systems worldwide.'),
+      fetched: true,
+    },
+  })
+  assert.equal(out.verdict, 'likely', '单个长词无简称佐证不能确认')
+})
+
 // ---------- 报告 ----------
 const failed = results.filter(([status]) => status === 'fail')
 for (const [status, label, message] of results) {

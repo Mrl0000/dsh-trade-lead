@@ -1,0 +1,17 @@
+待核验 78 个邮箱，分布在 13 个账户
+A00012 LANH DUNG ELECTRONICS COMPANY LIMITED        待验 1 结果{"smtp_valid":1} 顺延0 4s
+A00031 VIET SON INFORMATIC JOINT STOCK COMPANY      待验 1 结果{"timeout":1} 顺延0 2s
+A00043 GOERTEK ELECTRONICS VIETNAM COMPANY LIMITE   待验 1 结果{"smtp_valid":1} 顺延0 3s
+A00050 NMS TECHNOLOGY JOINT STOCK COMPANY           待验 1 结果{"timeout":1} 顺延0 22s
+A00060 PW VIETNAM SOFTWARE & SERVICE COMPANY LIMI   待验 1 结果{"smtp_valid":1} 顺延0 4s
+A00058 GERMTON INDUSTRIAL COMPANY LIMITED           待验 1 结果{"timeout":1} 顺延0 2s
+A00010 SPRING PERMANENT COMPUTER JOINT STOCK COMP   待验 2 结果{"timeout":1} 顺延0 0s
+A00037 SHARP MANUFACTURING VIETNAM COMPANY LIMITE   待验 2 结果{"timeout":2} 顺延0 3s
+A00062 FCT VINH THINH JOINT STOCK COMPANY           待验 2 结果{"timeout":2} 顺延0 21s
+A00033 ALMUS VINA CO.,LTD.                          待验 7 结果{"timeout":6,"smtp_valid":1} 顺延0 13s
+A00046 LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETN   待验12 结果{"catchall":12} 顺延0 18s
+A00045 POWER LOGICS VINA CO.,LTD.                   待验17 结果{"timeout":17} 顺延0 48s
+A00035 LITE-ON VIETNAM CO.,LTD.                     待验30 结果{"timeout":28,"smtp_valid":2} 顺延0 63s
+
+汇总 {"smtp_valid":6,"timeout":59,"catchall":12}
+明细写入 _probe/s5-verify.json，共 78 条

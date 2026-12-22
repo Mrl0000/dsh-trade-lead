@@ -1,0 +1,704 @@
+[
+  {
+    "accountId": "A00010",
+    "contactId": "C00006",
+    "name": "Nguyen Minh Tuan",
+    "address": "nguyen.minh.tuan@springpermanent.com.vn",
+    "type": "personal",
+    "status": "mx_ok",
+    "checkedAt": "2026-12-16T06:07:37.203Z"
+  },
+  {
+    "accountId": "A00010",
+    "contactId": "C00007",
+    "name": "Tran Van Hung",
+    "address": "tran.van.hung@springpermanent.com.vn",
+    "type": "personal",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:39:24.296Z"
+  },
+  {
+    "accountId": "A00012",
+    "contactId": "C00044",
+    "name": "",
+    "address": "maytinhlanhdung@gmail.com",
+    "type": "company",
+    "status": "smtp_valid",
+    "checkedAt": "2026-12-22T10:38:38.678Z"
+  },
+  {
+    "accountId": "A00031",
+    "contactId": "C00050",
+    "name": "",
+    "address": "vietson@vietson.com.vn",
+    "type": "company",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:38:42.813Z"
+  },
+  {
+    "accountId": "A00033",
+    "contactId": "C00051",
+    "name": "",
+    "address": "marketing@tecotec.com.vn",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:40:07.931Z"
+  },
+  {
+    "accountId": "A00033",
+    "contactId": "C00051",
+    "name": "",
+    "address": "hanoi@tecotec.com.vn",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:40:07.931Z"
+  },
+  {
+    "accountId": "A00033",
+    "contactId": "C00051",
+    "name": "",
+    "address": "hcm@tecotec.com.vn",
+    "type": "unknown",
+    "status": "smtp_valid",
+    "checkedAt": "2026-12-22T10:40:07.931Z"
+  },
+  {
+    "accountId": "A00033",
+    "contactId": "C00051",
+    "name": "",
+    "address": "danang@tecotec.com.vn",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:40:07.931Z"
+  },
+  {
+    "accountId": "A00033",
+    "contactId": "C00051",
+    "name": "",
+    "address": "haiphong@tecotec.com.vn",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:40:07.931Z"
+  },
+  {
+    "accountId": "A00033",
+    "contactId": "C00051",
+    "name": "",
+    "address": "halong@tecotec.com.vn",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:40:07.931Z"
+  },
+  {
+    "accountId": "A00033",
+    "contactId": "C00051",
+    "name": "",
+    "address": "bmt@tecotec.com.vn",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:40:07.931Z"
+  },
+  {
+    "accountId": "A00037",
+    "contactId": "C00052",
+    "name": "",
+    "address": "callcenter@svn.sharp-world.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:39:29.725Z"
+  },
+  {
+    "accountId": "A00037",
+    "contactId": "C00052",
+    "name": "",
+    "address": "sbs-service@svn.sharp-world.com",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:39:29.725Z"
+  },
+  {
+    "accountId": "A00043",
+    "contactId": "C00053",
+    "name": "",
+    "address": "goertek@goertek.com",
+    "type": "company",
+    "status": "smtp_valid",
+    "checkedAt": "2026-12-22T10:38:48.082Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "quotes@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "info@powerlogics.com",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "jenniferaldrich@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "jordan@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "jessica@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "joeytucker@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "alex@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "stephanie@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "jimmydixon@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "codyformilan@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "carson@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "staci@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "rick@pqprotection.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "mattjonson@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "colleendixon@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "staylor@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00045",
+    "contactId": "C00056",
+    "name": "",
+    "address": "lauren@powerlogics.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:41:18.579Z"
+  },
+  {
+    "accountId": "A00050",
+    "contactId": "C00057",
+    "name": "",
+    "address": "customercare@nms.com.vn",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:39:12.422Z"
+  },
+  {
+    "accountId": "A00060",
+    "contactId": "C00059",
+    "name": "",
+    "address": "hieu.tran@pw-vietnam.com",
+    "type": "personal",
+    "status": "smtp_valid",
+    "checkedAt": "2026-12-22T10:39:18.181Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "sg.marketing@liteon.com",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "info@powerinnovations.com",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "pss.sales@liteon.com",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "sales-eu@liteon.com",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "ops-opswebmaster@liteon.com",
+    "type": "personal",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "enclosure_server.sales@liteon.com",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "enclosure_dcs.sales@liteon.com",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "cips-psu-sales@liteon.com",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "mag@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "psu@liteon.com",
+    "type": "unknown",
+    "status": "smtp_valid",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "leddriver@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "gaming3c@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "office3c@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "laptop@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "touchpad@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "pd@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "adapter@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "ceadp@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "auto_lighting@liteon.com",
+    "type": "personal",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "aiot@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "networking@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "5g-sales@liteon.com",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "ces@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "auto_camera@liteon.com",
+    "type": "personal",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "mkt@leotek.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "ethic.hotline@liteon.com",
+    "type": "personal",
+    "status": "smtp_valid",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "liteontech.ir@liteon.com",
+    "type": "personal",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "liteontech.pr@liteon.com",
+    "type": "personal",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "csr@liteon.com",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00035",
+    "contactId": "C00060",
+    "name": "",
+    "address": "liteontech.esg@liteon.com",
+    "type": "personal",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:42:24.069Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "jacky.guo@luxshare-ict.com",
+    "type": "personal",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "li.liang@luxshare-ict.com",
+    "type": "personal",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "lilylin.wu@luxshare-ict.com",
+    "type": "personal",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "ruihuan.ge@luxshare-ict.com",
+    "type": "personal",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "wesly.su@luxshare-ict.com",
+    "type": "personal",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "colin.eckersley@luxshare-ict.com",
+    "type": "personal",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "suki.zhu@luxshare-ict.com",
+    "type": "personal",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "gino.liu@luxshare-ict.com",
+    "type": "personal",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "karl.qin@luxshare-ict.com",
+    "type": "personal",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "public@luxshare-ict.com",
+    "type": "unknown",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "zhaohui.chen@luxshare-ict.com",
+    "type": "personal",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00046",
+    "contactId": "C00061",
+    "name": "",
+    "address": "justice@luxshare-ict.com",
+    "type": "unknown",
+    "status": "catchall",
+    "checkedAt": "2026-12-22T10:40:28.123Z"
+  },
+  {
+    "accountId": "A00058",
+    "contactId": "C00062",
+    "name": "",
+    "address": "info@germton.com.hk",
+    "type": "role",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:39:22.282Z"
+  },
+  {
+    "accountId": "A00062",
+    "contactId": "C00063",
+    "name": "",
+    "address": "andrew@fct.vn",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:39:53.195Z"
+  },
+  {
+    "accountId": "A00062",
+    "contactId": "C00063",
+    "name": "",
+    "address": "776andrew@fct.vn",
+    "type": "unknown",
+    "status": "timeout",
+    "checkedAt": "2026-12-22T10:39:53.195Z"
+  }
+]

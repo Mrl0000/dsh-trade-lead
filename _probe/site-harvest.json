@@ -1,0 +1,481 @@
+[
+  {
+    "accountId": "A00015",
+    "name": "WISOL HANOI LIMITED LIABILITY COMPANY",
+    "website": "https://wisol.com",
+    "elapsedMs": 501,
+    "startUrl": "https://wisol.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://wisol.com/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00017",
+    "name": "SONY ELECTRONICS VIETNAM COMPANY LIMITED",
+    "website": "https://sony.com.vn",
+    "elapsedMs": 2267,
+    "startUrl": "https://sony.com.vn/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://sony.com.vn/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00019",
+    "name": "LUXSHARE - ICT (NGHE AN) LIMITED",
+    "website": "https://luxshare-ict.com",
+    "elapsedMs": 900,
+    "startUrl": "https://luxshare-ict.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://luxshare-ict.com/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00025",
+    "name": "SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.",
+    "website": "https://sumitomoelectric.com",
+    "elapsedMs": 1732,
+    "startUrl": "https://sumitomoelectric.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://sumitomoelectric.com/",
+        "emails": 0
+      },
+      {
+        "url": "https://sumitomoelectric.com/company",
+        "emails": 0
+      },
+      {
+        "url": "https://sumitomoelectric.com/company/segmid-term2028",
+        "emails": 0
+      },
+      {
+        "url": "https://sumitomoelectric.com/contact-us",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00027",
+    "name": "BROTHER INDUSTRIES (VIETNAM) LTD.",
+    "website": "https://bivn.brother.com.vn",
+    "elapsedMs": 232,
+    "startUrl": "https://bivn.brother.com.vn/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://bivn.brother.com.vn/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00034",
+    "name": "PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",
+    "website": "https://panasonic.com",
+    "elapsedMs": 1716,
+    "startUrl": "https://panasonic.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://panasonic.com/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00036",
+    "name": "ISTAR TECHNOLOGY COMPANY LIMITED",
+    "website": "https://istarlighting.com",
+    "elapsedMs": 1270,
+    "startUrl": "https://istarlighting.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://istarlighting.com/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00039",
+    "name": "DBG TECHNOLOGY (VIETNAM) COMPANY LIMITED",
+    "website": "https://hopluccorp.vn",
+    "elapsedMs": 792,
+    "startUrl": "https://hopluccorp.vn/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://hopluccorp.vn/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00040",
+    "name": "FUTURE INNOVATION VIETNAM COMPANY LIMITED",
+    "website": "https://futureinnovation.com",
+    "elapsedMs": 457,
+    "startUrl": "https://futureinnovation.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://futureinnovation.com/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00047",
+    "name": "QISDA VIETNAM CO.,LTD.",
+    "website": "https://qisda.com",
+    "elapsedMs": 337,
+    "startUrl": "https://qisda.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://qisda.com/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00049",
+    "name": "KIEN AN TRANSPOWER COMPANY LIMITED",
+    "website": "https://transpower-corp.com",
+    "elapsedMs": 1338,
+    "startUrl": "https://transpower-corp.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://transpower-corp.com/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00051",
+    "name": "TETRA PAK VIETNAM JOINT STOCK COMPANY",
+    "website": "https://tetrapak.com",
+    "elapsedMs": 728,
+    "startUrl": "https://tetrapak.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://tetrapak.com/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00053",
+    "name": "IBM VIETNAM COMPANY LIMITED",
+    "website": "https://ibm.com",
+    "elapsedMs": 4325,
+    "startUrl": "https://ibm.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://ibm.com/",
+        "emails": 0
+      },
+      {
+        "url": "https://www.ibm.com/case-studies/heineken?lnk=hpcs1us",
+        "emails": 0
+      },
+      {
+        "url": "https://www.ibm.com/case-studies/jysk?lnk=hpcs2us",
+        "emails": 0
+      },
+      {
+        "url": "https://www.ibm.com/case-studies/kate-barton?lnk=hpcs3us",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00054",
+    "name": "LUXSHARE - ICT (VIETNAM) LIMITED",
+    "website": "https://en.luxshare-ict.com",
+    "elapsedMs": 3171,
+    "startUrl": "https://en.luxshare-ict.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://en.luxshare-ict.com/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00055",
+    "name": "FORTECHVN CO.,LTD.",
+    "website": "https://fortechgrps.com",
+    "elapsedMs": 1354,
+    "startUrl": "https://fortechgrps.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://fortechgrps.com/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00059",
+    "name": "PARTRON VINA CO.,LTD.",
+    "website": "https://partron.vn",
+    "elapsedMs": 1056,
+    "startUrl": "https://partron.vn/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://partron.vn/",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00061",
+    "name": "VIETNAM IMOU NETWORK TECHNOLOGY COMPANY LIMITED",
+    "website": "https://imou.com",
+    "elapsedMs": 1402,
+    "startUrl": "https://imou.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://imou.com/",
+        "emails": 0
+      },
+      {
+        "url": "https://www.imou.com/about-us/contact-us"
+      },
+      {
+        "url": "https://www.imou.com/about-us/brandinfo",
+        "emails": 0
+      },
+      {
+        "url": "https://www.imou.com/about-us/brandinfo/169",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  },
+  {
+    "accountId": "A00063",
+    "name": "MABUCHI MOTOR DANANG LIMITED",
+    "website": "https://mabuchi-motor.com",
+    "elapsedMs": 6381,
+    "startUrl": "https://mabuchi-motor.com/",
+    "fetched": null,
+    "error": "",
+    "created": 0,
+    "updated": 0,
+    "contacts": [],
+    "pages": [
+      {
+        "url": "https://mabuchi-motor.com/",
+        "emails": 0
+      },
+      {
+        "url": "https://www.mabuchi-motor.com/company",
+        "emails": 0
+      },
+      {
+        "url": "https://www.mabuchi-motor.com/contact",
+        "emails": 0
+      },
+      {
+        "url": "https://www.mabuchi-motor.com/investor/contact",
+        "emails": 0
+      }
+    ],
+    "serp": {
+      "used": false,
+      "results": 0,
+      "reason": "未提供搜索页"
+    },
+    "skipped": []
+  }
+]

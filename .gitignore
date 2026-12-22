@@ -16,3 +16,6 @@ desktop.ini
 *.tmp
 *.orig
 *.rej
+
+# 搜索页原样快照（13 MB，可由 bsk 重抓）
+_probe/serp/

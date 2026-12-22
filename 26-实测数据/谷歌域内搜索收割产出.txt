@@ -1,0 +1,48 @@
+谷歌「@域名」搜索收割产出实测
+抓取时间 2026-12-22，页面 google.com.hk/search?q="@域名"&num=20，每个账户一次查询一页结果。
+下表为解析规则补齐后的重算结果：cite 路径参与落点选择，摘要邮箱算入库前的产出量。
+
+共 24 个账户。解析出 94 条结果，自家域名命中 21 条，其中 16 条只给到站点根（官网收割已抓过），
+可用落点 12 条。真正抓到页面的只有 A00036 与 A00047 两个账户。
+摘要里捞到自家域名邮箱 11 个，分属 8 个账户，其中 9 个入库前库里没有。
+
+账户 | 结果数 | 同域 | 目录站 | 同域落点 | 摘要邮箱
+ ---|---|---|---|---|---|---
+A00010 | 9 | 0 | 9 | 根路径(跳过 0) | -
+A00015 | 7 | 0 | 7 | 根路径(跳过 0) | -
+A00017 | 4 | 1 | 3 | 根路径(跳过 1) | -
+A00019 | 6 | 1 | 5 | 根路径(跳过 1) | infor@luxshareict.com.vn
+A00021 | - | - | - | 无域名，无法构造查询 | -
+A00025 | 5 | 1 | 4 | 根路径(跳过 1) | -
+A00027 | 6 | 1 | 5 | http://bivn.brother.com.vn/comments | -
+A00028 | - | - | - | 无域名，无法构造查询 | -
+A00033 | 5 | 1 | 4 | 根路径(跳过 1) | hcm@tecotec.com.vn hanoi@tecotec.com.vn
+A00034 | 6 | 5 | 1 | https://www.panasonic.com/global/about https://na.panasonic.com | -
+A00036 | 2 | 1 | 1 | http://www.istarlighting.com/products http://www.istarlighting.com/led-drivers | -
+A00038 | - | - | - | 无域名，无法构造查询 | -
+A00039 | 6 | 1 | 5 | 根路径(跳过 1) | contact@hopluccorp.vn
+A00040 | 5 | 0 | 5 | 根路径(跳过 0) | -
+A00047 | 1 | 1 | 0 | https://www.qisda.com/products https://www.qisda.com/contact | csr@qisda.com investor@qisda.com integrity@qisda.com
+A00049 | 2 | 1 | 1 | https://transpower-corp.com/About | -
+A00051 | 4 | 1 | 3 | 根路径(跳过 1) | -
+A00053 | 2 | 1 | 1 | 根路径(跳过 1) | -
+A00054 | 6 | 1 | 5 | 根路径(跳过 1) | infor@luxshareict.com.vn
+A00055 | 2 | 1 | 1 | 根路径(跳过 1) | davidhsieh@fortechgrps.com
+A00057 | - | - | - | 无域名，无法构造查询 | -
+A00059 | 5 | 1 | 4 | 根路径(跳过 1) | -
+A00061 | 6 | 1 | 5 | 根路径(跳过 1) | service.global@imou.com
+A00063 | 5 | 1 | 4 | 根路径(跳过 1) | mel-group1012@mabuchi-motor.com
+
+同域落点说明
+- 根路径(跳过 N) 表示同域命中只给到站点根，N 是识别出的重复页数，不重复抓。
+- 带路径的落点抓到页面的只有 2 个账户：A00036 的 istarlighting.com 与 A00047 的 qisda.com。
+  A00027 brother 网络错误，A00034 panasonic 的 /global/about 返回 403（另一条落到 na.panasonic.com，
+  是北美站，抓到 0 个联系人），A00049 transpower-corp 的 /About 返回 403。
+
+摘要邮箱说明
+- 谷歌摘要里直接印邮箱（`Email: sales@x.com`、数据块里 `[title, "Hỗ trợ: a@x.com"]`），
+  这类地址只在搜索页上有，没有对应页面可抓，不抓页面就能落库。
+- 查询词回显要先剔掉：`/search?q="%22@域名"` 这类链接属性与 `u003d%22@域名` 这类转义串都带百分号，
+  按百分号一刀切；再按自家域名过滤，搜索页上还印着目录站与别家公司地址。
+- 11 个地址 SMTP 探测结果：timeout 8、catchall 3，没有 smtp_valid。与本机出口 IP 被拒一致。
+- A00021、A00028、A00038、A00057 既无域名也无官网，无法构造「@域名」查询，抓的是公司名查询，结果里没有自家域名。

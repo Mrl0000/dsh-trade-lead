@@ -22,10 +22,19 @@ export const GENERIC_WORDS = new Set([
   'electrical', 'manufacturing', 'manufacture', 'trading', 'trade', 'service',
   'services', 'solution', 'solutions', 'international', 'global', 'import', 'export',
   'imports', 'exports', 'supply', 'supplies', 'the', 'and', 'of', 'for',
+  // 分公司与代表处的写法。这几个词在英文公司名里是结构成分，不是品牌，
+  // 而且 in、at、city 在任何页面上都能命中：实测分支机构名
+  // BRANCH OF OMRON ... IN HO CHI MINH CITY 靠 in 加 city 两个命中，
+  // 把 tradeimex.in 判成了官网。
+  'branch', 'branches', 'representative', 'rep', 'office', 'offices', 'city',
+  'in', 'at', 'by', 'to', 'on',
   // 以下词在越南公司名里也是行业与业务描述，单独拿出来区分不了公司。
   // 留着会让「PW VIETNAM SOFTWARE」这类名字靠 software 凑够两个命中，
   // 把两三个字符的品牌词撑成确认级。
   'distribution', 'distributor', 'software', 'computer', 'computers', 'digital',
+  // 同类业务描述词。它们在越南电子业公司名里高频出现，两个一起命中不构成身份证据：
+  // PANASONIC SYSTEM NETWORKS 靠 system 与 networks 就能凑够两个命中。
+  'electronic', 'component', 'components', 'network', 'networks', 'system', 'systems',
 ])
 
 // 地理词单独收集。地理词不进特征词，因为越南公司名里它们遍地都是，区分不了公司。

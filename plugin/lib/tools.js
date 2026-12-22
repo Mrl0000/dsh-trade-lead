@@ -644,15 +644,18 @@ export function buildToolDefinitions(service) {
         'Harvest contacts from the account\'s own website: fetch the home page, extract emails, phones, WhatsApp and '
         + 'social accounts, then follow the highest scoring contact pages (at most three, matching the per-company '
         + 'budget). Google result pages cannot be fetched from here, so pass serpHtml (a SERP page you captured in a '
-        + 'browser) to also harvest the pages it points at; only results on the account\'s own domain are followed, '
-        + 'because "\\"@domain\\"" also returns same-named companies and directories. Pages sharing a mailbox or phone '
-        + 'collapse into one contact record, keyed by that mailbox, so a repeat run updates instead of duplicating.',
+        + 'browser) to also harvest what it contains: mailboxes printed in the snippets, and the own-domain pages it '
+        + 'points at (at most two). Only results on the account\'s own domain are used, because "\\"@domain\\"" also '
+        + 'returns same-named companies and directories. Pages sharing a mailbox or phone collapse into one contact '
+        + 'record, keyed by that mailbox, so a repeat run updates instead of duplicating. The returned serp object '
+        + 'reports emails (mailboxes taken from the snippets), picked (pages followed), and rootDuplicate (own-domain '
+        + 'hits that only give the site root and are already covered by the home page fetch).',
       parameters: {
         type: 'object',
         properties: {
           accountId: { type: 'string', description: 'Account id.' },
           url: { type: 'string', description: 'Start URL; defaults to the account website or domain.' },
-          serpHtml: { type: 'string', description: 'HTML of a Google result page to pick extra pages from.' },
+          serpHtml: { type: 'string', description: 'HTML of a Google result page to harvest snippet mailboxes and extra pages from.' },
           maxPages: { type: 'number', description: 'Contact pages to follow; default 3.' },
           dryRun: { type: 'boolean', description: 'Return what would be written without writing it.' },
         },

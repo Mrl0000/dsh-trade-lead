@@ -1,0 +1,536 @@
+[
+  {
+    "id": "A00010",
+    "name": "SPRING PERMANENT COMPUTER JOINT STOCK COMPANY",
+    "startUrl": "https://springpermanent.com.vn/",
+    "serp": {
+      "used": true,
+      "results": 9,
+      "ownDomain": 0,
+      "skipped": 9,
+      "rootDuplicate": 0,
+      "picked": [],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:fail:https://springpermanent.com.vn/(网络错误：fetch failed)"
+    ]
+  },
+  {
+    "id": "A00015",
+    "name": "WISOL HANOI LIMITED LIABILITY COMPANY",
+    "startUrl": "https://wisol.com/",
+    "serp": {
+      "used": true,
+      "results": 7,
+      "ownDomain": 0,
+      "skipped": 7,
+      "rootDuplicate": 0,
+      "picked": [],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:ok:https://wisol.com/"
+    ]
+  },
+  {
+    "id": "A00017",
+    "name": "SONY ELECTRONICS VIETNAM COMPANY LIMITED",
+    "startUrl": "https://sony.com.vn/",
+    "serp": {
+      "used": true,
+      "results": 4,
+      "ownDomain": 1,
+      "skipped": 3,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:fail:https://sony.com.vn/(HTTP 403)"
+    ]
+  },
+  {
+    "id": "A00019",
+    "name": "LUXSHARE - ICT (NGHE AN) LIMITED",
+    "startUrl": "https://luxshare-ict.com/",
+    "serp": {
+      "used": true,
+      "results": 6,
+      "ownDomain": 1,
+      "skipped": 5,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 1
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:ok:https://luxshare-ict.com/",
+      "google_search:ok:https://www.google.com/search?q=%22%40luxshareict.com.vn%22"
+    ]
+  },
+  {
+    "id": "A00021",
+    "name": "WISTRON INFOCOMM (VIETNAM) CO.,LTD.",
+    "contacts": 0,
+    "mails": null,
+    "written": null,
+    "pages": []
+  },
+  {
+    "id": "A00025",
+    "name": "SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.",
+    "startUrl": "https://sumitomoelectric.com/",
+    "serp": {
+      "used": true,
+      "results": 5,
+      "ownDomain": 1,
+      "skipped": 4,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:ok:https://sumitomoelectric.com/",
+      "official_site:ok:https://sumitomoelectric.com/company",
+      "official_site:ok:https://sumitomoelectric.com/company/segmid-term2028",
+      "official_site:ok:https://sumitomoelectric.com/contact-us"
+    ]
+  },
+  {
+    "id": "A00027",
+    "name": "BROTHER INDUSTRIES (VIETNAM) LTD.",
+    "startUrl": "https://bivn.brother.com.vn/",
+    "serp": {
+      "used": true,
+      "results": 6,
+      "ownDomain": 1,
+      "skipped": 5,
+      "rootDuplicate": 0,
+      "picked": [
+        "http://bivn.brother.com.vn/comments"
+      ],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:fail:https://bivn.brother.com.vn/(网络错误：fetch failed)",
+      "google_search:fail:http://bivn.brother.com.vn/comments(网络错误：fetch failed)"
+    ]
+  },
+  {
+    "id": "A00028",
+    "name": "ISCVINA MANUFACTURING COMPANY LIMITED",
+    "contacts": 0,
+    "mails": null,
+    "written": null,
+    "pages": []
+  },
+  {
+    "id": "A00033",
+    "name": "ALMUS VINA CO.,LTD.",
+    "startUrl": "https://tecotec.com.vn/",
+    "serp": {
+      "used": true,
+      "results": 5,
+      "ownDomain": 1,
+      "skipped": 4,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 2
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 1
+    },
+    "pages": [
+      "official_site:ok:https://tecotec.com.vn/",
+      "official_site:ok:https://tecotec.com.vn/lien-he",
+      "google_search:ok:https://www.google.com/search?q=%22%40tecotec.com.vn%22"
+    ]
+  },
+  {
+    "id": "A00034",
+    "name": "PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",
+    "startUrl": "https://panasonic.com/",
+    "serp": {
+      "used": true,
+      "results": 6,
+      "ownDomain": 5,
+      "skipped": 1,
+      "rootDuplicate": 1,
+      "picked": [
+        "https://www.panasonic.com/global/about",
+        "https://na.panasonic.com"
+      ],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:fail:https://panasonic.com/(HTTP 403)",
+      "google_search:fail:https://www.panasonic.com/global/about(HTTP 403)",
+      "google_search:ok:https://na.panasonic.com"
+    ]
+  },
+  {
+    "id": "A00036",
+    "name": "ISTAR TECHNOLOGY COMPANY LIMITED",
+    "startUrl": "https://istarlighting.com/",
+    "serp": {
+      "used": true,
+      "results": 2,
+      "ownDomain": 1,
+      "skipped": 1,
+      "rootDuplicate": 1,
+      "picked": [
+        "http://www.istarlighting.com/products",
+        "http://www.istarlighting.com/led-drivers"
+      ],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:fail:https://istarlighting.com/(网络错误：fetch failed)",
+      "google_search:ok:http://www.istarlighting.com/products",
+      "google_search:ok:http://www.istarlighting.com/led-drivers"
+    ]
+  },
+  {
+    "id": "A00038",
+    "name": "YOUNYI ELECTRONICS VINA LIMITED COMPANY",
+    "contacts": 0,
+    "mails": null,
+    "written": null,
+    "pages": []
+  },
+  {
+    "id": "A00039",
+    "name": "DBG TECHNOLOGY (VIETNAM) COMPANY LIMITED",
+    "startUrl": "https://hopluccorp.vn/",
+    "serp": {
+      "used": true,
+      "results": 6,
+      "ownDomain": 1,
+      "skipped": 5,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 1
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:fail:https://hopluccorp.vn/(网络错误：fetch failed)",
+      "google_search:ok:https://www.google.com/search?q=%22%40hopluccorp.vn%22"
+    ]
+  },
+  {
+    "id": "A00040",
+    "name": "FUTURE INNOVATION VIETNAM COMPANY LIMITED",
+    "startUrl": "https://futureinnovation.com/",
+    "serp": {
+      "used": true,
+      "results": 5,
+      "ownDomain": 0,
+      "skipped": 5,
+      "rootDuplicate": 0,
+      "picked": [],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:ok:https://futureinnovation.com/"
+    ]
+  },
+  {
+    "id": "A00047",
+    "name": "QISDA VIETNAM CO.,LTD.",
+    "startUrl": "https://qisda.com/",
+    "serp": {
+      "used": true,
+      "results": 1,
+      "ownDomain": 1,
+      "skipped": 0,
+      "rootDuplicate": 1,
+      "picked": [
+        "https://www.qisda.com/products",
+        "https://www.qisda.com/contact"
+      ],
+      "emails": 3
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:ok:https://qisda.com/",
+      "google_search:ok:https://www.qisda.com/products",
+      "google_search:ok:https://www.qisda.com/contact",
+      "google_search:ok:https://www.google.com/search?q=%22%40qisda.com%22"
+    ]
+  },
+  {
+    "id": "A00049",
+    "name": "KIEN AN TRANSPOWER COMPANY LIMITED",
+    "startUrl": "https://transpower-corp.com/",
+    "serp": {
+      "used": true,
+      "results": 2,
+      "ownDomain": 1,
+      "skipped": 1,
+      "rootDuplicate": 1,
+      "picked": [
+        "https://transpower-corp.com/About"
+      ],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:fail:https://transpower-corp.com/(HTTP 403)",
+      "google_search:fail:https://transpower-corp.com/About(HTTP 403)"
+    ]
+  },
+  {
+    "id": "A00051",
+    "name": "TETRA PAK VIETNAM JOINT STOCK COMPANY",
+    "startUrl": "https://tetrapak.com/",
+    "serp": {
+      "used": true,
+      "results": 4,
+      "ownDomain": 1,
+      "skipped": 3,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:fail:https://tetrapak.com/(HTTP 403)"
+    ]
+  },
+  {
+    "id": "A00053",
+    "name": "IBM VIETNAM COMPANY LIMITED",
+    "startUrl": "https://ibm.com/",
+    "serp": {
+      "used": true,
+      "results": 2,
+      "ownDomain": 1,
+      "skipped": 1,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:ok:https://ibm.com/",
+      "official_site:ok:https://www.ibm.com/case-studies/heineken?lnk=hpcs1us",
+      "official_site:ok:https://www.ibm.com/case-studies/jysk?lnk=hpcs2us",
+      "official_site:ok:https://www.ibm.com/case-studies/kate-barton?lnk=hpcs3us"
+    ]
+  },
+  {
+    "id": "A00054",
+    "name": "LUXSHARE - ICT (VIETNAM) LIMITED",
+    "startUrl": "https://en.luxshare-ict.com/",
+    "serp": {
+      "used": true,
+      "results": 6,
+      "ownDomain": 1,
+      "skipped": 5,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 1
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:ok:https://en.luxshare-ict.com/",
+      "google_search:ok:https://www.google.com/search?q=%22%40luxshareict.com.vn%22"
+    ]
+  },
+  {
+    "id": "A00055",
+    "name": "FORTECHVN CO.,LTD.",
+    "startUrl": "https://fortechgrps.com/",
+    "serp": {
+      "used": true,
+      "results": 2,
+      "ownDomain": 1,
+      "skipped": 1,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 1
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:ok:https://fortechgrps.com/",
+      "google_search:ok:https://www.google.com/search?q=%22%40fortechgrps.com%22"
+    ]
+  },
+  {
+    "id": "A00057",
+    "name": "BRANCH OF OMRON VIETNAM COMPANY LIMITED IN HO CHI MINH CITY",
+    "contacts": 0,
+    "mails": null,
+    "written": null,
+    "pages": []
+  },
+  {
+    "id": "A00059",
+    "name": "PARTRON VINA CO.,LTD.",
+    "startUrl": "https://partron.vn/",
+    "serp": {
+      "used": true,
+      "results": 5,
+      "ownDomain": 1,
+      "skipped": 4,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 0
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:ok:https://partron.vn/"
+    ]
+  },
+  {
+    "id": "A00061",
+    "name": "VIETNAM IMOU NETWORK TECHNOLOGY COMPANY LIMITED",
+    "startUrl": "https://imou.com/",
+    "serp": {
+      "used": true,
+      "results": 6,
+      "ownDomain": 1,
+      "skipped": 5,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 1
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 1,
+      "updated": 1
+    },
+    "pages": [
+      "official_site:ok:https://imou.com/",
+      "official_site:ok:https://www.imou.com/about-us/contact-us",
+      "official_site:ok:https://www.imou.com/about-us/brandinfo",
+      "official_site:ok:https://www.imou.com/about-us/brandinfo/169",
+      "google_search:ok:https://www.google.com/search?q=%22%40imou.com%22"
+    ]
+  },
+  {
+    "id": "A00063",
+    "name": "MABUCHI MOTOR DANANG LIMITED",
+    "startUrl": "https://mabuchi-motor.com/",
+    "serp": {
+      "used": true,
+      "results": 5,
+      "ownDomain": 1,
+      "skipped": 4,
+      "rootDuplicate": 1,
+      "picked": [],
+      "emails": 1
+    },
+    "contacts": 0,
+    "mails": null,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "pages": [
+      "official_site:ok:https://mabuchi-motor.com/",
+      "official_site:ok:https://www.mabuchi-motor.com/company",
+      "official_site:ok:https://www.mabuchi-motor.com/contact",
+      "official_site:ok:https://www.mabuchi-motor.com/investor/contact",
+      "google_search:ok:https://www.google.com/search?q=%22%40mabuchi-motor.com%22"
+    ]
+  }
+]

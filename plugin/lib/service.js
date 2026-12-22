@@ -23,7 +23,7 @@ import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
 import { generateDomainCandidates, judgeDomainIdentity } from './research/domain.js'
 import { verifyAddress as verifyAddressNetwork } from './research/mailverify.js'
 import { fetchPage as fetchPageNetwork } from './research/http.js'
-import { extractContacts, parseSerp, rankContactPages } from './research/site.js'
+import { extractContacts, extractSerpEmails, parseSerp, rankContactPages } from './research/site.js'
 import { createQhsClient, mapToContactInputs } from './research/qhs.js'
 import { resolveMx as dnsResolveMx } from 'node:dns/promises'
 import { createConnection } from 'node:net'
@@ -889,11 +889,13 @@ export class TradeLeadService {
         ? target.domainStatus
         : null
       let droppedDomain = ''
+      let droppedWebsite = ''
       let keptDomain = ''
       if (!confirmed && previous && previous.verdict === 'confirmed' && previous.domain === target.domain) {
         if (pageFetched) {
           droppedDomain = target.domain
           target.domain = ''
+          // website 与 strong 证据由下面的自愈块统一清理，这里只撤 domain。
         } else {
           keptDomain = target.domain
         }
@@ -951,6 +953,33 @@ export class TradeLeadService {
         if (!dup) target.evidence.push(evidence)
       }
 
+      // 自愈：strong 的 official_site 证据必须对应账户当前的 domain。
+      // domain 是评分唯一读的字段，也是本模块判 confirmed 时唯一写的字段。两者不一致，
+      // 说明这条证据对应的确认已经不成立（多来自判定规则收紧之前写入的旧记录）。
+      // 留着会让证据链声称一个已被撤回的官网，官网收割也会按 website 去抓别人的页面。
+      const staleDomains = new Set()
+      if (Array.isArray(target.evidence)) {
+        target.evidence = target.evidence.filter((item) => {
+          if (!item) return false
+          const staleStrong = item.method === 'official_site' && item.strength === 'strong'
+            && normalizeDomain(item.source) !== (target.domain || '')
+          if (staleStrong) staleDomains.add(normalizeDomain(item.source))
+          return !staleStrong
+        })
+      }
+      if (target.website) {
+        const websiteDomain = normalizeDomain(target.website)
+        // 同一个域名还有别的来源撑腰时保留：环球搜的 site.www 是独立证据。
+        const backed = target.evidence.some((e) => e && e.source
+          && normalizeDomain(e.source) === websiteDomain)
+        if (staleDomains.has(websiteDomain) && !backed && websiteDomain !== (target.domain || '')) {
+          droppedWebsite = target.website
+          target.website = ''
+          target.domainStatus.droppedWebsite = droppedWebsite
+          target.domainStatus.droppedWebsiteReason = '该官网只有一条已撤回的 confirmed 证据支撑，一并清空'
+        }
+      }
+
       return {
         accountId,
         name,
@@ -958,6 +987,7 @@ export class TradeLeadService {
         domain: target.domain || '',
         website: target.website || '',
         droppedDomain,
+        droppedWebsite,
         keptDomain,
         featureWords: plan.featureWords,
         placeWords: plan.placeWords,
@@ -1250,25 +1280,40 @@ export class TradeLeadService {
 
     // SERP：只取自然结果，同域名的排在前，最多再抓两页
     let serpInfo = { used: false, results: 0, reason: '未提供搜索页' }
-    const serpHtml = typeof options.serpHtml === 'string' ? options.serpHtml : ''
+    const serpPages = []
+    if (typeof options.serpHtml === 'string' && options.serpHtml) serpPages.push({ html: options.serpHtml, query: '' })
     const serpProvider = typeof options.serpProvider === 'function' ? options.serpProvider : null
-    let serpHtmls = serpHtml ? [serpHtml] : []
-    if (serpHtmls.length === 0 && serpProvider) {
+    if (serpPages.length === 0 && serpProvider) {
       const queries = Array.isArray(options.serpQueries) && options.serpQueries.length > 0
         ? options.serpQueries
         : (domain ? [`"@${domain}"`] : [])
       for (const query of queries.slice(0, 3)) {
         try {
           const html = await serpProvider({ query, domain })
-          if (typeof html === 'string' && html) serpHtmls.push(html)
+          if (typeof html === 'string' && html) serpPages.push({ html, query })
         } catch (error) {
           serpInfo.reason = `搜索失败：${error.message}`
         }
       }
     }
-    if (serpHtmls.length > 0) {
+    if (serpPages.length > 0) {
       const hits = []
-      for (const html of serpHtmls) hits.push(...parseSerp(html))
+      // 摘要里印出来的自家邮箱。这类地址只在搜索页上有，没有对应页面可抓，
+      // 实测 24 个账户的搜索页捞到 11 个，9 个是库里原本没有的。
+      const serpEmails = []
+      let serpEmailsAt = ''
+      for (const item of serpPages) {
+        const parsed = parseSerp(item.html)
+        hits.push(...parsed)
+        for (const mail of extractSerpEmails(item.html, { domain })) {
+          if (serpEmails.some((x) => x.address === mail.address)) continue
+          serpEmails.push({ address: mail.address, channel: 'google_search' })
+          if (!serpEmailsAt) {
+            const query = item.query || `"@${domain}"`
+            serpEmailsAt = `https://www.google.com/search?q=${encodeURIComponent(query)}`
+          }
+        }
+      }
       // 只抓自家域名。`"@域名"` 搜出来的结果里同名别家公司、目录站、招聘站都有，
       // 抓它们的联系页就是把别人的邮箱记到本账户名下。实测 `"@hopluccorp.vn"`
       // 的 6 条结果里 5 条是同名建筑公司的页面。
@@ -1277,12 +1322,30 @@ export class TradeLeadService {
         return hitDomain === domain || hitDomain.endsWith(`.${domain}`)
       }
       const ownHits = hits.filter(ownDomain)
+      // 搜索页里的真实地址常常只剩域名（谷歌把 href 换成跳转链接，只有 cite 可读），
+      // 这种命中落到站点根路径，和官网收割刚抓过的首页是同一页。
+      // 再抓一次只会白花一次请求，还会让 serp.picked 看着像找到了新页面。
+      // 但同一个域名后面那几行带路径的结果不是重复页，paths 里存着，照样要抓。
+      const isSiteRoot = (hit) => normalizeDomain(hit.url) === domain
+      const candidates = []
+      let rootDuplicate = 0
+      for (const hit of ownHits) {
+        if (!hit || !hit.url) continue
+        if (hit.originOnly === true && isSiteRoot(hit)) {
+          rootDuplicate += 1
+        } else {
+          candidates.push({ url: hit.url, title: hit.title })
+        }
+        for (const extra of hit.paths || []) {
+          if (extra && extra.url) candidates.push({ url: extra.url, title: extra.title || hit.title })
+        }
+      }
       const seen = new Set()
       const picked = []
-      for (const hit of ownHits) {
-        if (!hit || !hit.url || seen.has(hit.url)) continue
-        seen.add(hit.url)
-        picked.push(hit)
+      for (const candidate of candidates) {
+        if (seen.has(candidate.url)) continue
+        seen.add(candidate.url)
+        picked.push(candidate)
         if (picked.length >= 2) break
       }
       serpInfo = {
@@ -1290,12 +1353,33 @@ export class TradeLeadService {
         results: hits.length,
         ownDomain: ownHits.length,
         skipped: hits.length - ownHits.length,
+        rootDuplicate,
         picked: picked.map((h) => h.url),
+        emails: serpEmails.length,
       }
       for (const hit of picked) {
         if (harvested.some((h) => h.url === hit.url)) continue
         const next = await visit(hit.url, 'google_search')
         if (next) harvested.push(next)
+      }
+      if (serpEmails.length > 0) {
+        pages.push({
+          url: serpEmailsAt,
+          channel: 'google_search',
+          ok: true,
+          status: null,
+          title: '搜索结果摘要',
+          emails: serpEmails.length,
+          phones: 0,
+          whatsapp: 0,
+          linkedin: 0,
+        })
+        harvested.push({
+          url: serpEmailsAt,
+          channel: 'google_search',
+          data: { emails: serpEmails, phones: [], hotlines: [], whatsapp: [], socials: { zalo: [] } },
+          page: null,
+        })
       }
     }
 

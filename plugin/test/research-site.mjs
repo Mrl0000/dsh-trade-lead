@@ -9,6 +9,7 @@ import {
   NEGATIVE_PATH_HINTS,
   COUNTRY_TLD,
   extractContacts,
+  extractSerpEmails,
   parseSerp,
   rankContactPages,
   stripHtml,
@@ -493,6 +494,87 @@ await test('parseSerp 只有 /goto 包装时用 cite 还原域名', () => {
   assert.equal(out[0].title, 'LITEON Technology | LITEON')
   assert.equal(out[0].originOnly, true, '路径被 /goto 吞掉，要标 originOnly')
   assert.equal(out[1].domain, 'us.liteon.com')
+})
+
+await test('parseSerp 同域名后面带路径的结果收进 paths', () => {
+  // 一个域名常常占三到四行（首页、联系我们、某栏目），只有一行能进 out。
+  // 其余行的 cite 路径是搜索页唯一能给出的新页面，丢掉就等于白看这一页。
+  const html =
+    '<a href="/goto?url=CAES1"><h3>Acme</h3><cite>https://acme.com.vn</cite></a>' +
+    '<a href="/goto?url=CAES2"><h3>Liên hệ</h3><cite>https://acme.com.vn<span> › lien-he</span></cite></a>' +
+    '<a href="/goto?url=CAES3"><h3>Sản phẩm</h3><cite>https://acme.com.vn<span> › san-pham</span></cite></a>'
+  const out = parseSerp(html)
+  assert.equal(out.length, 1)
+  assert.equal(out[0].url, 'https://acme.com.vn')
+  assert.equal(out[0].originOnly, true)
+  assert.deepEqual(out[0].paths.map((p) => p.url), [
+    'https://acme.com.vn/lien-he',
+    'https://acme.com.vn/san-pham',
+  ])
+})
+
+await test('parseSerp 被省略的路径段不猜，只留 origin', () => {
+  // 谷歌显示成 `acme.com.vn › ... › lien-he`，中间那段看不到，拼出来的地址是错的。
+  const html =
+    '<a href="/goto?url=CAES1"><h3>Acme</h3><cite>https://acme.com.vn<span> › ...</span></cite></a>'
+  const out = parseSerp(html)
+  assert.equal(out.length, 1)
+  assert.equal(out[0].url, 'https://acme.com.vn')
+  assert.equal(out[0].originOnly, true)
+  assert.deepEqual(out[0].paths, [])
+})
+
+// ===========================================================================
+// 九、extractSerpEmails
+// ===========================================================================
+
+await test('extractSerpEmails 从搜索结果页摘要里取自家域名邮箱', () => {
+  // 实测谷歌摘要里直接印邮箱：`Email: sales@x.com`、`[title, "Hỗ trợ: a@x.com"]`。
+  const html =
+    '<div class="zz3gNc">Email: sales@acme.com.vn</div>' +
+    '<div class="VwiC3b">Hỗ trợ kỹ thuật: support@acme.com.vn</div>'
+  const out = extractSerpEmails(html, { domain: 'acme.com.vn' })
+  assert.deepEqual(out.map((m) => m.address).sort(), ['sales@acme.com.vn', 'support@acme.com.vn'])
+})
+
+await test('extractSerpEmails 收子域邮箱，去重', () => {
+  const html = 'a@mail.acme.com.vn a@mail.acme.com.vn b@acme.com.vn'
+  const out = extractSerpEmails(html, { domain: 'acme.com.vn' })
+  assert.deepEqual(out.map((m) => m.address), ['a@mail.acme.com.vn', 'b@acme.com.vn'])
+})
+
+await test('extractSerpEmails 不收别家域名', () => {
+  // 搜索页上印着目录站、招聘站、同名别家公司的地址，收进来就是记到错的名下。
+  const html = 'sales@acme.com.vn sales@other.com.vn hr@vietnamworks.com'
+  const out = extractSerpEmails(html, { domain: 'acme.com.vn' })
+  assert.deepEqual(out.map((m) => m.address), ['sales@acme.com.vn'])
+})
+
+await test('extractSerpEmails 挡掉查询词回显', () => {
+  // 两个假阳性来源：`/search?q="%22@域名"` 这类链接属性，
+  // 和 AF_initDataCallback 里 `u003d%22@域名` 这类转义串。都带百分号。
+  const html =
+    '<a href="/search?q=%22@acme.com.vn">"@acme.com.vn"</a>' +
+    '<script>AF_initDataCallback({data:[null,"u003d%22@acme.com.vn"]})</script>' +
+    '<div>Email: sales@acme.com.vn</div>'
+  const out = extractSerpEmails(html, { domain: 'acme.com.vn' })
+  assert.deepEqual(out.map((m) => m.address), ['sales@acme.com.vn'])
+})
+
+await test('extractSerpEmails 挡掉占位与投递不了的地址', () => {
+  const html =
+    'your@example.com example@acme.com.vn test@acme.com.vn logo@acme.com.vn.png sales@acme.com.vn'
+  const out = extractSerpEmails(html, { domain: 'acme.com.vn' })
+  assert.deepEqual(out.map((m) => m.address), ['sales@acme.com.vn'])
+})
+
+await test('extractSerpEmails 保留 script 块，空输入返回空数组', () => {
+  // 真实地址大多落在谷歌的数据块里，剥掉脚本只剩一半。
+  const html = '<script>var c = {mail: "info@acme.com.vn"}</script>'
+  assert.deepEqual(extractSerpEmails(html, { domain: 'acme.com.vn' }).map((m) => m.address), ['info@acme.com.vn'])
+  assert.deepEqual(extractSerpEmails('', { domain: 'acme.com.vn' }), [])
+  assert.deepEqual(extractSerpEmails('<div>a@acme.com.vn</div>', {}), [])
+  assert.deepEqual(extractSerpEmails(null, null), [])
 })
 
 // ===========================================================================

@@ -67,14 +67,14 @@ const failed = (error) => ({ ok: false, fetched: false, status: 0, url: '', titl
 await test('confirmed 才写 domain，同时补 website 与证据', async () => {
   const { service, dir } = await makeService()
   try {
-    const account = await seedAccount(service, { name: 'Saigon Precision Components Joint Stock Company' })
+    const account = await seedAccount(service, { name: 'Saigon Precision Connector Joint Stock Company' })
     const out = await service.researchDomain(account.id, {
       fetchPage: async () => page(
-        'Saigon Precision Components',
-        'Saigon Precision Components JSC is a manufacturer of precision components in Vietnam. '
-          + 'Our factory in Saigon produces precision connectors and metal components for export markets. '
+        'Saigon Precision Connector',
+        'Saigon Precision Connector JSC is a manufacturer of precision connectors in Vietnam. '
+          + 'Our factory in Saigon produces precision connectors and connector assemblies for export markets. '
           + 'We serve automotive and electronics customers with precision machining and stamping since 2005. '
-          + 'Contact our sales team for precision components and connector assemblies.',
+          + 'Contact our sales team for connector assemblies and precision parts.',
       ),
     })
     assert.equal(out.verdict, 'confirmed')
@@ -133,12 +133,12 @@ await test('全部候选抓取失败判 none，不写 domain 也不写 website',
 await test('母公司页面判 related_entity，不写 domain', async () => {
   const { service, dir } = await makeService()
   try {
-    const account = await seedAccount(service, { name: 'Saigon Precision Components Joint Stock Company' })
+    const account = await seedAccount(service, { name: 'Saigon Precision Connector Joint Stock Company' })
     const out = await service.researchDomain(account.id, {
       fetchPage: async () => page(
         'Global Precision Holdings Corporation',
         'Global Precision Holdings Corporation is the parent of many subsidiaries. '
-          + 'Our precision components business serves global customers. Precision components are our core.',
+          + 'Our precision connector business serves global customers. Precision connectors are our core.',
       ),
     })
     assert.equal(out.verdict, 'related_entity')
@@ -211,6 +211,127 @@ await test('re-run 收紧判定后撤回上一轮写入的 domain', async () => 
     assert.equal(after.domain || '', '', '判定收紧后不能再留着旧域名')
     assert.equal(after.domainStatus.droppedDomain, written)
     assert.ok(after.domainStatus.droppedReason.includes('撤回'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('撤回 domain 时一并清掉 website 与那条 strong 证据', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Luxshare Ict Vietnam Company Limited' })
+    const body = 'Luxshare Ict Vietnam Company Limited is a manufacturer of connectors and cables in Vietnam. '
+      + 'Our factory produces connectors for export. Luxshare Ict employs thousands of workers in Bac Giang. '
+      + 'The company supplies connectors and cable assemblies to electronics customers across Asia and Europe.'
+    const first = await service.researchDomain(account.id, {
+      fetchPage: async () => page('Luxshare Ict Vietnam', body),
+    })
+    assert.equal(first.verdict, 'confirmed')
+    const saved = (await service.state()).accounts[account.id]
+    const written = saved.domain
+    // state() 返回的是存储里的同一个对象，判断期间会被就地改写，先取字符串快照。
+    const savedWebsite = saved.website
+    assert.ok(savedWebsite, 'confirmed 会顺手补 website')
+
+    // 判定收紧后重跑，同一个域名改成停放页，判 none。
+    const second = await service.researchDomain(account.id, {
+      force: true,
+      fetchPage: async () => page(
+        `${written} is for sale`,
+        'This domain is for sale. Buy this domain and start your project today. Domain parking provided by the registrar.',
+      ),
+    })
+    assert.equal(second.verdict, 'none')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domain || '', '')
+    // website 不进评分，但官网收割按它抓页面：留着就等于继续把别人的页面当自家官网。
+    assert.equal(after.website || '', '', '撤域名时官网也要撤')
+    assert.equal(after.domainStatus.droppedWebsite, savedWebsite)
+    assert.ok(
+      !after.evidence.some((e) => e.method === 'official_site' && e.strength === 'strong'),
+      `不该留下声称旧官网的 strong 证据，实际 ${JSON.stringify(after.evidence.map((e) => [e.method, e.strength, e.source]))}`,
+    )
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('旧记录里对不上的 strong 证据在重跑时自愈清掉', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Luxshare Ict Vietnam Company Limited' })
+    // 造一条判定规则收紧前留下的记录：domain 已被撤回，但 strong 证据还指着旧官网。
+    await service.store.mutate((state) => {
+      const target = state.accounts[account.id]
+      target.domain = ''
+      target.website = 'https://tradeimex.in'
+      target.domainStatus = { verdict: 'none', domain: '', basis: '撤回后', checkedAt: '2026-01-01T00:00:00.000Z' }
+      target.evidence = [
+        { source: 'huisi://session/x/pages/1/size/30', at: '2026-01-01T00:00:00.000Z', method: 'huisi', strength: 'strong' },
+        {
+          source: 'https://tradeimex.in',
+          at: '2026-01-01T00:00:00.000Z',
+          method: 'official_site',
+          strength: 'strong',
+          note: '旧记录',
+        },
+      ]
+    })
+    await service.researchDomain(account.id, {
+      force: true,
+      fetchPage: async () => failed('网络错误：ENOTFOUND'),
+    })
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.website || '', '', '没有任何来源撑腰的旧官网要清空')
+    assert.ok(
+      !after.evidence.some((e) => e.method === 'official_site'),
+      '对不上的 strong 证据要删掉',
+    )
+    assert.ok(after.evidence.some((e) => e.method === 'huisi'), '进口证据不受影响')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('官网另有来源撑腰时，撤域名不清官网', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Viet Son Informatic Joint Stock Company' })
+    // 实测 VIET SON 的 vietson.com.vn 是环球搜给的独立证据，
+    // 域名判定收紧后不该把这条真证据一起清掉。
+    await service.store.mutate((state) => {
+      const target = state.accounts[account.id]
+      target.website = 'https://vietson.com.vn'
+      target.domainStatus = {
+        verdict: 'confirmed',
+        domain: 'vietson.com.vn',
+        basis: '旧判定',
+        checkedAt: '2026-01-01T00:00:00.000Z',
+      }
+      target.domain = 'vietson.com.vn'
+      target.evidence = [
+        { source: 'https://vietson.com.vn', at: '2026-01-01T00:00:00.000Z', method: 'qhs_api', strength: 'medium', note: '环球搜 site.www' },
+        {
+          source: 'https://vietson.com.vn',
+          at: '2026-01-01T00:00:00.000Z',
+          method: 'official_site',
+          strength: 'strong',
+          note: '旧判定',
+        },
+      ]
+    })
+    const out = await service.researchDomain(account.id, {
+      force: true,
+      fetchPage: async () => page(
+        'vietson.com is for sale',
+        'This domain is for sale. Buy this domain today. Domain parking provided by the registrar.',
+      ),
+    })
+    assert.equal(out.verdict, 'none')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domain || '', '')
+    assert.equal(after.website, 'https://vietson.com.vn', '环球搜给的官网要留下')
+    assert.equal(after.domainStatus.droppedWebsite, undefined, '有来源撑腰就不记清空')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
@@ -696,6 +817,71 @@ await test('SERP 结果只抓自家域名，别家公司的页面不抓', async 
       maxPages: 1,
     })
     assert.ok(!visited.some((u) => u.includes('fcivietnam.com')), `不该先抓别家公司，实际访问 ${visited.join(',')}`)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('搜索页只给出站点根域名时不重复抓已抓过的首页', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn', website: 'https://acme.com.vn' })
+    // 谷歌把结果的 href 换成 /goto 跳转，只能从 cite 还原地址。cite 只有域名说明
+    // 命中落在站点根路径，与官网收割刚抓的首页是同一页，重复抓不会带来新联系人。
+    // 同一个域名后面带路径的那几行不是重复页，是搜索页唯一能给出的新页面。
+    const serpHtml = `
+      <html><body>
+      <a href="/goto?url=CAESAAA"><h3>Acme Vietnam</h3><cite>https://acme.com.vn</cite></a>
+      <a href="/goto?url=CAESBBB"><h3>Acme Vietnam</h3><cite>https://acme.com.vn<span> &#8250; lien-he</span></cite></a>
+      <a href="/goto?url=CAESCCC"><h3>Contact Acme</h3><cite>https://buyers.acme.com.vn <span>&#8250; contact</span></cite></a>
+      </body></html>`
+    const visited = []
+    const out = await service.harvestFromSite(account.id, {
+      fetchPage: async (url) => {
+        visited.push(url)
+        return { ...page('Acme Vietnam', 'x'), html: SITE_HTML }
+      },
+      serpHtml,
+      maxPages: 1,
+    })
+    assert.equal(out.serp.ownDomain, 2, '同域名只留一条命中')
+    assert.equal(out.serp.rootDuplicate, 1, '根域名命中只有一个页面，要计进 rootDuplicate')
+    assert.deepEqual(
+      out.serp.picked,
+      ['https://acme.com.vn/lien-he', 'https://buyers.acme.com.vn/contact'],
+      '带路径的命中要抓，根域名命中不抓',
+    )
+    assert.ok(!visited.some((u) => u.includes('&#8250;')), `cite 的路径片段不该拼进 URL，实际访问 ${visited.join(',')}`)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('搜索页摘要里的自家邮箱直接入池，不用抓页面', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn' })
+    // 实测谷歌摘要里会直接印出邮箱（`Email: sales@x.com`），这类地址没有对应页面
+    // 可抓。页面上还印着别家公司地址与查询词回显，两者都不能入库。
+    const serpHtml = `
+      <html><body>
+      <div class="zz3gNc">Email: sales@acme.com.vn ; Website: acme.com.vn</div>
+      <div class="VwiC3b">Lien he: support@acme.com.vn hoac hotro@other.com.vn</div>
+      <a href="/search?q=%22@acme.com.vn">"@acme.com.vn"</a>
+      <script>AF_initDataCallback({key:'ds:1',data:[null,"u003d%22@acme.com.vn"]})</script>
+      </body></html>`
+    const out = await service.harvestFromSite(account.id, {
+      fetchPage: async () => ({ fetched: false, error: '不抓页面' }),
+      serpHtml,
+    })
+    assert.equal(out.serp.used, true)
+    const state = await service.state()
+    const contacts = Object.values(state.contacts).filter((c) => c.accountId === account.id)
+    const addresses = contacts.flatMap((c) => c.emails.map((e) => e.address)).sort()
+    assert.deepEqual(addresses, ['sales@acme.com.vn', 'support@acme.com.vn'], '只收自家域名，且不收查询词回显')
+    const fromSerp = contacts.find((c) => c.sourceChannel === 'google_search')
+    assert.ok(fromSerp, '摘要里捞到的邮箱应以 google_search 记录')
+    assert.ok(fromSerp.emails.every((e) => e.channel === 'google_search'))
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

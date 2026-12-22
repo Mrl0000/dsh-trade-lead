@@ -1,0 +1,104 @@
+[
+  {
+    "id": "A00015",
+    "domain": "wisol.com",
+    "verdict": "none",
+    "contacts": 0
+  },
+  {
+    "id": "A00017",
+    "domain": "sony.com.vn",
+    "verdict": "likely",
+    "contacts": 0
+  },
+  {
+    "id": "A00019",
+    "domain": "luxshareict.com.vn",
+    "verdict": "confirmed",
+    "contacts": 0
+  },
+  {
+    "id": "A00025",
+    "domain": "sumitomoelectric.com",
+    "verdict": "likely",
+    "contacts": 0
+  },
+  {
+    "id": "A00027",
+    "domain": "bivn.brother.com.vn",
+    "verdict": "likely",
+    "contacts": 0
+  },
+  {
+    "id": "A00034",
+    "domain": "panasonic.com",
+    "verdict": "none",
+    "contacts": 0
+  },
+  {
+    "id": "A00036",
+    "domain": "istarlighting.com",
+    "verdict": "none",
+    "contacts": 0
+  },
+  {
+    "id": "A00039",
+    "domain": "hopluccorp.vn",
+    "verdict": "none",
+    "contacts": 0
+  },
+  {
+    "id": "A00040",
+    "domain": "futureinnovation.com",
+    "verdict": "none",
+    "contacts": 0
+  },
+  {
+    "id": "A00047",
+    "domain": "qisda.com",
+    "verdict": "likely",
+    "contacts": 0
+  },
+  {
+    "id": "A00049",
+    "domain": "transpower-corp.com",
+    "verdict": "none",
+    "contacts": 0
+  },
+  {
+    "id": "A00051",
+    "domain": "tetrapak.com",
+    "verdict": "none",
+    "contacts": 0
+  },
+  {
+    "id": "A00053",
+    "domain": "ibm.com",
+    "verdict": "likely",
+    "contacts": 0
+  },
+  {
+    "id": "A00054",
+    "domain": "luxshareict.com.vn",
+    "verdict": "confirmed",
+    "contacts": 0
+  },
+  {
+    "id": "A00055",
+    "domain": "fortechgrps.com",
+    "verdict": "none",
+    "contacts": 0
+  },
+  {
+    "id": "A00059",
+    "domain": "partron.vn",
+    "verdict": "likely",
+    "contacts": 0
+  },
+  {
+    "id": "A00063",
+    "domain": "mabuchi-motor.com",
+    "verdict": "related_entity",
+    "contacts": 0
+  }
+]

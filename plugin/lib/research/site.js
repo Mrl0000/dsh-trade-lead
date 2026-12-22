@@ -878,22 +878,41 @@ function unwrapSerpHref(href) {
 /**
  * 从结果的显示网址（cite）还原目标网址。
  * 谷歌现在把真实地址藏在 `/goto?url=<不透明串>` 里，href 里解不出来，
- * 能用的只剩 cite 显示的域名。实测 `"@liteon.com"` 的 11 条结果全是 /goto 包装。
- * 返回 origin 级别网址，路径拿不到。
+ * 能用的只剩 cite。实测 `"@liteon.com"` 的 11 条结果全是 /goto 包装。
+ *
+ * cite 形如 `https://www.qisda.com › contact`，箭头后面是路径段。
+ * 实测 24 个账户的搜索页共 352 条 cite，其中 306 条带路径，136 条含省略号。
+ * 路径是 SERP 跟抓唯一能拿到的新页面，丢掉路径等于把这条通道退化成重抓首页。
+ * 省略号表示谷歌截断了路径，这时只能给到 origin。
  */
-function urlFromCite(cite) {
+function citeToUrl(cite) {
   const text = asText(cite).replace(/\s+/g, ' ').trim()
-  if (!text) return ''
-  const head = text.split('›')[0].trim()
-  if (!head) return ''
+  if (!text) return { url: '', originOnly: true }
+  const parts = text.split('›')
+  const head = parts[0].trim()
+  if (!head) return { url: '', originOnly: true }
   const withScheme = /^https?:\/\//i.test(head) ? head : `https://${head}`
+  let parsed
   try {
-    const parsed = new URL(withScheme)
-    if (!parsed.hostname.includes('.') || isGoogleHost(parsed.hostname)) return ''
-    return `${parsed.protocol}//${parsed.host}`
+    parsed = new URL(withScheme)
   } catch {
-    return ''
+    return { url: '', originOnly: true }
   }
+  if (!parsed.hostname.includes('.') || isGoogleHost(parsed.hostname)) return { url: '', originOnly: true }
+  const origin = `${parsed.protocol}//${parsed.host}`
+  const segments = []
+  for (const raw of parts.slice(1)) {
+    const segment = raw.trim()
+    // 省略号、空段、带空格的段都不是可用路径。
+    // 截断可能出现在段内，如 `index.php › c...`，拼出来的地址是错的，只能退到 origin。
+    if (!segment) continue
+    if (segment.includes('...') || segment.includes('…')) return { url: origin, originOnly: true }
+    if (!/^[A-Za-z0-9._~!$&'()*+,;=:@%/-]+$/.test(segment)) return { url: origin, originOnly: true }
+    segments.push(segment.replace(/^\/+|\/+$/g, ''))
+  }
+  const path = segments.filter(Boolean).join('/')
+  if (!path) return { url: origin, originOnly: true }
+  return { url: `${origin}/${path}`, originOnly: false }
 }
 
 function extractTitle(inner) {
@@ -935,6 +954,11 @@ function findSnippetText(html) {
  * 三条路：href 里能读出网址、只有 /url?q= 包装、只剩 cite 显示的域名。
  * 第三条是现在谷歌实际给出的形态：真实地址在 `/goto?url=<不透明串>` 里，
  * 解不出来，只能用 cite 的域名。同域名只留第一条。
+ *
+ * 同域名后面的结果不丢路径：一个域名常常出现三到四行（首页、联系我们、某栏目），
+ * 只有一行能进 out，但其余行的 cite 路径是搜索页唯一能给出的新页面。
+ * 实测 24 个账户的搜索页解析出 94 条结果、21 条自家域名命中，其中只有 5 条自带路径，
+ * 另外 7 条路径全部来自被去重丢掉的那几行。路径挂进 paths，由调用方决定抓哪几个。
  */
 export function parseSerp(html) {
   const out = []
@@ -962,11 +986,12 @@ export function parseSerp(html) {
   if (pool.length === 0) pool = anchors.filter((a) => /<cite\b/i.test(a.inner))
   if (pool.length === 0) pool = anchors
 
-  const seenDomains = new Set()
+  const seenDomains = new Map()
   for (const anchor of pool) {
     const cite = extractCite(anchor.inner)
     const hrefUrl = unwrapSerpHref(anchor.attrs.href || '')
-    const url = hrefUrl || urlFromCite(cite)
+    const fromCite = hrefUrl ? { url: '', originOnly: true } : citeToUrl(cite)
+    const url = hrefUrl || fromCite.url
     if (!url) continue
     let parsed
     try {
@@ -980,28 +1005,40 @@ export function parseSerp(html) {
     const path = parsed.pathname.toLowerCase()
     if (IMAGE_EXTENSIONS.some((ext) => path.endsWith(ext))) continue
     const domain = host.replace(/^www\./, '')
-    if (!domain || seenDomains.has(domain)) continue
+    if (!domain) continue
     const title = extractTitle(anchor.inner)
     if (!title) continue
+    const originOnly = Boolean(hrefUrl) ? !hrefUrl : fromCite.originOnly
+    const kept = seenDomains.get(domain)
+    if (kept) {
+      if (!originOnly && url !== kept.url && !kept.paths.some((item) => item.url === url)) {
+        kept.paths.push({ url, title })
+      }
+      continue
+    }
     const near = cleaned.slice(anchor.end, anchor.end + 4000)
     const snippet = findSnippetText(anchor.inner) || findSnippetText(near)
-    seenDomains.add(domain)
-    out.push({
+    const record = {
       title,
       url,
       displayUrl: cite || url,
       snippet,
       domain,
-      // 只有 origin：真实路径被 /goto 包装吞掉，抓取时需要另行定位页面。
-      originOnly: !hrefUrl,
-    })
+      // 只有 origin：真实路径被 /goto 包装吞掉、cite 里也没有可用路径。
+      originOnly,
+      // 同一域名下被去重掉的带路径结果。
+      paths: [],
+    }
+    seenDomains.set(domain, record)
+    out.push(record)
   }
   if (out.length > 0) return out
 
   // 兜底：整页只按 cite 抽域名，标题取 cite 前最近的 h3。
   const citeRe = /<cite\b[^>]*>([\s\S]*?)<\/cite\s*>/gi
   while ((match = citeRe.exec(cleaned))) {
-    const url = urlFromCite(match[1])
+    const fromCite = citeToUrl(match[1])
+    const url = fromCite.url
     if (!url) continue
     let parsed
     try {
@@ -1011,26 +1048,85 @@ export function parseSerp(html) {
     }
     if (isGoogleHost(parsed.hostname)) continue
     const domain = parsed.hostname.toLowerCase().replace(/^www\./, '')
-    if (!domain || seenDomains.has(domain)) continue
+    if (!domain) continue
+    const kept = seenDomains.get(domain)
+    if (kept) {
+      if (!fromCite.originOnly && url !== kept.url && !kept.paths.some((item) => item.url === url)) {
+        kept.paths.push({ url, title: '' })
+      }
+      continue
+    }
     const before = cleaned.slice(Math.max(0, match.index - 4000), match.index)
     const titles = before.match(/<h3\b[^>]*>[\s\S]*?<\/h3\s*>/gi) || []
     const title = titles.length > 0 ? extractTitle(titles[titles.length - 1]) : domain
     if (!title) continue
-    seenDomains.add(domain)
-    out.push({
+    const record = {
       title,
       url,
       displayUrl: stripHtml(match[1]).trim() || url,
       snippet: findSnippetText(cleaned.slice(match.index, match.index + 2000)),
       domain,
-      originOnly: true,
-    })
+      originOnly: fromCite.originOnly,
+      paths: [],
+    }
+    seenDomains.set(domain, record)
+    out.push(record)
   }
   return out
 }
 
 // ---------------------------------------------------------------------------
-// 十二、rankContactPages
+// 十二、extractSerpEmails
+// ---------------------------------------------------------------------------
+
+/**
+ * 从搜索结果页里取自家域名邮箱。
+ *
+ * 谷歌摘要里常直接写着邮箱（`Email: sales@x.com`、`[title, "Hỗ trợ kỹ thuật: a@x.com"]`），
+ * 这些地址只在搜索页上出现，落在正文里而没有对应的可抓页面。
+ * 实测 24 个账户的搜索页共捞到 11 个自家域名地址，其中 9 个库里原本没有。
+ *
+ * 两个假阳性来源必须挡掉，都是查询词回显：
+ * 一是 `/search?q="%22@域名"` 这类链接属性，二是 `AF_initDataCallback` 里
+ * `u003d%22@域名` 这类转义串。两者都带百分号，按百分号一刀切即可。
+ *
+ * 只留自家域名（含子域），因为搜索页上还印着别家公司与目录站的地址。
+ * html 里保留 script 块：真实地址大多在谷歌的数据块里，剥掉脚本只剩一半。
+ */
+export function extractSerpEmails(html, options) {
+  const out = []
+  const raw = asText(html)
+  if (!raw) return out
+  const opts = options !== null && typeof options === 'object' ? options : {}
+  const domain = asText(opts.domain).trim().toLowerCase().replace(/^www\./, '')
+  if (!domain) return out
+
+  // 先删链接属性再扫正文：属性值是查询词回显的入口，删掉它不影响正文里的地址。
+  const cleaned = decodeEntities(raw)
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/\b(?:href|src|action|content|data-url|data-href|data-ved|ping)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ' ')
+    .replace(/https?:\/\/[^\s"'<>\\]+/g, ' ')
+
+  const seen = new Set()
+  const re = new RegExp(EMAIL_CANDIDATE.source, 'g')
+  let match
+  while ((match = re.exec(cleaned))) {
+    const address = match[0].trim().toLowerCase()
+    if (!address || seen.has(address)) continue
+    // 百分号只会出现在被转义或编码过的查询词里，不是地址本身
+    if (address.includes('%')) continue
+    if (!isDeliverableEmail(address)) continue
+    const at = address.lastIndexOf('@')
+    const mailDomain = address.slice(at + 1)
+    if (mailDomain !== domain && !mailDomain.endsWith(`.${domain}`)) continue
+    seen.add(address)
+    out.push({ address, context: '搜索结果摘要' })
+  }
+  return out
+}
+
+// ---------------------------------------------------------------------------
+// 十三、rankContactPages
 // ---------------------------------------------------------------------------
 
 /**

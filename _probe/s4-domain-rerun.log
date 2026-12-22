@@ -1,0 +1,16 @@
+A00057 none            域名 tradeimex.in -> - 官网 https://tradeimex.in -> https://tradeimex.in 撤回=tradeimex.in 保留=- 搜索=8
+    tradeimex.in               T2 none       抓=true 正文=25247 未找到可用于判定的证据
+    omron.com.vn               T4 none       抓=false 正文=0 页面抓取失败，不能判定
+    omron.com                  T4 none       抓=false 正文=0 页面抓取失败，不能判定
+    omron.vn                   T5 none       抓=false 正文=0 页面抓取失败，不能判定
+A00062 confirmed       域名 fct.vn -> fct.vn 官网 https://fct.vn -> https://fct.vn 撤回=- 保留=- 搜索=0
+    fct.vn                     T1 confirmed  抓=true 正文=10079 域名标签含特征词 fct，页面正文命中 2 个特征词
+A00012 confirmed       域名 maytinhlanhdung.com -> maytinhlanhdung.com 官网 https://maytinhlanhdung.com -> https://maytinhlanhdung.com 撤回=- 保留=- 搜索=0
+    gmail.com                  T1 none       抓=true 正文=1210 页面跳转到 google.com，不在候选域名 gmail.com 上，不能判定
+    maytinhlanhdung.com        T2 confirmed  抓=true 正文=5260 域名标签含特征词 lanh、dung，页面正文命中 2 个特征词
+A00013 confirmed       域名 synnexfpt.com -> synnexfpt.com 官网 https://synnexfpt.com -> https://synnexfpt.com 撤回=- 保留=- 搜索=0
+    synnexfpt.com              T2 confirmed  抓=true 正文=5424 域名标签含特征词 synnex、fpt，页面正文命中 2 个特征词
+A00023 confirmed       域名 maihoang.com.vn -> maihoang.com.vn 官网 https://maihoang.com.vn -> https://maihoang.com.vn 撤回=- 保留=- 搜索=0
+    maihoang.com.vn            T2 confirmed  抓=true 正文=3906 域名标签含特征词 mai、hoang，页面正文命中 2 个特征词
+A00035 confirmed       域名 liteon.com -> liteon.com 官网 https://liteon.com -> https://liteon.com 撤回=- 保留=- 搜索=0
+    liteon.com                 T1 confirmed  抓=true 正文=19758 域名标签含特征词 lite，正文命中短特征词 lite，页面同时出现买家国地理词 vietnam
