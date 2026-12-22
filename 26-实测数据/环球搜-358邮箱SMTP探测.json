@@ -1,0 +1,3224 @@
+[
+ {
+  "mail": "thanhlnd@fpt.com.vn",
+  "dom": "fpt.com.vn",
+  "pn": "Nguyen Thanh Lang",
+  "title": "Employees",
+  "dept": "",
+  "acc": "A00013",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "thangtd3@fpt.com.vn",
+  "dom": "fpt.com.vn",
+  "pn": "Thang Diep Bao",
+  "title": "Sales Director",
+  "dept": "销售部",
+  "acc": "A00013",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "nguyen@sony.com.vn",
+  "dom": "sony.com.vn",
+  "pn": "Anh-Thy Nguyen",
+  "title": "Multimedia Designer",
+  "dept": "创意与内容部",
+  "acc": "A00017",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "nguyen@sony.com.vn",
+  "dom": "sony.com.vn",
+  "pn": "Duyen Nguyen",
+  "title": "Finance Business Partner",
+  "dept": "",
+  "acc": "A00017",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "ngochung@sony.com.vn",
+  "dom": "sony.com.vn",
+  "pn": "Hong Ngoc Yen",
+  "title": "Senior Finance Executive",
+  "dept": "财务部",
+  "acc": "A00017",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "nguyen@sony.com.vn",
+  "dom": "sony.com.vn",
+  "pn": "khang Nguyen",
+  "title": "Customer Service",
+  "dept": "客户服务部",
+  "acc": "A00017",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "lien@sony.com.vn",
+  "dom": "sony.com.vn",
+  "pn": "Lien Huynh",
+  "title": "Customer Solutions Manager",
+  "dept": "",
+  "acc": "A00017",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "van@sony.com.vn",
+  "dom": "sony.com.vn",
+  "pn": "Van Huynh",
+  "title": "Senior Engineer",
+  "dept": "",
+  "acc": "A00017",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "dang@sony.com.vn",
+  "dom": "sony.com.vn",
+  "pn": "Dang Thinh Hung",
+  "title": "Customer Solutions Specialist",
+  "dept": "客户服务部",
+  "acc": "A00017",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "vietnam@sony.com.vn",
+  "dom": "sony.com.vn",
+  "pn": "Viet Nguyen",
+  "title": "Product Specialist",
+  "dept": "",
+  "acc": "A00017",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "chou@luxshare-ict.com",
+  "dom": "luxshare-ict.com",
+  "pn": "Chris zhou",
+  "title": "声学工程师",
+  "dept": "研发中心",
+  "acc": "A00019",
+  "status": "NO_MX"
+ },
+ {
+  "mail": "wang@luxshare-ict.com",
+  "dom": "luxshare-ict.com",
+  "pn": "yan wang",
+  "title": "天线&射频部门经理 ANT&RF manager",
+  "dept": "研发中心",
+  "acc": "A00019",
+  "status": "NO_MX"
+ },
+ {
+  "mail": "munakata-hiroyuki@sei.co.jp",
+  "dom": "sei.co.jp",
+  "pn": "Hiroyuki Munakata",
+  "title": "General Manager",
+  "dept": "高管办公室",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "snakamura@sumitomo.com",
+  "dom": "sumitomo.com",
+  "pn": "Shigeru Nakamura",
+  "title": "General Manager",
+  "dept": "高管办公室",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "schlosser-patrick@sei.co.jp",
+  "dom": "sei.co.jp",
+  "pn": "Patrick Schlosser",
+  "title": "",
+  "dept": "",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "hirotsu-kenichi@sei.co.jp",
+  "dom": "sei.co.jp",
+  "pn": "Kenichi Hirotsu",
+  "title": "General Manager",
+  "dept": "高管办公室",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "maehata-takashi@sei.co.jp",
+  "dom": "sei.co.jp",
+  "pn": "Takashi Maehata",
+  "title": "General Manager",
+  "dept": "高管办公室",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tsumura-eiji@sei.co.jp",
+  "dom": "sei.co.jp",
+  "pn": "Eddie Tsumura",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "maeta-atsuhiko@sei.co.jp",
+  "dom": "sei.co.jp",
+  "pn": "Atsuhiko Maeta",
+  "title": "General Manager",
+  "dept": "高管办公室",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tounai-ichirou@sei.co.jp",
+  "dom": "sei.co.jp",
+  "pn": "Ichiro Tonai",
+  "title": "GM",
+  "dept": "高管办公室",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "yamaguchi-takashi@sei.co.jp",
+  "dom": "sei.co.jp",
+  "pn": "Takashi Yamaguchi",
+  "title": "Engineering at Sumitomo Electric",
+  "dept": "",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "mpeters@sumitomoelectric.com",
+  "dom": "sumitomoelectric.com",
+  "pn": "Pete sanchez",
+  "title": "machine operator",
+  "dept": "生产运营部",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "oomori@sei.co.jp",
+  "dom": "sei.co.jp",
+  "pn": "Hirotaka Oomori",
+  "title": "Senior Engineer",
+  "dept": "",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "hsawa@global-sei.com",
+  "dom": "global-sei.com",
+  "pn": "Hiroki Sawa",
+  "title": "Manager of Human Resources",
+  "dept": "人力资源部",
+  "acc": "A00025",
+  "status": "NO_MX"
+ },
+ {
+  "mail": "jsmith@sumitomoelectric.com",
+  "dom": "sumitomoelectric.com",
+  "pn": "Bobby Smith",
+  "title": "Retired",
+  "dept": "退休人员",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jbalestracci@sumitomoelectric.com",
+  "dom": "sumitomoelectric.com",
+  "pn": "John Balestracci",
+  "title": "Northeast Regional Manager",
+  "dept": "区域管理",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "keith.bland@global-sei.com",
+  "dom": "global-sei.com",
+  "pn": "keith bland",
+  "title": "Product Manager",
+  "dept": "",
+  "acc": "A00025",
+  "status": "NO_MX"
+ },
+ {
+  "mail": "kato@sei.co.jp",
+  "dom": "sei.co.jp",
+  "pn": "Isao KATO",
+  "title": "Senior Asistant General Manager",
+  "dept": "",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "rlindsay@sumitomoelectric.com",
+  "dom": "sumitomoelectric.com",
+  "pn": "Lindsay Dunphy",
+  "title": "Hyperscale Coordinator",
+  "dept": "",
+  "acc": "A00025",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tuantran@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Tuan Tran Duc",
+  "title": "Director Of Business Development",
+  "dept": "战略与发展部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "nguyenthuha@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Hai Nguyen Hong",
+  "title": "Sales Manager",
+  "dept": "销售部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "xuananh@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Nguyen Xuan",
+  "title": "",
+  "dept": "",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "tuantran@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Tuan Tran",
+  "title": "Business",
+  "dept": "",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "tienvu@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Tien Vu",
+  "title": "Sales Staff",
+  "dept": "销售部",
+  "acc": "A00033",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tuyenpham@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Tuyen Pham",
+  "title": "Senior Marketer",
+  "dept": "市场部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "conghuu@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Cong Huu",
+  "title": "Sales Manager",
+  "dept": "销售部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "thanh@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Thanh Dam Duy",
+  "title": "Project Manager",
+  "dept": "项目部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "tructhanh@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Truc Thanh Dang",
+  "title": "Engineer",
+  "dept": "",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "vietha@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Viethai nguyen",
+  "title": "Technician",
+  "dept": "工程技术部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "minhkieu@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Minh Kieu Lam",
+  "title": "Content Writer",
+  "dept": "市场部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "giang.nguyen@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Huong Giang Nguyen",
+  "title": "Marketing Manager",
+  "dept": "市场部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "tungct@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "cao tung",
+  "title": "Chief of TMC department",
+  "dept": "",
+  "acc": "A00033",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "nguyenchinh@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Nguyen Chinh",
+  "title": "Sale and Technical Engineer at TECOTEC GROUP JSC",
+  "dept": "",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "nguyenhai@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Nguyen Hai Yen",
+  "title": "Graphic Designer",
+  "dept": "创意与内容部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "marketing@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Marketing Tecostore",
+  "title": "Engineer",
+  "dept": "",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "vuvan@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Vu Van Thanh",
+  "title": "Technical Professional",
+  "dept": "",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "anhngoc@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Ngoc Khanh Do",
+  "title": "Retail Operations Manager at Tecotec Group",
+  "dept": "",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "ngocnguyen@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Ngoc Nguyen",
+  "title": "Data Analyst",
+  "dept": "IT/信息技术部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "longphi@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Long Phi",
+  "title": "Technical Service Engineer",
+  "dept": "工程技术部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "thanh@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Thanh Tran",
+  "title": "Engineer",
+  "dept": "",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "philong@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Phi Long",
+  "title": "Service Engineer",
+  "dept": "工程技术部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "nguyenngoc@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Nguyen Ngoc",
+  "title": "Data Analyst",
+  "dept": "IT/信息技术部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "quocduong@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Quoc Duong",
+  "title": "Sales Engineer",
+  "dept": "销售部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "dinhcuongvuong@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "dinhcuong vuong",
+  "title": "Application Engineer",
+  "dept": "市场部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "loc_vb@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Loc Vuba",
+  "title": "Sales",
+  "dept": "销售部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "phucha@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Phuc Ha",
+  "title": "Application Engineer",
+  "dept": "市场部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "thuuyen@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "thu uyen",
+  "title": "Salesperson",
+  "dept": "销售部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "thangpham@tecotec.com.vn",
+  "dom": "tecotec.com.vn",
+  "pn": "Thang Pham Dinh",
+  "title": "Field Service Engineer",
+  "dept": "工程技术部",
+  "acc": "A00033",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "harald.stadler@liteonit.com",
+  "dom": "liteonit.com",
+  "pn": "Harald Stadler",
+  "title": "WW Automotiv Supply Chain Manager",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "quelyn.koh@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Quelyn Koh",
+  "title": "Supply Chain Consultant",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "enting.chen@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Enting Chen",
+  "title": "Production Management",
+  "dept": "生产运营部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "gq.zhu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Gq Zhu",
+  "title": "sourcing",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "celia.wang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Celia Wang",
+  "title": "Strategy Sourcing Buyer",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "charlottie.fu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Charlottie Fu",
+  "title": "資深採購專員",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "celine.pan@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Celine Pan",
+  "title": "資深採購",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "lucille.sun@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Lucille Sun",
+  "title": "cs/sourcing/planning",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "violet.yu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Violet Yu",
+  "title": "Associate Manager",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "susan.liu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Susan Liu",
+  "title": "Sourcing",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "tony.wang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Tony Wang",
+  "title": "Procurement",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "zoe.ku@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Zoe Ku",
+  "title": "Project Manager",
+  "dept": "项目部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "louie.lee@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Louie Lee",
+  "title": "Sustainable Development Specialist",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "edward.ding@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Edward Ding",
+  "title": "Director - Supply Chain Management",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "oligo.hsueh@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Oligo Hsueh",
+  "title": "Senior Procurement Manager",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "alexia.ruiz@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Alexia Ruiz",
+  "title": "material planner",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "bert.fan@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Bert Fan",
+  "title": "Buyer & MC",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "abraham.tom@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Abraham Tom",
+  "title": "Plant buyer",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "tiago.valente@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Tiago Valente",
+  "title": "Supervisor de Compras e Logística",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "joanna.huang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Joanna Huang",
+  "title": "Sourcing manager",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "nick.chu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "NicK Chu",
+  "title": "採購經理",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "abby.feng@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Abby Feng",
+  "title": "采购",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "anderson.lee@liteon.com",
+  "dom": "liteon.com",
+  "pn": "ANDERSON LEE",
+  "title": "Principle procurement",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "pure.piao@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Pure Piao",
+  "title": "buyer",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "cathy.chen@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Cathy Chen",
+  "title": "Procurement",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jammy.hsu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Jammy Hsu",
+  "title": "Senior Procurement Manager",
+  "dept": "采购部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "tom.soong@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Tom Soong",
+  "title": "MEC SBG President",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "scott.davis@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Scott Davis",
+  "title": "Sales Director",
+  "dept": "销售部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "leo.hsieh@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Leo Hsieh",
+  "title": "Associate Vice President",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "warren.chen@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Warren Chen",
+  "title": "Group CEO",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "sammy.chen@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Sammy Chen",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jerry.hsu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Jerry Hsu",
+  "title": "SVP",
+  "dept": "",
+  "acc": "A00035",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "raymond.soong@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Raymond Soong",
+  "title": "Chairman",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "idon.pong@liteon.com",
+  "dom": "liteon.com",
+  "pn": "idon pong",
+  "title": "president",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "richard.hsueh@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Richard Hsueh",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "cc_chen@liteon-semi.com",
+  "dom": "liteon-semi.com",
+  "pn": "C.C. Chen",
+  "title": "President",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "NET_ENOTFOUND"
+ },
+ {
+  "mail": "li-chung.wei@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Li-Chung Wei",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "aw.wang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "A.W wang",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "peter.chiang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Peter Chiang",
+  "title": "AVP",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "anson.wang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Anson Wang",
+  "title": "Sales Director",
+  "dept": "销售部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "allan.lai@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Allan Lai",
+  "title": "Director at Liteon",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "curtis.hsiao@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Curtis Hsiao",
+  "title": "PD Head at Liteon",
+  "dept": "",
+  "acc": "A00035",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "flora.chang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Flora Chang",
+  "title": "Secretary to Group CEO",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "frank.shieh@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Frank Shieh",
+  "title": "Sales Director",
+  "dept": "销售部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "ellen.chou@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Ellen Chou",
+  "title": "Secretary to President",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "sunny.hsieh@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Sunny Hsieh",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "eric.lin@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Eric Lin",
+  "title": "Owner",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "hy.lee@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Hy Lee",
+  "title": "VP Global Operation",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "chiehwen.wang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Chiehwen Wang",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "ralph.chi@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Ralph Chi",
+  "title": "Dir.",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "william.hsieh@liteon.com",
+  "dom": "liteon.com",
+  "pn": "William Hsieh",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "anson.chiu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Anson Chiu",
+  "title": "General Manager",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "robert.shieh@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Robert Shieh",
+  "title": "Associate Vice President",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "frank.chow@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Frank Chow",
+  "title": "VP",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "lewis.chiang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "lewis Lewis Chiang",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "sj.chen@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Sj Chen",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "joe.wu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Joe Wu",
+  "title": "VP of RD, SCM & Operations of MMSBG",
+  "dept": "研发中心",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "john.kuo@liteon.com",
+  "dom": "liteon.com",
+  "pn": "John Kuo",
+  "title": "Director of Business Development",
+  "dept": "战略与发展部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "hank.hsia@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Hank Hsia",
+  "title": "PM",
+  "dept": "项目部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "zack.garrett@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Zack Garrett",
+  "title": "Student at California State University, Los Angeles",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "joe.lee@liteon.com",
+  "dom": "liteon.com",
+  "pn": "joe Lee",
+  "title": "driver at Liteon",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "josiah.winkler@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Josiah Winkler",
+  "title": "Technical Program Manager",
+  "dept": "工程技术部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jine.wang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Jine Wang",
+  "title": "Project Manager",
+  "dept": "项目部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "allen.kan@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Allen Kan",
+  "title": "Account Manager",
+  "dept": "销售部",
+  "acc": "A00035",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "julie.huang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Julie Huang",
+  "title": "Accountant",
+  "dept": "财务部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "patrick.lu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Patrick Lu",
+  "title": "New Grad Computer Engineer from The University of Texas at Dallas",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "adriana.pedraza@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Adriana Pedraza",
+  "title": "Sr Talent Partner",
+  "dept": "人力资源部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "denise.cheng@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Denise Cheng",
+  "title": "Human Resources Consultant",
+  "dept": "人力资源部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jessica.liu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Jessica Liu",
+  "title": "Human Resources Coordinator",
+  "dept": "人力资源部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "hany.khalil@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Hany Khalil",
+  "title": "Electrical Engineer",
+  "dept": "工程技术部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "barry.rad@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Barry Rad",
+  "title": "",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "diana.peterson@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Diana Peterson",
+  "title": "Strategic Enterprise Sr. Technical Account Manager",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "marisa.garza@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Marisa Garza",
+  "title": "Regional Sales Manager at Lite On, Inc.",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "vy.truong@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Vy Truong",
+  "title": "Logistics Coordinator",
+  "dept": "物流仓储部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "wei@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Chun Wei Huang",
+  "title": "Sales Manager of North & South America",
+  "dept": "销售部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jay.chen@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Jay Chen",
+  "title": "LITE-ON Business Planner University of California San Diego Alumni",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "alan.liu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Alan Liu",
+  "title": "LITEON Technology Associate Vice President",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "brian.zelis@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Brian Zelis",
+  "title": "",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jeremy.dean@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Jeremy Dean MBA, MSRE",
+  "title": "",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "arrow.zhang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Arrow Zhang",
+  "title": "Quality Supervisor",
+  "dept": "质量管理部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "rich.ho@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Rich Ho",
+  "title": "Lead of AI & Data Application Office",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "adam.lee@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Adam Lee",
+  "title": "GQAM at Liteon",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "danny.chang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Danny Chang",
+  "title": "AI Engineer",
+  "dept": "研发中心",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "steven.haung@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Steven Haung",
+  "title": "Team Lead Manager",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jason.hung@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Jason Hung",
+  "title": "sales manager",
+  "dept": "销售部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "dingding.jiang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Dingding Jiang",
+  "title": "Manager",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "julia.wang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Jacky Liang",
+  "title": "ä ä è½ ä å ç å",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "ayong.tan@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Ayong Tan",
+  "title": "资深管理师",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "shaun.carlson@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Shaun Carlson",
+  "title": "Logistics Coordinator",
+  "dept": "物流仓储部",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "sychen.chen@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Sychen Chen",
+  "title": "員工",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "sonia.wu@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Sonia Wu",
+  "title": "HRBP at LITEON Tech.",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jerry.huang@liteon.com",
+  "dom": "liteon.com",
+  "pn": "Jerry Huang",
+  "title": "在 光寶科技 的 Principle",
+  "dept": "",
+  "acc": "A00035",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "qing.guo@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Qing Guo",
+  "title": "Account Manager at GoerTek Inc.",
+  "dept": "",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "edwin.yu@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Edwin Yu",
+  "title": "General Manager",
+  "dept": "高管办公室",
+  "acc": "A00043",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "daniel.han@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Daniel Han",
+  "title": "歌尔股份 - Vice BU head",
+  "dept": "高管办公室",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "long.jiang@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Long Jiang",
+  "title": "CEO at GoerTek Inc.",
+  "dept": "",
+  "acc": "A00043",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "sten.shi@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Sten Shi",
+  "title": "Sales Director GoerTek Inc.",
+  "dept": "",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "shawn.meng@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Shawn Meng",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00043",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "gong.kevin@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Gong Kevin",
+  "title": "VP",
+  "dept": "高管办公室",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "joss.chou@goertek.com",
+  "dom": "goertek.com",
+  "pn": "joss chou",
+  "title": "director",
+  "dept": "高管办公室",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "auther.ak@goertek.com",
+  "dom": "goertek.com",
+  "pn": "auther ak",
+  "title": "Director",
+  "dept": "高管办公室",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "nick.zhang@goertek.com",
+  "dom": "goertek.com",
+  "pn": "rick zhang",
+  "title": "Owner",
+  "dept": "高管办公室",
+  "acc": "A00043",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "hebron.liu@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Hebron Liu劉祥",
+  "title": "Sales Director",
+  "dept": "销售部",
+  "acc": "A00043",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "goertek@goertek.com",
+  "dom": "goertek.com",
+  "pn": "GoerTek Technology Japan",
+  "title": "HR",
+  "dept": "人力资源部",
+  "acc": "A00043",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jessica.chen@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Jessica Chen",
+  "title": "Director of Business",
+  "dept": "",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "zhang@iea.cn",
+  "dom": "iea.cn",
+  "pn": "Hang Zhao",
+  "title": "",
+  "dept": "",
+  "acc": "A00043",
+  "status": "NO_MX"
+ },
+ {
+  "mail": "michael.cui@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Michael Chi",
+  "title": "Acoustic engineer at FG USA",
+  "dept": "",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "johnny.koo@goertekusa.com",
+  "dom": "goertekusa.com",
+  "pn": "Johnny Koo",
+  "title": "Sr. Director at Goertek Electronics",
+  "dept": "",
+  "acc": "A00043",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "laura.lius@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Laura L.",
+  "title": "Business Manager at Goertek",
+  "dept": "",
+  "acc": "A00043",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "li.claire@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Li Claire",
+  "title": "Project Manager",
+  "dept": "项目部",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "nicholas.zhang@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Nicholas Zhang",
+  "title": "Recruiting Director at GoerTek",
+  "dept": "",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "betty.wu@goertek.com",
+  "dom": "goertek.com",
+  "pn": "Betty Wu",
+  "title": "Senior Sales Director",
+  "dept": "销售部",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "miller.sun@goertek.com",
+  "dom": "goertek.com",
+  "pn": "miller sun",
+  "title": "Senior Manager",
+  "dept": "",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "yufeng.zheng@goertek.com",
+  "dom": "goertek.com",
+  "pn": "yufeng zheng",
+  "title": "Manager",
+  "dept": "",
+  "acc": "A00043",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "stevestump@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Steve stump",
+  "title": "Retired Mgr",
+  "dept": "",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "barbarasmith@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "barbara smith",
+  "title": "Government sales Associate",
+  "dept": "销售部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "maryengle@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Mary Engle",
+  "title": "Business Development",
+  "dept": "战略与发展部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "leemowry@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Lee Mowry",
+  "title": "Outside Sales Representative",
+  "dept": "销售部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "codyformilan@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Cody Formilan",
+  "title": "UPS Systems Engineer",
+  "dept": "工程技术部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "maryengle@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Mary Engle",
+  "title": "Sales Associate",
+  "dept": "零售运营部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "alexandermorreale@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Alexander Morreale",
+  "title": "Inside Sales Supervisor",
+  "dept": "销售部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "colleendixon@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Colleen Dixon",
+  "title": "Office Administrator at PowerLogics, Inc.",
+  "dept": "",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "dongyounkim@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Dongyoun Kim",
+  "title": "사원",
+  "dept": "",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "michealshinners@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Micheal Shinners",
+  "title": "power systems rep.",
+  "dept": "",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "debbiewright@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Debbie Wright",
+  "title": "Accounting assistant",
+  "dept": "财务部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "mattjonson@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Matt Jonson",
+  "title": "Inventory Management Specialist",
+  "dept": "物流仓储部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "lee@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "James LEE",
+  "title": "Smart Sensor Development Team / Leading Professional",
+  "dept": "",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "clemithdunbar@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Clemith Dunbar",
+  "title": "General Employee",
+  "dept": "",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "trishpatricia@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Trish Patricia",
+  "title": "Tea lady",
+  "dept": "行政部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "shabeergoolam@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "shabeer goolam",
+  "title": "workstudyofficer",
+  "dept": "",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "danieljk@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Daniel Jk",
+  "title": "machanism",
+  "dept": "",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "hoatran@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "hoa tran",
+  "title": "Staff",
+  "dept": "",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "vunghuynhtran@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Vunghuynh Tran",
+  "title": "QI Manager",
+  "dept": "质量管理部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jessicaaldrich@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "jessica aldrich",
+  "title": "marketing operations manager",
+  "dept": "市场部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jennybailey@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Jenny Bailey",
+  "title": "Inside/Outside Sales",
+  "dept": "销售部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "jessica@powerlogics.com",
+  "dom": "powerlogics.com",
+  "pn": "Jessica Aldrich",
+  "title": "Systems Engineer",
+  "dept": "工程技术部",
+  "acc": "A00045",
+  "status": "IP_BLOCKED"
+ },
+ {
+  "mail": "chou@luxshare-ict.com",
+  "dom": "luxshare-ict.com",
+  "pn": "Chris zhou",
+  "title": "声学工程师",
+  "dept": "研发中心",
+  "acc": "A00046",
+  "status": "NO_MX"
+ },
+ {
+  "mail": "wang@luxshare-ict.com",
+  "dom": "luxshare-ict.com",
+  "pn": "yan wang",
+  "title": "天线&射频部门经理 ANT&RF manager",
+  "dept": "研发中心",
+  "acc": "A00046",
+  "status": "NO_MX"
+ },
+ {
+  "mail": "steve.rodrigue@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Steve Rodrigue",
+  "title": "Buyer",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "anette.nilsson@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Anette Nilsson",
+  "title": "Purchaser",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "cecilia.kjaer@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Cecilia Kjaer",
+  "title": "Innovation Procurement Manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "carol.wendolek@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Carol Wendolek",
+  "title": "Buyer",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "michelle.mullins@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Michelle Mullins",
+  "title": "Supply Chain Coordinator",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tahir.hafeez@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Tahir Hafeez",
+  "title": "Regional VP Supply Chain Operations, Greater Middle East & Africa",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "bonnie.anderson@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Bonnie Anderson",
+  "title": "Global Manager, Talent Acquisition and",
+  "dept": "人力资源部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tim.lenz@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Tim Lenz",
+  "title": "Pre-Project Specialist",
+  "dept": "项目部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "ana.barrientos@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Ana Barrientos",
+  "title": "Global Supply Chain Allocation Manager",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "valentina.toscano@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "VALENTINA TOSCANO",
+  "title": "Supply Chain Control Tower Team Leader at Tetra Pak",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jolanda.alcantara@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Jolanda Alcantara",
+  "title": "Purchasing Manager at Tetra Pak",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "aaron.simonelli@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Aaron Simonelli",
+  "title": "Logistics Supply Chain Manager",
+  "dept": "物流仓储部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "steve.jones@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Steve Jones",
+  "title": "Supply Chain Manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "hanswalter.hess@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Hess HansWalter",
+  "title": "Supply Chain Manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "michela.bertolani@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Bertolani Michela",
+  "title": "Planning & Logitics Specialist",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "claudia.rais@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Claudia Rais",
+  "title": "Global Resourcing Leader (Recruitment, Talent Acquisition)",
+  "dept": "人力资源部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "bengt.rosenberg@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Bengt Rosenberg",
+  "title": "Supply Chain Manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "josemaria.escrich@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Jose Escrich",
+  "title": "Purchasing manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "diana.nilsson@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Diana Nilsson",
+  "title": "Purchaser",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "sandra.anderberg@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Sandra Anderberg",
+  "title": "Procurement Manager Innovation & Sustainability",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "kira.katasonova@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Kira Katasonova",
+  "title": "Global Procurement & Data Strategy Expert | Data Analytics for Data-Driven Strategy & Cost Optimizat",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tor.nordlie@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Tor Nordlie",
+  "title": "Purchasing manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "case.jennifer@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Case Jennifer",
+  "title": "Purchasing Manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "indira.petrovic@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Indira Petrovic",
+  "title": "Integrated Supply Chain Director for region EMEA",
+  "dept": "区域管理",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "ashly.dumanoir@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Ashly Dumanoir",
+  "title": "Base Material Customer Service Specialist",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "pontus.holm@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Pontus Holm",
+  "title": "Mgr Global Supply Chain Optimization",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "caroline.lung@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Caroline Lung",
+  "title": "Supply Chain Manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "andrea.behrendt@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Andrea Behrendt",
+  "title": "Supply Chain Manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "alma.gomez@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Alma Gomez",
+  "title": "Material Planner",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "ingela.lind@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Ingela Lind",
+  "title": "inköpsassistent",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "eva.mattsson@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Mattsson Eva",
+  "title": "Logistics Coordinator",
+  "dept": "物流仓储部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "robert.jouffret@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Robert Jouffret",
+  "title": "Planning and Logistics Manager - Cluster South Europe",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "mikael.jonsson@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "mikael jonsson",
+  "title": "purchaser",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "francesca.gandolfi@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Francesca Gandolfi",
+  "title": "HR Director at TetraPak Packaging Solutions SPA",
+  "dept": "",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "mette.kouloktsis@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Mette Kouloktsis",
+  "title": "Supply Chain Integration Manager",
+  "dept": "",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "andrea.leoni@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Andrea Leoni",
+  "title": "Director Industrial Base Engineering AM",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "suhail.tahir@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Suhail Tahir",
+  "title": "Procurement Project",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "leonardo.limongelli@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Leonardo Limongelli",
+  "title": "Manager, Program Purchasing",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "elena.strelnikova@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Elena Strelnikova",
+  "title": "Supply Chain and Logistics Specialist at Tetra Pak",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "filanthi.tzaerli@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Filanthi Tzaerli",
+  "title": "Supply Chain Specialist",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "annelie.nordin@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Annelie Nordin",
+  "title": "Supply Chain Planner",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "sanjay.gokhale@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Sanjay Gokhale",
+  "title": "Supply Chain Control Tower Manager",
+  "dept": "区域管理",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "glaucy.bresciani@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Glaucy Bresciani Baptista",
+  "title": "Development and Resourcing Manager (Central & South America)",
+  "dept": "",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "larry.chan@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Larry Chan",
+  "title": "Purchasing",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "patrick.zwicky@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Patrick Zwicky",
+  "title": "Strategic Planning Manager, SCO ISC - Integrated Supply Chain",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "nick.lush@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Nick Lush",
+  "title": "Regional Procurement Manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "johnni.jensen@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Johnni Jensen",
+  "title": "Purchasing Coordinator",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "enrique.porco@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Enrique Porco",
+  "title": "PSE Purchasing Manager Southerm Cone & Andina",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "heng.jun@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Heng Jun",
+  "title": "Supply Chain Supervisor",
+  "dept": "",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "anna-maria.karlsson@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Anna-Maria Karlsson",
+  "title": "Senior Resourcing Manager",
+  "dept": "人力资源部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "valeria.pinelli@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Valeria Pinelli",
+  "title": "Tetra Pak Packaging Solutions S.p.A.",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "lillian.jin@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Lillian Jin",
+  "title": "Sourcing officer",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "vinicius.cremasco@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Vinicius Cremasco",
+  "title": "Americas Category Lead - Logistics",
+  "dept": "",
+  "acc": "A00051",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "sandro.pieper@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Sandro Pieper",
+  "title": "Supply Chain Control Tower Regional Leader - South America",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "manesh.kale@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "manesh kale",
+  "title": "Officer-Supply chain",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "henrik.sandstrom@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Henrik Sandstrom",
+  "title": "Procurement Manager Polymers",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "indrestriata.ata@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Indrestriata Ata",
+  "title": "Purchasing & Admin Manager",
+  "dept": "采购部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "enrico.ascari@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "enrico ascari",
+  "title": "supply chain engineer at Tetra Pak",
+  "dept": "",
+  "acc": "A00051",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "sohail.designer@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Sohail Designer",
+  "title": "Design Developer (Supply Chain)",
+  "dept": "研发中心",
+  "acc": "A00051",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "borgstrom.kjellake@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Borgstrom KjellAke",
+  "title": "Supply Chain Engineer",
+  "dept": "工程技术部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "baracchi.alberto@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Baracchi Alberto",
+  "title": "Supply Chain Engineer (Automation)",
+  "dept": "工程技术部",
+  "acc": "A00051",
+  "status": "USER_NOT_FOUND"
+ },
+ {
+  "mail": "steve.hoppett@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Steve Hoppett",
+  "title": "Senior Enterprise Architect - S/4HANA transformation at Tetra Pak",
+  "dept": "",
+  "acc": "A00051",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tinahogh.hansen@tetrapak.com",
+  "dom": "tetrapak.com",
+  "pn": "Tina Høgh Hansen",
+  "title": "Supply Manager - Business partner in BUIC",
+  "dept": "",
+  "acc": "A00051",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "andris.kalnins@lge.com",
+  "dom": "lge.com",
+  "pn": "Andris Kalniņš",
+  "title": "at LG Electronics",
+  "dept": "",
+  "acc": "A00052",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "mhadzhova@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Magdalena Hadzhova",
+  "title": "Acquisitions and divestitures (M&A) procurement lead EMEA",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "breed@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Barbara Reed",
+  "title": "Retired IBM executive",
+  "dept": "退休人员",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jlewis@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Jenny Lewis",
+  "title": "Sourcing at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "kstyers@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Kristen Styers",
+  "title": "Senior Procurement Leader - IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "mlazaga@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Mary Lazaga",
+  "title": "Product Control Analyst - IBM Storage Systems Group : Integrated Supply Chain",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "wsell@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Wendy Sell",
+  "title": "Supply Chain Highend Program Lead at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "xshi@ibm.com",
+  "dom": "ibm.com",
+  "pn": "xiaoyu shi",
+  "title": "Sourcing Technologist",
+  "dept": "工程技术部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tfletcher@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Theo Fletcher",
+  "title": "Vice President - Import Compliance & Supply Chain Security",
+  "dept": "合规与风控部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "eperros@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Eugenia Perros",
+  "title": "Software Procurement Manager",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "hnicholas@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Howard Nicholas",
+  "title": "Semi-Retired",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jshanno3@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Jane Shannon",
+  "title": "Strategic Outsourcing Delivery at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jkavanaugh@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Jean Kavanaugh",
+  "title": "Integrated Supply Chain Business Development",
+  "dept": "战略与发展部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "shurley@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Steven Hurley",
+  "title": "STSM, Data Scientist & Application Architect - Manufacturing & Supply Chain Analytic Solutions",
+  "dept": "IT/信息技术部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "mmacpherson@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Michael MacPherson",
+  "title": "Senior Technical Staff Member (STSM) - Supply Chain Engineering",
+  "dept": "研发中心",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "sparsram@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Seeta Parsram",
+  "title": "Procurement Lead/Sr. Subcontracts Administrator",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "achandok@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Amit Chandok",
+  "title": "IT Project Manager at Lenovo",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "mlaffin@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Michael Laffin",
+  "title": "Senior Procurement Professional at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "ims@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "linda ims",
+  "title": "WW IBM Procurement Ops Mgr/ P and Z Brands at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "cliang@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Carrie Liang",
+  "title": "Regional Travel Buyer",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "dmandell@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "David Mandell",
+  "title": "Procurement Lead / Project Manager at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "kingalls@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Kathy Ingalls",
+  "title": "Manager, Supply Chain",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jsanchez@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Jo Ann Sanchez",
+  "title": "Retired - Human Resources Executive",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "smullenhour@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Sally Mullenhour",
+  "title": "Supply Chain Operations Professional at IBM",
+  "dept": "区域管理",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "roessle@de.ibm.com",
+  "dom": "de.ibm.com",
+  "pn": "Andreas Roessle",
+  "title": "Procurement at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "dreinhard@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Dan Reinhard",
+  "title": "Sourcing Manager",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "raydo@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "John Raydo",
+  "title": "Procurement Professional at Globalfoundries",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tsteed@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Tom Steed",
+  "title": "Procurement Professional at IBM",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "andydufresne@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Andy Dufresne",
+  "title": "Supply Chain Analyst",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "ddilorenzo@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Dennis Dilorenzo",
+  "title": "Procurement at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "msantos@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Mario Santos",
+  "title": "Procurement Contracts Adminstrator",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "craigo@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Craig Olson",
+  "title": "Senior Engineer - Procurement",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "joe3@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Joe Colletti",
+  "title": "Integrated Supply Chain, IBM Procurement Services at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "kholt@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Katherine Holt",
+  "title": "WW Global Procurement Expense Coordinator",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "lbengough@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Les Bengough",
+  "title": "Retired Business Services Procurement at IBM Corporation",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "cgriffin@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Carol Griffin",
+  "title": "Software Sourcing and Supplier Relationship Manager",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "rjarvis@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Rich Jarvis",
+  "title": "Strategic Outsourcing Bid Manager",
+  "dept": "战略与发展部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "nicolei@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Nicole Inman",
+  "title": "IBM North America Systems Supply Chain Operations",
+  "dept": "物流仓储部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "ddelucca@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Dan DeLucca",
+  "title": "Supply Chain Professional",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jdrummond@ibm.com",
+  "dom": "ibm.com",
+  "pn": "John Drummond",
+  "title": "Procurement Engineer at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "hiroyuki.sato@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Hiroyuki Sato",
+  "title": "Manager, Consultant - Supply chain strategy",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "john.longo@ibm.com",
+  "dom": "ibm.com",
+  "pn": "John Longo",
+  "title": "Procurement Brand Manager",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "lyle.tollefsrud@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Lyle Tollefsrud",
+  "title": "Client Executive - Best Buy",
+  "dept": "销售部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "swetha.tippana@kenexa.com",
+  "dom": "kenexa.com",
+  "pn": "Swetha Tippana",
+  "title": "Direct Sourcing Specialist at Kenexa",
+  "dept": "",
+  "acc": "A00053",
+  "status": "TIMEOUT"
+ },
+ {
+  "mail": "bsmallhorn@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Brian Smallhorn",
+  "title": "Sr. Manager IBM Strategic Outsourcing Delivery",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "bardossy@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Viki Bardossy",
+  "title": "Global Procurement - Business Analytics & Travel Sourcing",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "rmbell@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Rose Bell",
+  "title": "Procurement Professional",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "llagattuta@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Lynn LaGattuta",
+  "title": "Buyer at IBM Corporation",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "piatakmi@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Michael Piatak",
+  "title": "Supply Chain - Project Executive",
+  "dept": "项目部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tbalcome@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Thom Balcome",
+  "title": "IBM Procurement Program Mgr",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "dadams@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Douglas Adams",
+  "title": "IBM GARS Product Analyst - Supply Chain Engineering Professional",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "aaron.winslow@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Aaron Winslow",
+  "title": "Senior Procurement Specialist",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "carroyo@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Charlie Arroyo",
+  "title": "IBM Watson and The Weather Company - Software and Intellectual Property Licensing at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "mfarrell@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Michael Farrell",
+  "title": "Operations Manager",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jperez@ibm.com",
+  "dom": "ibm.com",
+  "pn": "John Perez",
+  "title": "Director of procurement (IBM)",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "bperez@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Bianca P.",
+  "title": "Software Procurement Analyst",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "cbroadwell@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Carol Broadwell",
+  "title": "Program Manager - Integrated Supply Chain",
+  "dept": "物流仓储部",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "jschick@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Jim Schick",
+  "title": "Supply Chain Planner",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "bdemotts@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Bryan DeMotts",
+  "title": "Delivery Project Executive at IBM Procurement Services",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "loisray11@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Lois Gordineer",
+  "title": "Procurement Professional",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "bfarrell@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Bill Farrell",
+  "title": "Retired from IBM",
+  "dept": "退休人员",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "glogow@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Walter Glogowski",
+  "title": "Retired Supply Chain Engineering Manager at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "pheins1@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Peter Heins",
+  "title": "Program Executive, Infrastructure and Hardware Services Strategic Outsourcing",
+  "dept": "IT/信息技术部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "ldavey@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Chuck Davey",
+  "title": "Procurement Development Manager",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "dtappen@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Daniel Tappen",
+  "title": "Category Sourcing Manager",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "janet.king@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Janet King",
+  "title": "Sr. Mgr, Portable Storage Media",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "ksherrick@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Keith Sherrick",
+  "title": "Vice President and Senior Projective Executive",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jwaldrid@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "James Aldridge",
+  "title": "SAP Procurement Consultant",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "tleggett@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Tara Leggett",
+  "title": "Supply Chain Engineering Professional: New Products Program Management",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "amy.salat@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Amy Salat",
+  "title": "Procurement Supply Assurance and Business Controls Professional",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "lbates@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Louise Bates",
+  "title": "Buyer",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "rdovman@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Ron Dovman",
+  "title": "Procurement Manager",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "lbradt@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Lisa Bradt",
+  "title": "Manufacturing Program Manager, Supply Chain Engineering at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "srud@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Scott Rud",
+  "title": "Procurement Strategic Sourcing Mgr. at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "ppostage@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Patti Postage",
+  "title": "Procurement Development Mgr",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "walshje@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Jonathan Walsh",
+  "title": "Procurement Professional",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "jgierlach@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Jeff Gierlach",
+  "title": "Retired :-)",
+  "dept": "退休人员",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "lzephir@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Lorraine Zephir",
+  "title": "Procurement Professional- Commodity Manager",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "edod@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Edward O'Donnell",
+  "title": "Procurement Transformation & Optimization",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "gmyers@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Gevetta Myers",
+  "title": "Supply Chain Management at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "knazzaro@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Karen Nazzaro",
+  "title": "Integration CFO - IBM Software Acquisitions",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "lcallan@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Laura Callan",
+  "title": "North America Software Procurement Manager at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "ksharma@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Kanika Sharma",
+  "title": "Talent Acquisition Sourcing Specialist- Americas",
+  "dept": "",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "mcohen@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Matt Cohen",
+  "title": "Named Account Manager, Watson Customer Engagement, Watson Commerce, CPDS",
+  "dept": "",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "mwebber@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Mark Webber",
+  "title": "RETIRED",
+  "dept": "退休人员",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "cdesforges@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Chris Desforges",
+  "title": "Director, Software Supply Chain Security",
+  "dept": "IT/信息技术部",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "ulrichj@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Joe Ulrich",
+  "title": "Project Manager - Procurement at IBM",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "rick.hall@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Rick Hall",
+  "title": "Sr Mgr Operations",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "erika.richoz@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Erika Richoz (Baca Castex)",
+  "title": "Community Engagement and Sourcing Team Lead - Supporting UnitedHealth Group",
+  "dept": "",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "hongqing.zhang@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Hongqing Zhang",
+  "title": "Manager, Semiconductor Packaging Enablement",
+  "dept": "",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "ghough@us.ibm.com",
+  "dom": "us.ibm.com",
+  "pn": "Gavin Hough",
+  "title": "Procurement Analytics Intern",
+  "dept": "人力资源部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "michael.rogers@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Michael Rogers",
+  "title": "Retired",
+  "dept": "退休人员",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "maynor.posadas@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Maynor Posadas",
+  "title": "Purchaser",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "luis.preciado@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Luis Martinez Preciado",
+  "title": "Supply Chain Business Operations Leader",
+  "dept": "区域管理",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "andrew.cusimano@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Andrew Cusimano",
+  "title": "Advisory Procurement Professional: Market Intelligence",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "CLOSED"
+ },
+ {
+  "mail": "don.hall@ibm.com",
+  "dom": "ibm.com",
+  "pn": "Don Hall",
+  "title": "Telecom Procurement Manager",
+  "dept": "采购部",
+  "acc": "A00053",
+  "status": "ACCEPT"
+ },
+ {
+  "mail": "miffy.lee@luxshare-ict.com",
+  "dom": "luxshare-ict.com",
+  "pn": "Miffy Lee",
+  "title": "Operations Planning Manager",
+  "dept": "",
+  "acc": "A00054",
+  "status": "NO_MX"
+ },
+ {
+  "mail": "jerry.chen@luxshare-ict.com",
+  "dom": "luxshare-ict.com",
+  "pn": "Jerry Chen(LUXSHARE-ICT)",
+  "title": "工程師",
+  "dept": "工程技术部",
+  "acc": "A00054",
+  "status": "NO_MX"
+ },
+ {
+  "mail": "david.yin@luxshare.com.cn",
+  "dom": "luxshare.com.cn",
+  "pn": "David Yin",
+  "title": "Engineering Manager",
+  "dept": "工程技术部",
+  "acc": "A00054",
+  "status": "NO_MX"
+ }
+]
