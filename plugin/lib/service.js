@@ -19,6 +19,14 @@ import {
   CAP_LAST_PAGE, PAGE_SIZE,
 } from './crawl.js'
 import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
+// S4 采集层。四个模块都是纯函数 + 注入 I/O，这里只做编排与落盘。
+import { generateDomainCandidates, judgeDomainIdentity } from './research/domain.js'
+import { verifyAddress as verifyAddressNetwork } from './research/mailverify.js'
+import { fetchPage as fetchPageNetwork } from './research/http.js'
+import { extractContacts, parseSerp, rankContactPages } from './research/site.js'
+import { createQhsClient, mapToContactInputs } from './research/qhs.js'
+import { resolveMx as dnsResolveMx } from 'node:dns/promises'
+import { createConnection } from 'node:net'
 
 // 来源不明的联系方式按最低可信渠道计，不按 0 计。
 // 按 0 计会让"只有 WhatsApp、不知道从哪拿到的"人直接归零，等于丢掉一条可用线索。
@@ -36,6 +44,25 @@ const EMAIL_TYPE_TO_REACH = {
   role: 'email_role',
   company: 'email_company',
   unknown: 'email_company',
+}
+
+/**
+ * 把账户里存的站点串变成可抓的网址。
+ *
+ * 账户的 website 有可能是 'synnexfpt.com'、'https://x.com/path'、'vn.sharp' 三种形态，
+ * 统一补成 https 网址；补不出主机名的返回空串，由调用方当作"没有官网"。
+ */
+function toHttpUrl(value) {
+  const raw = String(value || '').trim()
+  if (raw === '') return ''
+  const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
+  try {
+    const url = new URL(withScheme)
+    if (!url.hostname.includes('.')) return ''
+    return url.toString()
+  } catch {
+    return ''
+  }
 }
 
 /** 电话既可以存字符串，也可以存 { value, channel, verifiedAt }。读取时统一成后一种。 */
@@ -722,151 +749,830 @@ export class TradeLeadService {
     })
   }
 
+  // ---------- S4 深挖：域名定位 / 邮箱验证 / 联系人收割 ----------
+  //
+  // 三个动作的共同节奏是「先读、再联网、最后一次性落盘」。
+  // 联网阶段放在 store 队列外面：一次抓四五个页面、跑十几条 SMTP，
+  // 如果放在 mutate 里，界面和其他工具的所有读写会一起卡住。
+  // 写盘阶段只做内存计算，一个 mutate 写完，一次 persist。
+
+  /**
+   * 四级域名定位。
+   *
+   * 候选顺序由 domain.js 决定（邮箱域名 > 慧思 www > SERP 精确 > SERP 特征 > 拼猜），
+   * 这里按顺序抓首页做身份判定，第一次 confirmed 就停，省掉后面的抓取预算。
+   *
+   * 落盘按判定分级，原因是 domain 会进评分：
+   * - confirmed 写 domain + website；
+   * - likely 只补 website，不写 domain；
+   * - related_entity / none 都不写，只在 domainStatus 留判定给人工复核。
+   * account.key 不动：它是合并去重的键，改成域名可能与已有账户撞键。
+   */
+  async researchDomain(accountId, options = {}) {
+    const snapshot = await this.store.read()
+    const account = snapshot.accounts[accountId]
+    if (!account) throw new Error(`账户不存在：${accountId}`)
+
+    const name = String(account.name || '')
+    if (account.domain && !options.force) {
+      return { accountId, name, skipped: true, reason: '已有域名', domain: account.domain }
+    }
+    if (name.trim() === '') {
+      return { accountId, name, skipped: true, reason: '账户没有公司名，无法生成域名候选' }
+    }
+
+    // 已知邮箱的域名权重最高：这些地址是从真实通信里拿到的，不会骗人。
+    const emailDomains = [
+      ...Object.values(snapshot.contacts)
+        .filter((c) => c.accountId === accountId)
+        .flatMap((c) => (c.emails || []).map((e) => String(e.address || '').split('@')[1] || '')),
+      ...(Array.isArray(options.emailDomains) ? options.emailDomains : []),
+    ].filter(Boolean)
+
+    let plan
+    try {
+      plan = generateDomainCandidates({
+        companyName: name,
+        huisiSite: account.website || '',
+        emailDomains,
+        googleHits: Array.isArray(options.googleHits) ? options.googleHits : [],
+        aliases: Array.isArray(options.aliases) ? options.aliases : [],
+      })
+    } catch (error) {
+      return { accountId, name, error: `生成域名候选失败：${error.message}` }
+    }
+    if (plan.candidates.length === 0) {
+      return { accountId, name, verdict: 'none', reason: '没有生成任何候选域名', candidates: [] }
+    }
+
+    const fetchPage = typeof options.fetchPage === 'function' ? options.fetchPage : fetchPageNetwork
+    const maxCandidates = Number.isFinite(options.maxCandidates) ? options.maxCandidates : 4
+    const attempts = []
+    let confirmed = null
+    let likely = null
+    let related = null
+
+    for (const candidate of plan.candidates.slice(0, Math.max(1, maxCandidates))) {
+      // 裸域抓不到时补一次 www。实测 liteon.com、fct.vn、mabuchi-motor.com 的裸域
+      // 分别是连接重置、超时、域名不存在，加 www 全部 200，两个写法的 DNS 记录并不总是同时存在。
+      const urls = [candidate.proxyUrl, `https://www.${candidate.domain}`]
+      let page
+      let usedUrl = urls[0]
+      try {
+        page = await fetchPage(urls[0], { timeoutMs: options.timeoutMs })
+        if (page && page.fetched === false) {
+          const retry = await fetchPage(urls[1], { timeoutMs: options.timeoutMs })
+          if (retry && retry.fetched === true) {
+            page = retry
+            usedUrl = urls[1]
+          }
+        }
+      } catch (error) {
+        page = { fetched: false, error: error.message }
+      }
+
+      let judge
+      try {
+        judge = judgeDomainIdentity({
+          companyName: name,
+          featureWords: plan.featureWords,
+          placeWords: plan.placeWords,
+          aliases: Array.isArray(options.aliases) ? options.aliases : [],
+          candidateDomain: candidate.domain,
+          page,
+        })
+      } catch (error) {
+        judge = { verdict: 'none', basis: `身份判定失败：${error.message}`, matchedWords: [], signals: {} }
+      }
+
+      const attempt = {
+        domain: candidate.domain,
+        tier: candidate.tier,
+        reason: candidate.reason,
+        url: usedUrl,
+        verdict: judge.verdict,
+        basis: judge.basis,
+        matchedWords: judge.matchedWords || [],
+        fetched: page?.fetched === true,
+        pageStatus: Number.isFinite(page?.status) ? page.status : null,
+        pageError: page?.error || '',
+        bodyLength: page?.bodyText ? page.bodyText.length : 0,
+        signals: judge.signals || {},
+      }
+      attempts.push(attempt)
+
+      if (judge.verdict === 'confirmed') {
+        confirmed = attempt
+        break
+      }
+      if (judge.verdict === 'likely' && !likely) likely = attempt
+      if (judge.verdict === 'related_entity' && !related) related = attempt
+    }
+
+    const chosen = confirmed || likely || related
+    const verdict = confirmed ? 'confirmed' : (likely ? 'likely' : (related ? 'related_entity' : 'none'))
+    const now = isoNow()
+    // 本轮有没有真的抓到页面。全部候选都抓取失败时不能推翻上一轮的结论：
+    // 实测 liteon.com 的裸域是连接重置，www 写法则时通时断，一次网络抖动
+    // 就把确认过的域名撤回，等于用噪音覆盖证据。
+    const pageFetched = attempts.some((a) => a.bodyLength > 0)
+
+    return this.store.mutate((state) => {
+      const target = state.accounts[accountId]
+      if (!target) throw new Error(`账户不存在：${accountId}`)
+
+      // 重跑时若上一轮的 domain 是本模块自己写的，而这一轮不再是 confirmed，
+      // 必须把它撤回。否则判定规则收紧后，旧域名会一直留在账户上继续贡献评分。
+      // 只撤自己写的（domainStatus.domain 与 account.domain 相同），不碰人工填的。
+      // 本轮一个页面都没抓到时保持原样，让上一轮的证据继续有效。
+      const previous = target.domainStatus && typeof target.domainStatus === 'object'
+        ? target.domainStatus
+        : null
+      let droppedDomain = ''
+      let keptDomain = ''
+      if (!confirmed && previous && previous.verdict === 'confirmed' && previous.domain === target.domain) {
+        if (pageFetched) {
+          droppedDomain = target.domain
+          target.domain = ''
+        } else {
+          keptDomain = target.domain
+        }
+      }
+
+      target.domainCandidates = attempts
+      target.domainStatus = {
+        verdict,
+        domain: chosen?.domain || '',
+        basis: chosen?.basis || '所有候选都没抓到可用页面',
+        checkedAt: now,
+      }
+      if (droppedDomain) {
+        target.domainStatus.droppedDomain = droppedDomain
+        target.domainStatus.droppedReason = `本轮判定 ${verdict}，撤回上一轮写入的 domain`
+      }
+      if (keptDomain) {
+        // 保留上一轮的结论，不让网络抖动把已确认的域名撤掉。
+        // 撤回条件必须能复现：本轮抓到过页面且判定不是 confirmed。
+        target.domainStatus = {
+          verdict: previous.verdict,
+          domain: previous.domain,
+          basis: previous.basis,
+          checkedAt: now,
+          keptFrom: previous.checkedAt || '',
+          keptReason: `本轮 ${attempts.length} 个候选全部抓取失败，保留上一轮判定`,
+        }
+      }
+
+      let evidence = null
+      if (confirmed) {
+        target.domain = confirmed.domain
+        if (!target.website) target.website = confirmed.url
+        evidence = {
+          source: confirmed.url,
+          at: now,
+          method: 'official_site',
+          strength: 'strong',
+          note: `域名判定 confirmed（${confirmed.reason}）：${confirmed.basis}`,
+        }
+      } else if (likely) {
+        // likely 只补 website：domain 会加到评分里，没确认的不能白送分
+        if (!target.website) target.website = likely.url
+        evidence = {
+          source: likely.url,
+          at: now,
+          method: 'official_site',
+          strength: 'weak',
+          note: `域名判定 likely（${likely.reason}），未确认，仅补 website：${likely.basis}`,
+        }
+      }
+      if (evidence) {
+        target.evidence = Array.isArray(target.evidence) ? target.evidence : []
+        const dup = target.evidence.some((e) => e && e.source === evidence.source && e.method === evidence.method)
+        if (!dup) target.evidence.push(evidence)
+      }
+
+      return {
+        accountId,
+        name,
+        verdict: keptDomain ? previous.verdict : verdict,
+        domain: target.domain || '',
+        website: target.website || '',
+        droppedDomain,
+        keptDomain,
+        featureWords: plan.featureWords,
+        placeWords: plan.placeWords,
+        candidates: attempts,
+      }
+    })
+  }
+
+  /**
+   * S5 邮箱验证：MX 查询加 SMTP 探测。
+   *
+   * 结论只落五种状态。SMTP 拒绝分不清「地址不存在」和「本机被对方封了」，
+   * 实测 358 条探测里有 147 条是本机 IP 被拒（41%），判成 smtp_invalid
+   * 会把整批能用的地址判死。所以 5.7.x / Client host / blocked 一律记 timeout。
+   * catch-all 单独记 catchall，既不算有效也不算无效。
+   * 判定无效的地址留档标记，不删除。
+   */
+  async verifyAccountEmails(accountId, options = {}) {
+    const snapshot = await this.store.read()
+    const account = snapshot.accounts[accountId]
+    if (!account) throw new Error(`账户不存在：${accountId}`)
+
+    const force = options.force === true
+    const maxEmails = Number.isFinite(options.maxEmails) ? options.maxEmails : 50
+    const gapMs = Number.isFinite(options.gapMs) ? options.gapMs : 1200
+    const skipStatuses = force ? [] : EMAIL_READY_STATUSES
+
+    const targets = []
+    const skipped = []
+    for (const contact of Object.values(snapshot.contacts)) {
+      if (contact.accountId !== accountId) continue
+      for (const email of contact.emails || []) {
+        const address = String(email.address || '').trim().toLowerCase()
+        if (!address.includes('@')) continue
+        if (skipStatuses.includes(email.verifyStatus) && !force) {
+          skipped.push({ contactId: contact.id, address, reason: `已是 ${email.verifyStatus}` })
+          continue
+        }
+        if (targets.some((t) => t.address === address)) continue
+        targets.push({ contactId: contact.id, address })
+      }
+    }
+
+    const batch = targets.slice(0, Math.max(0, maxEmails))
+    const rest = targets.slice(batch.length)
+
+    const resolveMx = typeof options.resolveMx === 'function' ? options.resolveMx : dnsResolveMx
+    // mailverify 按 (host, port) 调 connect，node:net 是 (port, host)，顺序必须换过来
+    const connect = typeof options.connect === 'function'
+      ? options.connect
+      : (host, port) => createConnection(port, host)
+
+    // 同一批次共享 catch-all 缓存：一个域只探测一次，否则「全收」的域每个地址都要白探两条
+    const catchAllCache = new Map()
+    const results = []
+    for (let i = 0; i < batch.length; i += 1) {
+      const item = batch[i]
+      if (i > 0 && gapMs > 0) await new Promise((resolve) => { setTimeout(resolve, gapMs) })
+      let outcome
+      try {
+        outcome = await verifyAddressNetwork({
+          address: item.address,
+          fromAddress: options.fromAddress,
+          heloName: options.heloName,
+          timeoutMs: options.timeoutMs,
+          catchAllCache,
+        }, { resolveMx, connect })
+      } catch (error) {
+        outcome = { status: 'timeout', outcome: 'NET_ERROR', note: `探测异常：${error.message}` }
+      }
+      results.push({
+        contactId: item.contactId,
+        address: item.address,
+        status: outcome.status,
+        outcome: outcome.outcome || '',
+        code: outcome.code || '',
+        message: outcome.message || '',
+        note: outcome.note || '',
+      })
+    }
+
+    const now = isoNow()
+    const counts = {}
+    for (const item of results) counts[item.status] = (counts[item.status] || 0) + 1
+
+    const written = options.dryRun === true
+      ? results
+      : await this.store.mutate((state) => {
+        const touchedAccounts = new Set()
+        const applied = []
+        for (const item of results) {
+          const contact = state.contacts[item.contactId]
+          if (!contact) continue
+          const email = (contact.emails || []).find((e) => e.address === item.address)
+          if (!email) continue
+          email.verifyStatus = item.status
+          email.verifiedAt = now
+          // 退信/不通的地址留档但标死，不删除
+          if (item.status === 'hard_bounce' || item.status === 'smtp_invalid') email.deadAt = now
+          contact.quality = assessContactQuality(contact)
+          touchedAccounts.add(contact.accountId)
+          applied.push({ contactId: item.contactId, address: item.address, status: item.status })
+        }
+        for (const id of touchedAccounts) this.refreshAccountContacts(state, id)
+        return applied
+      })
+
+    return {
+      accountId,
+      name: account.name,
+      checked: results.length,
+      counts,
+      deferred: rest.length,
+      skipped,
+      results: written,
+    }
+  }
+
+  /**
+   * 环球搜联系人收割。
+   *
+   * 接口只按公司名和官网查，不认账户 id，所以查到的东西必须靠 mapToContactInputs
+   * 归并同名同部门的人，再交给 upsertContact 的内核落盘。
+   * 映射层故意不给 functionTags 和 isDecisionMaker，职能由本文件的既有规则重判，
+   * 映射层给值会把人工判断覆盖掉。
+   */
+  async harvestFromQhs(accountId, options = {}) {
+    const snapshot = await this.store.read()
+    const account = snapshot.accounts[accountId]
+    if (!account) throw new Error(`账户不存在：${accountId}`)
+
+    const token = String(options.token || '').trim()
+    if (!options.client && token === '') {
+      return {
+        accountId,
+        name: account.name,
+        skipped: true,
+        reason: '缺少环球搜 token（浏览器 sessionStorage[Admin-Token]，约 12 小时失效）',
+      }
+    }
+
+    let client
+    try {
+      client = options.client || createQhsClient({
+        token,
+        baseUrl: options.baseUrl,
+        timeoutMs: options.timeoutMs,
+        minIntervalMs: options.minIntervalMs,
+        fetchImpl: options.fetchImpl,
+      })
+    } catch (error) {
+      return { accountId, name: account.name, error: `创建客户端失败：${error.message}` }
+    }
+
+    let response
+    try {
+      response = await client.companyBaseInfo({
+        // type 只能是 all：official 这个分支对任何公司都返回 0 行
+        type: 'all',
+        company: account.name,
+        website: account.website || account.domain || '',
+        country: options.country || account.country || '',
+      })
+    } catch (error) {
+      return { accountId, name: account.name, error: `接口调用失败：${error.message}` }
+    }
+    if (!response || response.ok !== true) {
+      return {
+        accountId,
+        name: account.name,
+        error: `接口返回失败：${response?.msg || response?.code || '未知原因'}`,
+        needsRelogin: response?.needsRelogin === true,
+      }
+    }
+
+    const mapped = mapToContactInputs(response.data, {
+      accountId,
+      accountDomain: account.domain || '',
+      companyName: account.name,
+      now: isoNow(),
+      sourceUrl: options.sourceUrl || `qhs://company/${encodeURIComponent(account.name)}`,
+    })
+
+    if (options.dryRun === true) {
+      return {
+        accountId,
+        name: account.name,
+        dryRun: true,
+        stats: mapped.stats,
+        warnings: mapped.warnings,
+        contacts: mapped.contacts,
+      }
+    }
+
+    const write = await this.store.mutate((state) => {
+      let created = 0
+      let updated = 0
+      for (const contact of mapped.contacts) {
+        const before = Object.keys(state.contacts).length
+        this.applyContactInput(state, { ...contact, accountId })
+        if (Object.keys(state.contacts).length > before) created += 1
+        else updated += 1
+      }
+      return { created, updated }
+    })
+
+    return {
+      accountId,
+      name: account.name,
+      stats: mapped.stats,
+      written: write,
+      warnings: mapped.warnings,
+    }
+  }
+
+  /**
+   * 官网与搜索页收割。
+   *
+   * 抓首页、提取联系方式、按分数取联系页再抓，最多三页，对应任务包的单公司预算。
+   * Google 结果页不能用 Node 直接抓（返回的是 JS 跳转壳），所以 SERP 有两个注入口：
+   * options.serpHtml 给定一份页面 HTML，options.serpProvider 给一个取页函数。
+   * 两个都没给就跳过搜索阶段，报告里写明，不假装抓过。
+   *
+   * 一个页面产出一条「页面联系人」：页面上的人名邮箱、总机、WhatsApp 都属于这个页面，
+   * 拆成多条会让同一条线索的通道被分散到几个人身上。
+   */
+  async harvestFromSite(accountId, options = {}) {
+    const snapshot = await this.store.read()
+    const account = snapshot.accounts[accountId]
+    if (!account) throw new Error(`账户不存在：${accountId}`)
+
+    const startUrl = toHttpUrl(options.url || account.website || account.domain || '')
+    if (startUrl === '') {
+      return { accountId, name: account.name, skipped: true, reason: '账户没有官网也没有域名，无法抓取' }
+    }
+
+    const domain = account.domain || normalizeDomain(startUrl)
+    const fetchPage = typeof options.fetchPage === 'function' ? options.fetchPage : fetchPageNetwork
+    const maxPages = Number.isFinite(options.maxPages) ? options.maxPages : 3
+    const pages = []
+
+    const visit = async (url, channel) => {
+      let page
+      try {
+        page = await fetchPage(url, { timeoutMs: options.timeoutMs })
+        // 裸域打不开时补一次 www：实测 liteon.com 裸域连接重置、www 正常，
+        // 官网页收割如果只试一种写法，一半账户会白白报抓取失败。
+        // 只对「主机名就是域名本身」的首页 URL 生效，子域与内页不重试。
+        if ((!page || page.fetched === false) && /^https?:\/\/[^/]+\/?$/i.test(url)) {
+          const withWww = url.replace(/^(https?:\/\/)(?!www\.)/i, '$1www.')
+          if (withWww !== url) {
+            const retry = await fetchPage(withWww, { timeoutMs: options.timeoutMs })
+            if (retry && retry.fetched === true) page = retry
+          }
+        }
+      } catch (error) {
+        pages.push({ url, channel, ok: false, error: error.message })
+        return null
+      }
+      if (!page || page.fetched === false) {
+        pages.push({ url, channel, ok: false, error: page?.error || '页面抓取失败' })
+        return null
+      }
+      const data = extractContacts(page.html, { domain, pageUrl: page.finalUrl || url })
+      pages.push({
+        url,
+        channel,
+        ok: true,
+        status: page.status ?? null,
+        title: page.title || '',
+        emails: data.emails.length,
+        phones: data.phones.length,
+        whatsapp: data.whatsapp.length,
+        linkedin: data.linkedin.length,
+      })
+      return { url, channel, data, page }
+    }
+
+    const first = await visit(startUrl, 'official_site')
+    const harvested = []
+    if (first) {
+      harvested.push(first)
+      for (const link of rankContactPages(first.data.contactPageLinks, { maxPages })) {
+        if (harvested.some((h) => h.url === link.url)) continue
+        if (pages.length > maxPages) break
+        const next = await visit(link.url, 'official_site')
+        if (next) harvested.push(next)
+      }
+    }
+
+    // SERP：只取自然结果，同域名的排在前，最多再抓两页
+    let serpInfo = { used: false, results: 0, reason: '未提供搜索页' }
+    const serpHtml = typeof options.serpHtml === 'string' ? options.serpHtml : ''
+    const serpProvider = typeof options.serpProvider === 'function' ? options.serpProvider : null
+    let serpHtmls = serpHtml ? [serpHtml] : []
+    if (serpHtmls.length === 0 && serpProvider) {
+      const queries = Array.isArray(options.serpQueries) && options.serpQueries.length > 0
+        ? options.serpQueries
+        : (domain ? [`"@${domain}"`] : [])
+      for (const query of queries.slice(0, 3)) {
+        try {
+          const html = await serpProvider({ query, domain })
+          if (typeof html === 'string' && html) serpHtmls.push(html)
+        } catch (error) {
+          serpInfo.reason = `搜索失败：${error.message}`
+        }
+      }
+    }
+    if (serpHtmls.length > 0) {
+      const hits = []
+      for (const html of serpHtmls) hits.push(...parseSerp(html))
+      // 只抓自家域名。`"@域名"` 搜出来的结果里同名别家公司、目录站、招聘站都有，
+      // 抓它们的联系页就是把别人的邮箱记到本账户名下。实测 `"@hopluccorp.vn"`
+      // 的 6 条结果里 5 条是同名建筑公司的页面。
+      const ownDomain = (hit) => {
+        const hitDomain = normalizeDomain(hit.url)
+        return hitDomain === domain || hitDomain.endsWith(`.${domain}`)
+      }
+      const ownHits = hits.filter(ownDomain)
+      const seen = new Set()
+      const picked = []
+      for (const hit of ownHits) {
+        if (!hit || !hit.url || seen.has(hit.url)) continue
+        seen.add(hit.url)
+        picked.push(hit)
+        if (picked.length >= 2) break
+      }
+      serpInfo = {
+        used: true,
+        results: hits.length,
+        ownDomain: ownHits.length,
+        skipped: hits.length - ownHits.length,
+        picked: picked.map((h) => h.url),
+      }
+      for (const hit of picked) {
+        if (harvested.some((h) => h.url === hit.url)) continue
+        const next = await visit(hit.url, 'google_search')
+        if (next) harvested.push(next)
+      }
+    }
+
+    // 每个抓到的页面合成一条联系人记录。
+    // 先按邮箱/电话求并集再落库：同一个 info@ 会同时出现在首页、联系页和
+    // 搜索结果页，逐页落库就是三份一样的记录，等于自己造重复。
+    const pageInputs = []
+    for (const page of harvested) {
+      const emails = []
+      for (const item of page.data.emails) {
+        const address = String(item.address || '').trim().toLowerCase()
+        if (address.includes('@') && !emails.some((e) => e.address === address)) {
+          emails.push({ address, channel: page.channel })
+        }
+      }
+      const phones = []
+      for (const item of [...page.data.phones, ...page.data.hotlines]) {
+        const value = String(item.value || item.normalized || '').trim()
+        if (value && !phones.some((p) => p.value === value)) phones.push({ value, channel: page.channel })
+      }
+      const whatsapp = String(page.data.whatsapp[0]?.value || page.data.whatsapp[0] || '').trim()
+      // site.js 的 socials.zalo 存的是 { url, handle }，不是字符串
+      const zaloItem = page.data.socials.zalo[0]
+      const zalo = String(
+        (zaloItem && typeof zaloItem === 'object' ? zaloItem.url || zaloItem.handle : zaloItem) || '',
+      ).trim()
+      if (emails.length === 0 && phones.length === 0 && !whatsapp && !zalo) continue
+      pageInputs.push({
+        url: page.url,
+        emails,
+        phones,
+        whatsapp,
+        zalo,
+        channel: page.channel,
+        method: page.channel === 'google_search' ? 'google_serp' : 'official_site',
+      })
+    }
+
+    // 求并集：共享任一邮箱或电话的页面是同一条线索
+    for (let i = 0; i < pageInputs.length; i += 1) {
+      for (let j = i + 1; j < pageInputs.length; j += 1) {
+        const a = pageInputs[i]
+        const b = pageInputs[j]
+        if (!a || !b) continue
+        const shared = a.emails.some((x) => b.emails.some((y) => y.address === x.address))
+          || a.phones.some((x) => b.phones.some((y) => y.value === x.value))
+        if (!shared) continue
+        for (const email of b.emails) {
+          if (!a.emails.some((x) => x.address === email.address)) a.emails.push(email)
+        }
+        for (const phone of b.phones) {
+          if (!a.phones.some((x) => x.value === phone.value)) a.phones.push(phone)
+        }
+        if (!a.whatsapp) a.whatsapp = b.whatsapp
+        if (!a.zalo) a.zalo = b.zalo
+        pageInputs[j] = null
+      }
+    }
+
+    const inputs = []
+    for (const page of pageInputs) {
+      if (!page) continue
+      // 有邮箱时用邮箱做键，重复收割才能命中同一条记录；
+      // 没有邮箱才退回页面 URL，避免不同页面的电话被并成一个人。
+      const firstEmail = page.emails[0]?.address || ''
+      inputs.push({
+        key: firstEmail ? `mail:${firstEmail}` : `site:${page.url}`,
+        name: '',
+        emails: page.emails,
+        phones: page.phones,
+        whatsapp: page.whatsapp,
+        zalo: page.zalo,
+        channel: page.channel,
+        method: page.method,
+        sourceUrl: page.url,
+      })
+    }
+
+    if (options.dryRun === true) {
+      return { accountId, name: account.name, startUrl, pages, serp: serpInfo, dryRun: true, contacts: inputs }
+    }
+
+    const write = inputs.length === 0
+      ? { created: 0, updated: 0 }
+      : await this.store.mutate((state) => {
+        let created = 0
+        let updated = 0
+        for (const input of inputs) {
+          const before = Object.keys(state.contacts).length
+          this.applyContactInput(state, { ...input, accountId })
+          if (Object.keys(state.contacts).length > before) created += 1
+          else updated += 1
+        }
+        return { created, updated }
+      })
+
+    return {
+      accountId,
+      name: account.name,
+      startUrl,
+      pages,
+      serp: serpInfo,
+      written: write,
+    }
+  }
+
   // ---------- 联系人（S4） ----------
 
   async upsertContact(input) {
-    return this.store.mutate((state) => {
-      const account = state.accounts[input.accountId]
-      if (!account) throw new Error(`账户不存在：${input.accountId}`)
+    return this.store.mutate((state) => this.applyContactInput(state, input))
+  }
 
-      const domain = account.domain
-      const key = input.linkedin || `${(input.name || '').toLowerCase()}|${domain}`
-      let contact = Object.values(state.contacts).find(
-        (c) => c.accountId === input.accountId && c.key === key,
+  /**
+   * upsertContact 的同步内核。
+   * 收割类方法一次写几十个联系人，如果每条都独立 mutate，就是几十次整表落盘。
+   * 这里拆出来让它们共用同一份状态、只 persist 一次。
+   */
+  applyContactInput(state, input) {
+    const account = state.accounts[input.accountId]
+    if (!account) throw new Error(`账户不存在：${input.accountId}`)
+
+    const domain = account.domain
+    // key 可以由调用方指定：官网收割没有姓名，按页面分条才不会被并成一个人。
+    // 没有姓名时不能退回 name|domain，否则所有无名邮箱会并成同一个人；
+    // 这时用第一个邮箱做身份，无名且无邮箱的才落到 anon 兜底。
+    const firstEmail = (input.emails || [])
+      .map((raw) => String(typeof raw === 'string' ? raw : raw?.address || '').trim().toLowerCase())
+      .find((address) => address.includes('@'))
+    const fallbackKey = input.name
+      ? `${input.name.toLowerCase()}|${domain}`
+      : firstEmail ? `mail:${firstEmail}` : `anon|${domain}`
+    const key = input.key || input.linkedin || fallbackKey
+    let contact = Object.values(state.contacts).find(
+      (c) => c.accountId === input.accountId && c.key === key,
+    )
+    // 无名记录补一次邮箱匹配：先用页面 URL 做键，后来改成用邮箱做键，
+    // 同一个 info@ 会因此多出一条。只并「无名且同邮箱」的记录，
+    // 有名有姓的人即使共用角色邮箱也不能被并掉。
+    if (!contact && !input.name && firstEmail) {
+      contact = Object.values(state.contacts).find(
+        (c) => c.accountId === input.accountId
+          && !c.name
+          && (c.emails || []).some((e) => e && e.address === firstEmail),
       )
+    }
 
-      // 职能标签：调用方可以直接给 functionTags（多标签），否则按职位判定。
-      // 角色不再是单值：同一个人可以既是采购经办又是前台窗口，两个标签都保留。
-      const tagInfo = Array.isArray(input.functionTags) && input.functionTags.length > 0
-        ? {
-          functionTags: input.functionTags.filter((x) => FUNCTION_TAGS.includes(x)),
-          basis: input.tagBasis || '人工指定',
-          confidence: 1,
-        }
-        : classifyFunctionTags(input.title, {
-          department: input.department,
-          companySize: account.companySize || null,
-        })
-
-      // 决策人三态：人工给的值优先，否则系统按标签与公司规模给建议。
-      // null 表示「判断不了」，与 false（明确不是）不同——判成 false 会让真决策人永远不被跟进。
-      let isDecisionMaker
-      let decisionMakerBasis
-      if (input.isDecisionMaker === true || input.isDecisionMaker === false || input.isDecisionMaker === null) {
-        isDecisionMaker = input.isDecisionMaker
-        decisionMakerBasis = input.decisionMakerBasis || '人工指定'
-      } else {
-        const sug = suggestDecisionMaker(tagInfo.functionTags, { companySize: account.companySize || null })
-        isDecisionMaker = sug.isDecisionMaker
-        decisionMakerBasis = sug.basis
+    // 职能标签：调用方可以直接给 functionTags（多标签），否则按职位判定。
+    // 角色不再是单值：同一个人可以既是采购经办又是前台窗口，两个标签都保留。
+    const tagInfo = Array.isArray(input.functionTags) && input.functionTags.length > 0
+      ? {
+        functionTags: input.functionTags.filter((x) => FUNCTION_TAGS.includes(x)),
+        basis: input.tagBasis || '人工指定',
+        confidence: 1,
       }
-      // 人工确认过的决策人判断不再被系统改写
-      const decisionMakerVerifiedBy = input.decisionMakerVerifiedBy
-        || (input.isDecisionMaker !== undefined ? 'human' : '')
+      : classifyFunctionTags(input.title, {
+        department: input.department,
+        companySize: account.companySize || null,
+      })
 
-      // 关系标签：与职能正交。默认未接触。
-      const relationship = RELATIONSHIPS.includes(input.relationship)
-        ? input.relationship
-        : 'untouched'
+    // 决策人三态：人工给的值优先，否则系统按标签与公司规模给建议。
+    // null 表示「判断不了」，与 false（明确不是）不同——判成 false 会让真决策人永远不被跟进。
+    let isDecisionMaker
+    let decisionMakerBasis
+    if (input.isDecisionMaker === true || input.isDecisionMaker === false || input.isDecisionMaker === null) {
+      isDecisionMaker = input.isDecisionMaker
+      decisionMakerBasis = input.decisionMakerBasis || '人工指定'
+    } else {
+      const sug = suggestDecisionMaker(tagInfo.functionTags, { companySize: account.companySize || null })
+      isDecisionMaker = sug.isDecisionMaker
+      decisionMakerBasis = sug.basis
+    }
+    // 人工确认过的决策人判断不再被系统改写
+    const decisionMakerVerifiedBy = input.decisionMakerVerifiedBy
+      || (input.isDecisionMaker !== undefined ? 'human' : '')
 
-      const emails = (input.emails || []).map((raw) => {
-        const address = typeof raw === 'string' ? raw : raw.address
-        return {
-          address: String(address || '').trim().toLowerCase(),
-          // 类型判定要带域名：否则 acme@acme.com 会被当成人名邮箱
-          type: (typeof raw === 'object' && raw.type) || classifyEmailType(address, domain),
-          verifyStatus: (typeof raw === 'object' && raw.verifyStatus) || 'unverified',
-          verifiedAt: (typeof raw === 'object' && raw.verifiedAt) || null,
-          // 这个地址是从哪个渠道拿到的，决定它可信不可信
-          channel: (typeof raw === 'object' && raw.channel) || input.channel || 'google_search',
-          source: (typeof raw === 'object' && raw.source) || input.sourceUrl || '',
-        }
-      }).filter((e) => e.address.includes('@'))
+    // 关系标签：与职能正交。默认未接触。
+    const relationship = RELATIONSHIPS.includes(input.relationship)
+      ? input.relationship
+      : 'untouched'
 
-      if (!contact) {
-        const id = this.store.nextId('contact')
-        contact = {
-          id,
-          key,
-          accountId: input.accountId,
-          name: input.name || '',
-          title: input.title || '',
-          department: input.department || '',
-          // 多标签替代原来的单一 role。保留 role 字段仅作历史兼容，新逻辑不读它。
-          functionTags: tagInfo.functionTags,
-          tagBasis: tagInfo.basis,
-          tagConfidence: tagInfo.confidence ?? 0.5,
-          isDecisionMaker,
-          decisionMakerBasis,
-          decisionMakerVerifiedBy,
-          relationship,
-          language: input.language || '',
-          timezone: input.timezone || '',
-          emails,
-          phones: normalizePhones(input.phones),
-          whatsapp: input.whatsapp || '',
-          // 社交通道各自独立。存空串表示没找到，不表示没有。
-          zalo: input.zalo || '',
-          telegram: input.telegram || '',
-          line: input.line || '',
-          kakao: input.kakao || '',
-          wechat: input.wechat || '',
-          linkedin: input.linkedin || '',
-          // 这个人的来源渠道：邮箱、电话各自带 channel 时以各自的为准，
-          // 这里记录"这个人整条记录是从哪拿到的"，用作没有单通道来源时的兜底。
-          sourceChannel: input.channel || '',
-          evidence: [{
-            source: input.sourceUrl || input.linkedin || '',
-            at: isoNow(),
-            method: input.method || 'manual',
-            strength: input.sourceUrl || input.linkedin ? 'strong' : 'weak',
-          }],
-        }
-        state.contacts[contact.id] = contact
-      } else {
-        if (input.name) contact.name = input.name
-        if (input.title || Array.isArray(input.functionTags)) {
-          if (input.title) contact.title = input.title
-          contact.functionTags = tagInfo.functionTags
-          contact.tagBasis = tagInfo.basis
-          contact.tagConfidence = tagInfo.confidence ?? 0.5
-        }
-        if (input.department) contact.department = input.department
-        // 决策人只在该字段被显式给出时更新，避免改个邮箱把人工判定冲掉
-        if (input.isDecisionMaker !== undefined) {
-          contact.isDecisionMaker = isDecisionMaker
-          contact.decisionMakerBasis = decisionMakerBasis
-          contact.decisionMakerVerifiedBy = decisionMakerVerifiedBy
-        }
-        if (RELATIONSHIPS.includes(input.relationship)) contact.relationship = relationship
-        for (const email of emails) {
-          const existing = contact.emails.find((e) => e.address === email.address)
-          if (existing) Object.assign(existing, email)
-          else contact.emails.push(email)
-        }
-        if (input.phones?.length) {
-          // 电话可以重复采集，按号码去重；后采到的渠道信息覆盖先前的
-          const merged = normalizePhones(contact.phones)
-          for (const phone of normalizePhones(input.phones)) {
-            const existing = merged.find((p) => p.value === phone.value)
-            if (existing) Object.assign(existing, phone)
-            else merged.push(phone)
-          }
-          contact.phones = merged
-        }
-        if (input.whatsapp) contact.whatsapp = input.whatsapp
-        for (const key of SOCIAL_FIELDS) {
-          if (input[key]) contact[key] = input[key]
-        }
-        if (input.channel) contact.sourceChannel = input.channel
-        if (input.linkedin) contact.linkedin = input.linkedin
+    const emails = (input.emails || []).map((raw) => {
+      const address = typeof raw === 'string' ? raw : raw.address
+      return {
+        address: String(address || '').trim().toLowerCase(),
+        // 类型判定要带域名：否则 acme@acme.com 会被当成人名邮箱
+        type: (typeof raw === 'object' && raw.type) || classifyEmailType(address, domain),
+        verifyStatus: (typeof raw === 'object' && raw.verifyStatus) || 'unverified',
+        verifiedAt: (typeof raw === 'object' && raw.verifiedAt) || null,
+        // 这个地址是从哪个渠道拿到的，决定它可信不可信
+        channel: (typeof raw === 'object' && raw.channel) || input.channel || 'google_search',
+        source: (typeof raw === 'object' && raw.source) || input.sourceUrl || '',
       }
+    }).filter((e) => e.address.includes('@'))
 
-      // 每次改动都重算这个人的可信度，并写回账户汇总
-      contact.quality = assessContactQuality(contact)
-      this.refreshAccountContacts(state, input.accountId)
-      return contact
-    })
+    if (!contact) {
+      const id = this.store.nextId('contact')
+      contact = {
+        id,
+        key,
+        accountId: input.accountId,
+        name: input.name || '',
+        title: input.title || '',
+        department: input.department || '',
+        // 多标签替代原来的单一 role。保留 role 字段仅作历史兼容，新逻辑不读它。
+        functionTags: tagInfo.functionTags,
+        tagBasis: tagInfo.basis,
+        tagConfidence: tagInfo.confidence ?? 0.5,
+        isDecisionMaker,
+        decisionMakerBasis,
+        decisionMakerVerifiedBy,
+        relationship,
+        language: input.language || '',
+        timezone: input.timezone || '',
+        emails,
+        phones: normalizePhones(input.phones),
+        whatsapp: input.whatsapp || '',
+        // 社交通道各自独立。存空串表示没找到，不表示没有。
+        zalo: input.zalo || '',
+        telegram: input.telegram || '',
+        line: input.line || '',
+        kakao: input.kakao || '',
+        wechat: input.wechat || '',
+        linkedin: input.linkedin || '',
+        // 这个人的来源渠道：邮箱、电话各自带 channel 时以各自的为准，
+        // 这里记录"这个人整条记录是从哪拿到的"，用作没有单通道来源时的兜底。
+        sourceChannel: input.channel || '',
+        evidence: [{
+          source: input.sourceUrl || input.linkedin || '',
+          at: isoNow(),
+          method: input.method || 'manual',
+          strength: input.sourceUrl || input.linkedin ? 'strong' : 'weak',
+        }],
+      }
+      state.contacts[contact.id] = contact
+    } else {
+      if (input.name) contact.name = input.name
+      if (input.title || Array.isArray(input.functionTags)) {
+        if (input.title) contact.title = input.title
+        contact.functionTags = tagInfo.functionTags
+        contact.tagBasis = tagInfo.basis
+        contact.tagConfidence = tagInfo.confidence ?? 0.5
+      }
+      if (input.department) contact.department = input.department
+      // 决策人只在该字段被显式给出时更新，避免改个邮箱把人工判定冲掉
+      if (input.isDecisionMaker !== undefined) {
+        contact.isDecisionMaker = isDecisionMaker
+        contact.decisionMakerBasis = decisionMakerBasis
+        contact.decisionMakerVerifiedBy = decisionMakerVerifiedBy
+      }
+      if (RELATIONSHIPS.includes(input.relationship)) contact.relationship = relationship
+      for (const email of emails) {
+        const existing = contact.emails.find((e) => e.address === email.address)
+        if (existing) Object.assign(existing, email)
+        else contact.emails.push(email)
+      }
+      if (input.phones?.length) {
+        // 电话可以重复采集，按号码去重；后采到的渠道信息覆盖先前的
+        const merged = normalizePhones(contact.phones)
+        for (const phone of normalizePhones(input.phones)) {
+          const existing = merged.find((p) => p.value === phone.value)
+          if (existing) Object.assign(existing, phone)
+          else merged.push(phone)
+        }
+        contact.phones = merged
+      }
+      if (input.whatsapp) contact.whatsapp = input.whatsapp
+      for (const key of SOCIAL_FIELDS) {
+        if (input[key]) contact[key] = input[key]
+      }
+      if (input.channel) contact.sourceChannel = input.channel
+      if (input.linkedin) contact.linkedin = input.linkedin
+    }
+
+    // 每次改动都重算这个人的可信度，并写回账户汇总
+    contact.quality = assessContactQuality(contact)
+    this.refreshAccountContacts(state, input.accountId)
+    return contact
   }
 
   refreshAccountContacts(state, accountId) {

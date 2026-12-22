@@ -1,0 +1,46 @@
+账户 41 个，快照 www 30 个
+预填 website：0 个
+A00010 B none           (无 domain)                   1.2s  springpermanent.com.vn:none springpermanent.com:none springpermanent.vn:none
+A00012 D confirmed      maytinhlanhdung.com          1.5s  maytinhlanhdung.com:confirmed
+A00013 D confirmed      synnexfpt.com                2.8s  synnexfpt.com:confirmed
+A00015 B none           (无 domain)                   1.9s  wisol.com:none wisol.com.vn:none wisol.vn:none
+A00017 D likely         (无 domain)                   7.9s  sony.com.vn:none sony.com:none sony.vn:likely
+A00018 D likely         (无 domain)                   26.2s  qmh.com.vn:likely qmh.com:none qmh.vn:none
+A00019 C confirmed      luxshareict.com.vn           7.4s  luxshare-ict.com:likely luxshareict.com:none luxshareict.com.vn:confirmed
+A00021 D none           (无 domain)                   2.5s  wistroninfocomm.com:none wistroninfocomm.com.vn:none wistroninfocomm.vn:none
+A00023 D confirmed      maihoang.com.vn              5.0s  maihoang.com.vn:confirmed
+A00024 D likely         (无 domain)                   10.0s  secoautomotive.com:likely seojinauto.com:none seojinauto.com.vn:none
+A00025 D none           (无 domain)                   2.6s  sumitomoelectric.com:none seielectronic.com:none seielectronic.com.vn:none
+A00027 D likely         (无 domain)                   15.1s  bivn.brother.com.vn:none brother.com:none brother.com.vn:likely
+A00028 C none           (无 domain)                   2.4s  iscvina.com:none iscvina.com.vn:none iscvina.vn:none
+A00031 C likely         (无 domain)                   3.1s  vietson.com.vn:likely soninformatic.com:none soninformatic.com.vn:none
+A00033 D none           (无 domain)                   7.4s  tecotec.com.vn:none almus.com:none almus.com.vn:none
+A00034 D none           (无 domain)                   3.3s  panasonic.com:none panasonicsystem.com:none panasonicsystem.com.vn:none
+A00035 D confirmed      liteon.com                   6.8s  liteon.com:confirmed
+A00036 D none           (无 domain)                   4.9s  istarlighting.com:none istar.com:none istar.com.vn:none
+A00037 D likely         (无 domain)                   27.4s  vn.sharp:likely sharp.com:likely sharp.com.vn:none
+A00038 D none           (无 domain)                   23.0s  younyi.com:none younyi.com.vn:none younyi.vn:none
+A00039 D none           (无 domain)                   24.0s  hopluccorp.vn:none dbg.com:none dbg.com.vn:none
+A00040 D none           (无 domain)                   22.5s  futureinnovation.com:none futureinnovation.com.vn:none futureinnovation.vn:none
+A00043 D likely         (无 domain)                   1.9s  goertek.com:likely goertek.com.vn:none goertek.vn:none
+A00044 D likely         (无 domain)                   5.4s  carlsbergvietnam.vn:likely carlsbergbreweries.com:none carlsbergbreweries.com.vn:none
+A00045 D likely         (无 domain)                   5.7s  powerlogics.com:likely powerlogics.com.vn:none powerlogics.vn:none
+A00046 D likely         (无 domain)                   22.8s  luxshare-ict.com:likely luxshare.com:none luxshare.com.vn:none
+A00047 D likely         (无 domain)                   1.8s  qisda.com:likely qisda.com.vn:none qisda.vn:none
+A00049 D none           (无 domain)                   25.4s  transpower-corp.com:none kienan.com:none kienan.com.vn:none
+A00050 D likely         (无 domain)                   9.1s  nms.com.vn:likely nms.com:none nms.vn:none
+A00051 D none           (无 domain)                   3.0s  tetrapak.com:none tetrapak.com.vn:none tetrapak.vn:none
+A00052 D likely         (无 domain)                   5.7s  lg.com:likely lg.com.vn:likely lg.vn:none
+A00053 C likely         (无 domain)                   18.0s  ibm.com:likely ibm.com.vn:none ibm.vn:none
+A00054 D confirmed      luxshareict.com.vn           5.1s  en.luxshare-ict.com:none luxshareict.com:none luxshareict.com.vn:confirmed
+A00055 D none           (无 domain)                   4.8s  fortechgrps.com:none fortechvn.com:none fortechvn.com.vn:none
+A00057 D none           (无 domain)                   2.4s  branchomron.com:none branchomron.com.vn:none branchomron.vn:none
+A00058 D likely         (无 domain)                   6.8s  germton.com.hk:likely germton.com:none germton.com.vn:none
+A00059 D likely         (无 domain)                   4.3s  partron.vn:likely partron.com:none partron.com.vn:none
+A00060 D likely         (无 domain)                   22.8s  pwvietnam.com:likely pw.com:none pw.com.vn:none
+A00061 D none           (无 domain)                   3.2s  imounetwork.com:none imounetwork.com.vn:none imounetwork.vn:none
+A00062 D confirmed      fct.vn                       22.6s  保留 fct.vn  fct.vn:none fctthinh.com:none fctthinh.com.vn:none
+A00063 C related_entity (无 domain)                   2.1s  mabuchi-motor.com:related_entity mabuchimotor.com:none mabuchimotor.com.vn:none
+
+汇总 {"none":16,"confirmed":7,"likely":17,"related_entity":1}
+有 domain 7 / 有 website 35

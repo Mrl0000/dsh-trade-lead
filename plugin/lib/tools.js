@@ -527,5 +527,144 @@ export function buildToolDefinitions(service) {
       output: textOutput(),
       execute: async (args) => service.accountDetail(args.accountId),
     },
+
+    {
+      name: 'trade_lead_research_domain',
+      description:
+        'Resolve an account\'s real domain in four tiers: generate candidates (known email domains, the Huisi site, exact '
+        + 'and feature-word Google hits, pattern guesses), fetch each candidate home page and judge identity. '
+        + 'Only a confirmed verdict writes domain (which raises the fit score); likely writes website only; '
+        + 'related_entity and none write nothing and stay in domainStatus for human review. '
+        + 'Pass googleHits to supply search results yourself, since the plugin cannot read a Google SERP page.',
+      parameters: {
+        type: 'object',
+        properties: {
+          accountId: { type: 'string', description: 'Account id.' },
+          googleHits: {
+            type: 'array',
+            description: 'Search hits you collected: url is required, title and snippet help the identity check.',
+            items: {
+              type: 'object',
+              properties: {
+                url: { type: 'string', description: 'Result URL.' },
+                title: { type: 'string', description: 'Result title.' },
+                snippet: { type: 'string', description: 'Result snippet.' },
+              },
+              required: ['url'],
+            },
+          },
+          emails: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Extra email addresses; their domains rank first as candidates.',
+          },
+          aliases: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Other names the company is known by, used to confirm a long single feature word.',
+          },
+          maxCandidates: { type: 'number', description: 'How many candidates to fetch; default 4.' },
+          force: { type: 'boolean', description: 'Re-run even when the account already has a domain.' },
+        },
+        required: ['accountId'],
+      },
+      output: textOutput(),
+      execute: async (args) => service.researchDomain(args.accountId, {
+        googleHits: args.googleHits,
+        emailDomains: args.emails,
+        aliases: args.aliases,
+        maxCandidates: args.maxCandidates,
+        force: args.force === true,
+      }),
+    },
+
+    {
+      name: 'trade_lead_verify_account_emails',
+      description:
+        'Verify every email of one account by MX lookup and SMTP probe, and write the verdict back. '
+        + 'A 5.7.x / Client host / blocked rejection means the sender is blocked, not that the address is bad, '
+        + 'so it is recorded timeout. A domain that accepts a random nonexistent address is recorded catchall. '
+        + 'Invalid addresses are marked smtp_invalid with deadAt and never deleted. Already-sendable addresses are '
+        + 'skipped unless force is set. One SMTP port 25 connection per address; keep maxEmails modest.',
+      parameters: {
+        type: 'object',
+        properties: {
+          accountId: { type: 'string', description: 'Account id.' },
+          maxEmails: { type: 'number', description: 'How many addresses to probe this run; default 50.' },
+          gapMs: { type: 'number', description: 'Pause between probes in ms; default 1200.' },
+          fromAddress: { type: 'string', description: 'MAIL FROM address to use.' },
+          heloName: { type: 'string', description: 'EHLO name to present.' },
+          timeoutMs: { type: 'number', description: 'Per-probe timeout in ms; default 15000.' },
+          force: { type: 'boolean', description: 'Re-probe addresses that already have a usable verdict.' },
+          dryRun: { type: 'boolean', description: 'Probe but do not write the results.' },
+        },
+        required: ['accountId'],
+      },
+      output: textOutput(),
+      execute: async (args) => service.verifyAccountEmails(args.accountId, {
+        maxEmails: args.maxEmails,
+        gapMs: args.gapMs,
+        fromAddress: args.fromAddress,
+        heloName: args.heloName,
+        timeoutMs: args.timeoutMs,
+        force: args.force === true,
+        dryRun: args.dryRun === true,
+      }),
+    },
+
+    {
+      name: 'trade_lead_harvest_qhs',
+      description:
+        'Harvest contacts for one account from 环球搜 (HQS) and merge them into the contact table: LinkedIn people, '
+        + 'official contact persons and internet emails. People are merged by name plus department, so the same name '
+        + 'in two departments stays two people; a nameless mailbox is kept as a mailbox. Department is passed through, '
+        + 'which is what drives the function tags. Needs the browser session token '
+        + '(sessionStorage Admin-Token, valid about 12 hours); without it the call reports skipped instead of failing.',
+      parameters: {
+        type: 'object',
+        properties: {
+          accountId: { type: 'string', description: 'Account id.' },
+          token: { type: 'string', description: 'HQS bearer token from the logged-in browser session.' },
+          country: { type: 'string', description: 'Country name as 环球搜 spells it; defaults to the account country.' },
+          dryRun: { type: 'boolean', description: 'Return what would be written without writing it.' },
+        },
+        required: ['accountId', 'token'],
+      },
+      output: textOutput(),
+      execute: async (args) => service.harvestFromQhs(args.accountId, {
+        token: args.token,
+        country: args.country,
+        dryRun: args.dryRun === true,
+      }),
+    },
+
+    {
+      name: 'trade_lead_harvest_site',
+      description:
+        'Harvest contacts from the account\'s own website: fetch the home page, extract emails, phones, WhatsApp and '
+        + 'social accounts, then follow the highest scoring contact pages (at most three, matching the per-company '
+        + 'budget). Google result pages cannot be fetched from here, so pass serpHtml (a SERP page you captured in a '
+        + 'browser) to also harvest the pages it points at; only results on the account\'s own domain are followed, '
+        + 'because "\\"@domain\\"" also returns same-named companies and directories. Pages sharing a mailbox or phone '
+        + 'collapse into one contact record, keyed by that mailbox, so a repeat run updates instead of duplicating.',
+      parameters: {
+        type: 'object',
+        properties: {
+          accountId: { type: 'string', description: 'Account id.' },
+          url: { type: 'string', description: 'Start URL; defaults to the account website or domain.' },
+          serpHtml: { type: 'string', description: 'HTML of a Google result page to pick extra pages from.' },
+          maxPages: { type: 'number', description: 'Contact pages to follow; default 3.' },
+          dryRun: { type: 'boolean', description: 'Return what would be written without writing it.' },
+        },
+        required: ['accountId'],
+      },
+      output: textOutput(),
+      execute: async (args) => service.harvestFromSite(args.accountId, {
+        url: args.url,
+        serpHtml: args.serpHtml,
+        maxPages: args.maxPages,
+        dryRun: args.dryRun === true,
+      }),
+    },
   ]
 }

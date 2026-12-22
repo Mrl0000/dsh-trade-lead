@@ -1,0 +1,68 @@
+# Google `"@域名"` 搜索页解析结果（浏览器抓取，2026-12-22）
+
+用途：验证 parseSerp 能解析当前谷歌的结果页形态，并统计自家域名占几条。
+当前谷歌把真实地址放在不透明的 /goto?url= 里，href 解不出，只能靠 cite 显示的域名还原 origin。
+
+## A00010  结果 9 条
+- vnbis.com｜spring permanent computer joint stock company
+- emis.com｜Spring Permanent Computer Joint Stock Company (Công Ty ...
+- sourceready.com｜Spring Permanent Computer Joint Stock Company
+- spc.com.vn｜Vĩnh Xuân SPC
+- volza.com｜Spring Permanent Computer Joint Stock Company
+- en.nbd.ltd｜SPRING PERMANENT COMPUTER JOINT STOCK ...
+- datavaultinsights.com｜SPRING PERMANENT COMPUTER JOINT STOCK ...
+- fiingate.vn｜SPRING PERMANENT COMPUTER JOINT STOCK ...
+- eximpedia.app｜Spring Permanent Computer Joint Stock Company Export ...
+
+## A00017  结果 5 条
+- sony.com.vn｜Sony Việt Nam | Tin tức mới nhất về công nghệ | Điện tử | Giải trí
+- web.sony-asia.com｜Liên hệ với chúng tôi : Sony Electronics Việt Nam
+- oa.zalo.me｜Sony Vietnam
+- netify.ai｜promotion.sony.com.vn - Hostname Info - Sony - Netify
+- similarweb.com｜sony-paa-vn-vi-web--paa.custhelp.com与sony.com.vn的流量比较
+
+## A00021  结果 3 条
+- jobs.wistron.com｜About Wistron Vietnam
+- hr.asia｜Wistron Infocomm (Vietnam) Co., Ltd
+- usgbc.org｜WISTRON INFOCOMM VIETNAM CO., LTD
+
+## A00027  结果 8 条
+- bivn.brother.com.vn｜bivn.brother.com.vn : hoạt động “Đào tạo môi trường tại ...
+- topcv.vn｜Công ty TNHH Công nghiệp Brother Việt Nam
+- fidovn.com｜Công ty TNHH Công nghiệp Brother Việt Nam
+- emis.com｜Brother Industries (Vietnam) Ltd (Công Ty Tnhh Công Nghiệp ...
+- bejob.vn｜Công ty TNHH Công nghiệp Brother Việt Nam tuyển dụng
+- kosone.koutsourcing.vn｜công nhân lắp ráp máy in/ máy fax (chính thức)
+- bejobdemo.finalstyle.net｜Tuyển dụng - Công ty TNHH Công nghiệp Brother Việt Nam - Bejob
+- careerhub.vn｜Work at Brother Industries (Vietnam) Ltd
+
+## A00028  结果 10 条
+- pitchbook.com｜Iscvina Manufacturing 2026 Company Profile
+- vietnamexportdata.com｜Iscvina Manufacturing Company Limited - Vietnam export data
+- hk.marketscreener.com｜Iscvina Manufacturing Company Limited announced that it ...
+- tradesparq.com｜ISCVINA MANUFACTURING COMPANY LIMITED
+- fiingate.vn｜ISCVINA MANUFACTURING COMPANY LIMITED
+- theinvestor.vn｜South Korean SK Group buys Vietnam firm for $300 mln, ...
+- itpc.hochiminhcity.gov.vn｜SK Group acquires Iscvina Manufacturing for $300 million
+- eximpedia.app｜iscvina manufacturing company limited trade data analysis
+- isc21.kr｜(주)아이에스시
+- w1.theasset.com｜SK diversifies Vietnam portfolio with Iscvina deal
+
+## A00039  结果 6 条
+- hopluccorp.vn｜Xây Dựng Hợp Lực
+- fcivietnam.com｜CÔNG TY CỔ PHẦN XÂY DỰNG HỢP LỰC
+- value10.vn｜Công Ty Cổ Phần Xây Dựng Hợp Lực
+- doanhnghiepviet.com.vn｜CÔNG TY CP XÂY DỰNG HỢP LỰC
+- saramin.vn｜QAQC Engineer at HOPLUC CONSTRUCTION
+- vnr500.vn｜CÔNG TY CP XÂY DỰNG HỢP LỰC
+
+## A00049  结果 2 条
+- transpower-corp.com｜Electronics Manufacturing Services, Electronics Manufacturer
+- transpowercorp.com｜Transpower
+
+## A00059  结果 5 条
+- partron.vn｜Partron
+- tinhte.vn｜[QC] Khám phá Partron – Công nghệ thông minh từ Hàn Quốc
+- cafef.vn｜Partron ra mắt mẫu tai nghe bluetooth mới: Sự kết hợp công ...
+- genk.vn｜Hà Nội: Tín đồ công nghệ thỏa sức đam mê tại sự kiện “ ...
+- tinhte.mywebsite.vn｜Partron giới thiệu tân binh mới True Wireless PWE-200, cải tiến ...

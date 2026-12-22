@@ -1,0 +1,710 @@
+// S4 集成层的离线测试：service.js 的四个深挖方法，全部 I/O 注入假实现。
+// 验证的重点不是模块本身（各自有单测），而是落盘策略：
+// domain 只在 confirmed 时写、无效邮箱留档不删除、收割不重复建人。
+import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { resolveConfig } from '../lib/config.js'
+import { TradeLeadService } from '../lib/service.js'
+
+const results = []
+const test = async (label, fn) => {
+  try {
+    await fn()
+    results.push(['ok', label])
+  } catch (err) {
+    results.push(['fail', label, err.message])
+  }
+}
+
+async function makeService() {
+  const dir = await mkdtemp(join(tmpdir(), 'research-svc-'))
+  const service = new TradeLeadService(resolveConfig({}))
+  service.store.root = dir
+  service.store.file = join(dir, 'state.json')
+  service.store.state = null
+  service.store.mtimeMs = 0
+  return { service, dir }
+}
+
+async function seedAccount(service, row) {
+  const batch = await service.createBatch({ name: 't', productLine: 'SATA-SSD', country: '越南' })
+  await service.importRows(batch.id, [{
+    name: row.name,
+    domain: row.domain || '',
+    website: row.website || '',
+    hsCode: '85235111',
+    description: 'SSD',
+  }])
+  const accounts = Object.values((await service.state()).accounts)
+  return accounts.find((a) => a.name === row.name)
+}
+
+// 假页面：只要给标题与正文即可，judgeDomainIdentity 只读 fetched/title/bodyText
+const page = (title, bodyText) => ({
+  ok: true,
+  fetched: true,
+  status: 200,
+  url: '',
+  finalUrl: '',
+  html: `<html><title>${title}</title><body>${bodyText}</body></html>`,
+  title,
+  bodyText,
+  contentType: 'text/html',
+  elapsedMs: 1,
+  error: '',
+})
+
+const failed = (error) => ({ ok: false, fetched: false, status: 0, url: '', title: '', bodyText: '', error })
+
+// ---------------------------------------------------------------------------
+// 一、域名定位
+// ---------------------------------------------------------------------------
+
+await test('confirmed 才写 domain，同时补 website 与证据', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Saigon Precision Components Joint Stock Company' })
+    const out = await service.researchDomain(account.id, {
+      fetchPage: async () => page(
+        'Saigon Precision Components',
+        'Saigon Precision Components JSC is a manufacturer of precision components in Vietnam. '
+          + 'Our factory in Saigon produces precision connectors and metal components for export markets. '
+          + 'We serve automotive and electronics customers with precision machining and stamping since 2005. '
+          + 'Contact our sales team for precision components and connector assemblies.',
+      ),
+    })
+    assert.equal(out.verdict, 'confirmed')
+    const after = (await service.state()).accounts[account.id]
+    assert.ok(after.domain, 'confirmed 必须写 domain')
+    assert.ok(after.website, 'confirmed 必须补 website')
+    assert.equal(after.domainStatus.verdict, 'confirmed')
+    assert.ok(Array.isArray(after.domainCandidates) && after.domainCandidates.length > 0)
+    assert.ok(after.evidence.some((e) => e.method === 'official_site' && e.strength === 'strong'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('likely 只补 website，domain 保持空（不白送评分分）', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Linh Kien Dien Tu Vietnam Company Limited' })
+    // 正文不含任何特征词，只有域名标签命中 → likely
+    const out = await service.researchDomain(account.id, {
+      fetchPage: async () => page(
+        'Trang chu',
+        'Welcome to our website. We sell many products to customers all over the country and provide '
+          + 'support for installation. Lien he voi chung toi qua so dien thoai ben duoi.',
+      ),
+    })
+    assert.equal(out.verdict, 'likely')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domain || '', '', 'likely 不能写 domain')
+    assert.ok(after.website, 'likely 应补 website 备查')
+    assert.ok(after.evidence.some((e) => e.strength === 'weak'), 'likely 的证据是 weak')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('全部候选抓取失败判 none，不写 domain 也不写 website', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Thanh Phat Trading Service Company Limited' })
+    const out = await service.researchDomain(account.id, {
+      fetchPage: async () => failed('网络错误：ENOTFOUND'),
+    })
+    assert.equal(out.verdict, 'none')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domain || '', '')
+    assert.equal(after.website || '', '')
+    assert.equal(after.domainStatus.verdict, 'none')
+    assert.ok(after.domainCandidates.every((c) => c.verdict === 'none'))
+    assert.equal(after.evidence.filter((e) => e.method === 'official_site').length, 0)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('母公司页面判 related_entity，不写 domain', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Saigon Precision Components Joint Stock Company' })
+    const out = await service.researchDomain(account.id, {
+      fetchPage: async () => page(
+        'Global Precision Holdings Corporation',
+        'Global Precision Holdings Corporation is the parent of many subsidiaries. '
+          + 'Our precision components business serves global customers. Precision components are our core.',
+      ),
+    })
+    assert.equal(out.verdict, 'related_entity')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domain || '', '')
+    assert.equal(after.domainStatus.verdict, 'related_entity')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('已有域名时跳过，除非 force', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Components Co Ltd', domain: 'acme.com.vn' })
+    const skipped = await service.researchDomain(account.id, { fetchPage: async () => failed('x') })
+    assert.equal(skipped.skipped, true)
+    assert.equal(skipped.domain, 'acme.com.vn')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('停放页判 none，不写 domain', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Luxshare Ict Vietnam Company Limited' })
+    const out = await service.researchDomain(account.id, {
+      fetchPage: async () => page(
+        'luxshareict.com for sale | Spaceship.com',
+        'This premium domain is available. Buy this domain today and our broker will reply within one business day. '
+          + 'The domain may be for sale at a fair price. Transfer is handled by Spaceship.com escrow service.',
+      ),
+    })
+    assert.equal(out.verdict, 'none')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domain || '', '')
+    assert.equal(after.domainStatus.verdict, 'none')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('re-run 收紧判定后撤回上一轮写入的 domain', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Luxshare Ict Vietnam Company Limited' })
+    const body = 'Luxshare Ict Vietnam Company Limited is a manufacturer of connectors and cables in Vietnam. '
+      + 'Our factory produces connectors for export. Luxshare Ict employs thousands of workers in Bac Giang. '
+      + 'The company supplies connectors and cable assemblies to electronics customers across Asia and Europe.'
+    const first = await service.researchDomain(account.id, {
+      fetchPage: async () => page('Luxshare Ict Vietnam', body),
+    })
+    assert.equal(first.verdict, 'confirmed')
+    const saved = (await service.state()).accounts[account.id]
+    assert.ok(saved.domain, '第一轮应写入 domain')
+    const written = saved.domain
+
+    // 第二轮把同一个域名判成 likely（页面变成停放页），domain 必须撤回
+    const second = await service.researchDomain(account.id, {
+      force: true,
+      fetchPage: async () => page(
+        `${written} is for sale`,
+        'This domain is for sale. Buy this domain and start your project today. Domain parking provided by the registrar.',
+      ),
+    })
+    assert.equal(second.verdict, 'none')
+    assert.equal(second.droppedDomain, written)
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domain || '', '', '判定收紧后不能再留着旧域名')
+    assert.equal(after.domainStatus.droppedDomain, written)
+    assert.ok(after.domainStatus.droppedReason.includes('撤回'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('重跑时全部候选抓取失败，保留上一轮确认的 domain', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Luxshare Ict Vietnam Company Limited' })
+    const body = 'Luxshare Ict Vietnam Company Limited is a manufacturer of connectors and cables in Vietnam. '
+      + 'Our factory produces connectors for export. Luxshare Ict employs thousands of workers in Bac Giang. '
+      + 'The company supplies connectors and cable assemblies to electronics customers across Asia and Europe.'
+    const first = await service.researchDomain(account.id, {
+      fetchPage: async () => page('Luxshare Ict Vietnam', body),
+    })
+    assert.equal(first.verdict, 'confirmed')
+    const written = (await service.state()).accounts[account.id].domain
+    assert.ok(written)
+
+    // 第二轮网络全崩：不能把上一轮抓到的证据当成假的
+    const second = await service.researchDomain(account.id, {
+      force: true,
+      fetchPage: async () => failed('网络错误：fetch failed'),
+    })
+    assert.equal(second.verdict, 'confirmed')
+    assert.equal(second.droppedDomain, '')
+    assert.equal(second.keptDomain, written)
+    assert.equal(second.domain, written)
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domain, written, '网络抖动不能撤回已确认的域名')
+    assert.equal(after.domainStatus.verdict, 'confirmed')
+    assert.ok(after.domainStatus.keptReason.includes('抓取失败'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('裸域抓不到时自动补 www 再抓一次', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Liteon Optronics Vietnam Company Limited' })
+    const calls = []
+    const out = await service.researchDomain(account.id, {
+      maxCandidates: 2,
+      fetchPage: async (url) => {
+        calls.push(url)
+        if (url.startsWith('https://www.')) {
+          return page(
+            'LITEON Optronics Vietnam',
+            'LITEON Optronics Vietnam is a manufacturer of power supplies and optoelectronics. '
+              + 'LITEON Optronics serves customers worldwide from factories in Vietnam. '
+              + 'Our power supplies and LED products are made in Vietnam by LITEON Optronics teams.',
+          )
+        }
+        return failed('网络错误：ECONNRESET')
+      },
+    })
+    assert.ok(calls.some((url) => url.startsWith('https://www.')), '应重试 www 写法')
+    assert.equal(out.verdict, 'confirmed')
+    const after = (await service.state()).accounts[account.id]
+    assert.ok(after.domain, 'www 抓到页面后应写 domain')
+    assert.equal(after.website.startsWith('https://www.'), true)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ---------------------------------------------------------------------------
+// 二、邮箱验证
+// ---------------------------------------------------------------------------
+
+function fakeSocket(script) {
+  const socket = new EventEmitter()
+  const pending = [...script]
+  const emitNext = () => {
+    if (pending.length === 0) return
+    socket.emit('data', pending.shift())
+  }
+  socket.writes = []
+  socket.write = (text) => {
+    socket.writes.push(text)
+    setImmediate(emitNext)
+    return true
+  }
+  socket.end = () => {}
+  socket.destroy = () => {}
+  setImmediate(emitNext)
+  return socket
+}
+
+const BLOCKED = [
+  '220 mx.test ESMTP\r\n',
+  '250 mx.test\r\n',
+  '250 2.1.0 Ok\r\n',
+  '550 5.7.1 Service unavailable, Client host [222.139.11.174] blocked\r\n',
+  '221 Bye\r\n',
+]
+const NOUSER = [
+  '220 mx.test ESMTP\r\n',
+  '250 mx.test\r\n',
+  '250 2.1.0 Ok\r\n',
+  '550 5.1.1 User not found\r\n',
+  '221 Bye\r\n',
+]
+const ACCEPT = [
+  '220 mx.test ESMTP\r\n',
+  '250 mx.test\r\n',
+  '250 2.1.0 Ok\r\n',
+  '250 2.1.5 Ok\r\n',
+  '221 Bye\r\n',
+]
+
+const SCRIPT_BY_HOST = {
+  'mx.blocked.com.vn': BLOCKED,
+  'mx.nouser.com.vn': NOUSER,
+  'mx.catchall.com.vn': ACCEPT,
+}
+
+const resolveMx = async (domain) => {
+  if (domain === 'nomx.com.vn') {
+    const err = new Error('queryMx ENOTFOUND nomx.com.vn')
+    err.code = 'ENOTFOUND'
+    throw err
+  }
+  return [{ priority: 10, exchange: `mx.${domain}` }]
+}
+
+const connect = (host) => fakeSocket(SCRIPT_BY_HOST[host] || BLOCKED)
+
+await test('IP 被拦记 timeout，不记 smtp_invalid', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme', domain: 'blocked.com.vn' })
+    const contact = await service.upsertContact({
+      accountId: account.id, name: 'Nguyen Van A', title: 'Purchasing Manager',
+      emails: ['a.nguyen@blocked.com.vn'], channel: 'official_site',
+    })
+    const out = await service.verifyAccountEmails(account.id, { resolveMx, connect })
+    assert.equal(out.checked, 1)
+    assert.equal(out.counts.timeout, 1)
+    const after = (await service.state()).contacts[contact.id]
+    assert.equal(after.emails[0].verifyStatus, 'timeout')
+    assert.equal(after.emails[0].deadAt, undefined, 'IP 被拦不能标死')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('地址不存在记 smtp_invalid 并标死，但不删除', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme', domain: 'nouser.com.vn' })
+    const contact = await service.upsertContact({
+      accountId: account.id, name: 'Le Thi B', title: 'Sales',
+      emails: ['b.le@nouser.com.vn'], channel: 'linkedin_person',
+    })
+    const out = await service.verifyAccountEmails(account.id, { resolveMx, connect })
+    assert.equal(out.counts.smtp_invalid, 1)
+    const after = (await service.state()).contacts[contact.id]
+    assert.equal(after.emails.length, 1, '无效地址必须留档')
+    assert.equal(after.emails[0].verifyStatus, 'smtp_invalid')
+    assert.ok(after.emails[0].deadAt, '无效地址要标死')
+    assert.equal(after.emails[0].type, 'personal', '验证不改 type')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('全收域名记 catchall，且不再探测单地址', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme', domain: 'catchall.com.vn' })
+    const first = await service.upsertContact({
+      accountId: account.id, name: 'Tran Van C', title: 'Director',
+      emails: ['c.tran@catchall.com.vn'], channel: 'official_site',
+    })
+    const second = await service.upsertContact({
+      accountId: account.id, name: 'Pham Van D', title: 'Manager',
+      emails: ['d.pham@catchall.com.vn'], channel: 'official_site',
+    })
+    const out = await service.verifyAccountEmails(account.id, { resolveMx, connect })
+    assert.equal(out.counts.catchall, 2)
+    const state = await service.state()
+    assert.equal(state.contacts[first.id].emails[0].verifyStatus, 'catchall')
+    assert.equal(state.contacts[second.id].emails[0].verifyStatus, 'catchall')
+    assert.equal(state.contacts[first.id].emails[0].deadAt, undefined, 'catchall 不算死')
+    assert.equal(state.accounts[account.id].contactSummary.breakdown.catchall, 2)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('没有 MX 记 timeout 且不标死', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme', domain: 'nomx.com.vn' })
+    const contact = await service.upsertContact({
+      accountId: account.id, name: 'Vo E', title: 'Purchasing',
+      emails: ['e.vo@nomx.com.vn'], channel: 'official_site',
+    })
+    const out = await service.verifyAccountEmails(account.id, { resolveMx, connect })
+    assert.equal(out.counts.timeout, 1)
+    const after = (await service.state()).contacts[contact.id]
+    assert.equal(after.emails[0].verifyStatus, 'timeout')
+    assert.equal(after.emails[0].deadAt, undefined)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('已验证可用的地址默认跳过', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme', domain: 'blocked.com.vn' })
+    const contact = await service.upsertContact({
+      accountId: account.id, name: 'Hoang F', title: 'IT',
+      emails: ['f.hoang@blocked.com.vn'], channel: 'official_site',
+    })
+    await service.updateEmailVerification(contact.id, 'f.hoang@blocked.com.vn', 'smtp_valid')
+    const out = await service.verifyAccountEmails(account.id, { resolveMx, connect })
+    assert.equal(out.checked, 0)
+    assert.equal(out.skipped.length, 1)
+    const after = (await service.state()).contacts[contact.id]
+    assert.equal(after.emails[0].verifyStatus, 'smtp_valid', '跳过的不该被改写')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ---------------------------------------------------------------------------
+// 三、环球搜收割
+// ---------------------------------------------------------------------------
+
+const QHS_DATA = {
+  posts: {
+    total: 3,
+    items: [
+      { pn: 'Nguyen Van Minh', title: 'Purchasing Manager', dept: '采购部', mail: 'minh.nguyen@acme.com.vn', ep1: '', ep2: '', url: '***', locality: 'Ho Chi Minh' },
+      { pn: 'Nguyen Van Minh', title: 'Sales Manager', dept: '销售部', mail: '', ep1: '', ep2: '', url: '***', locality: 'Ho Chi Minh' },
+      { pn: '', title: '', dept: '', mail: 'info@acme.com.vn', ep1: '', ep2: '', url: '***', locality: '' },
+    ],
+  },
+  officialcontacts: {
+    persons: [
+      { st_name: 'Tran Thi Hoa', st_title: 'General Director', st_mail: 'hoa.tran@acme.com.vn' },
+      { st_name: '', st_title: '', st_mail: 'office@acme.com.vn' },
+    ],
+  },
+  mail: { items: [{ mail: 'sales@acme.com.vn' }] },
+  site: { www: 'acme.com.vn', areaName: 'Vietnam' },
+}
+
+await test('环球搜收割：同名不同部门不合并，无名邮箱各成一条', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_DATA }) }
+    const out = await service.harvestFromQhs(account.id, { client })
+    assert.equal(out.written.created, out.stats.totalContacts)
+    const state = await service.state()
+    const contacts = Object.values(state.contacts).filter((c) => c.accountId === account.id)
+    assert.equal(contacts.length, out.stats.totalContacts)
+
+    const minh = contacts.filter((c) => c.name === 'Nguyen Van Minh')
+    assert.equal(minh.length, 2, '同一个名字在两个部门应保留两条')
+    const purchasing = minh.find((c) => c.department === '采购部')
+    assert.ok(purchasing.functionTags.includes('purchasing'), '采购部经理应命中 purchasing')
+    assert.equal(purchasing.emails[0].channel, 'linkedin_person')
+
+    const ceo = contacts.find((c) => c.name === 'Tran Thi Hoa')
+    assert.ok(ceo.functionTags.includes('decision'))
+    assert.equal(ceo.emails[0].channel, 'official_site')
+
+    const nameless = contacts.filter((c) => c.name === '')
+    assert.equal(nameless.length, 3, '无名邮箱各成一条，不编造姓名')
+    assert.ok(nameless.every((c) => c.emails.length > 0))
+    assert.ok(contacts.some((c) => c.linkedin === ''), 'url 为 *** 时 linkedin 保持空')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('环球搜收割可重复执行，不重复建人', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_DATA }) }
+    const first = await service.harvestFromQhs(account.id, { client })
+    const second = await service.harvestFromQhs(account.id, { client })
+    const state = await service.state()
+    const contacts = Object.values(state.contacts).filter((c) => c.accountId === account.id)
+    assert.equal(contacts.length, first.written.created)
+    assert.equal(second.written.created, 0, '第二次不该新建')
+    assert.equal(second.written.updated, first.written.created)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('缺 token 时报告跳过，不抛错', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn' })
+    const out = await service.harvestFromQhs(account.id, {})
+    assert.equal(out.skipped, true)
+    assert.ok(out.reason.includes('token'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('接口失败时把原因带回来，不写联系人', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn' })
+    const client = { companyBaseInfo: async () => ({ ok: false, code: 50018, msg: '登录状态异常，请重新登录', needsRelogin: true }) }
+    const out = await service.harvestFromQhs(account.id, { client })
+    assert.equal(out.needsRelogin, true)
+    const state = await service.state()
+    assert.equal(Object.keys(state.contacts).length, 0)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ---------------------------------------------------------------------------
+// 四、官网收割
+// ---------------------------------------------------------------------------
+
+const SITE_HTML = `
+<html><head><title>Acme Vietnam</title></head><body>
+<div>Lien he: <a href="mailto:info@acme.com.vn">info@acme.com.vn</a></div>
+<div>Hotline: 1900 1234</div>
+<div>Tel: +84 28 3822 1234</div>
+<div><a href="https://zalo.me/acmevietnam">Zalo</a></div>
+<div><a href="https://wa.me/84912345678">WhatsApp</a></div>
+<div><a href="/contact">Contact</a></div>
+<div><a href="/about">About</a></div>
+</body></html>`
+
+const CONTACT_HTML = `
+<html><head><title>Contact us</title></head><body>
+<div>Sales: <a href="mailto:sales@acme.com.vn">sales@acme.com.vn</a></div>
+<div>Tel: +84 28 3822 9999</div>
+</body></html>`
+
+await test('官网收割：同一条线索只落一条，联系页跟抓，社交通道落库', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn', website: 'https://acme.com.vn' })
+    const out = await service.harvestFromSite(account.id, {
+      fetchPage: async (url) => {
+        if (url.includes('/contact')) {
+          return { ...page('Contact us', 'Contact us page'), html: CONTACT_HTML }
+        }
+        return { ...page('Acme Vietnam', 'Home page'), html: SITE_HTML }
+      },
+    })
+    assert.ok(out.pages.length >= 2, '首页加联系页都要抓')
+
+    const state = await service.state()
+    const contacts = Object.values(state.contacts).filter((c) => c.accountId === account.id)
+    // 首页与 /about 内容相同（同一批邮箱），只能落一条；联系页邮箱不同，另落一条
+    assert.equal(contacts.length, 2, `重复内容页要合并，实际 ${contacts.length} 条`)
+    assert.equal(out.written.created, 2)
+    assert.ok(contacts.every((c) => c.name === ''), '页面级记录不编造姓名')
+    assert.ok(contacts.every((c) => c.key.startsWith('mail:')), '有邮箱时按邮箱分键，重复收割才命中同一条')
+    const all = contacts.flatMap((c) => c.emails.map((e) => e.address))
+    assert.ok(all.includes('info@acme.com.vn'), `首页邮箱应落库，实际 ${all.join(',')}`)
+    assert.ok(all.includes('sales@acme.com.vn'), '联系页邮箱应落库')
+    const withZalo = contacts.find((c) => c.zalo)
+    assert.ok(withZalo, 'Zalo 要落库')
+    assert.equal(withZalo.zalo, 'https://zalo.me/acmevietnam', 'Zalo 取 url 而不是对象字符串')
+    assert.ok(withZalo.whatsapp, 'WhatsApp 要落库')
+    assert.ok(contacts.some((c) => c.phones.length > 0), '电话要落库')
+    assert.ok(contacts.every((c) => c.sourceChannel === 'official_site'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('官网收割可重复执行，同一页只更新不新建', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn', website: 'https://acme.com.vn' })
+    const fetchPage = async (url) => (
+      url.includes('/contact')
+        ? { ...page('Contact us', 'x'), html: CONTACT_HTML }
+        : { ...page('Acme Vietnam', 'x'), html: SITE_HTML }
+    )
+    const first = await service.harvestFromSite(account.id, { fetchPage })
+    const second = await service.harvestFromSite(account.id, { fetchPage })
+    assert.ok(first.written.created > 0)
+    assert.equal(second.written.created, 0, '第二次不该新建')
+    assert.equal(second.written.updated, first.written.created)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('官网打不开时报告失败，不写任何记录', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn', website: 'https://acme.com.vn' })
+    const out = await service.harvestFromSite(account.id, {
+      fetchPage: async () => failed('HTTP 403'),
+    })
+    assert.equal(out.written.created, 0)
+    assert.equal(out.pages[0].ok, false)
+    const state = await service.state()
+    assert.equal(Object.keys(state.contacts).length, 0)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('没有官网也没有域名时跳过', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'No Website Co Ltd' })
+    const out = await service.harvestFromSite(account.id, {})
+    assert.equal(out.skipped, true)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('SERP 注入口：只取自然结果，抓到的页面用 google_search 渠道', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn', website: 'https://acme.com.vn' })
+    const serpHtml = `
+      <html><body>
+      <a href="/aclk?sa=l&amp;adurl=https://ad.vnsearch.com"><h3>Ad result</h3></a>
+      <a href="/goto?url=CAESAAA"><h3>Acme Vietnam buyer contacts</h3><cite>https://buyers.acme.com.vn</cite></a>
+      <a href="/goto?url=CAESBBB"><h3>Acme on directory</h3><cite>https://directory.vnsearch.com</cite></a>
+      </body></html>`
+    const out = await service.harvestFromSite(account.id, {
+      fetchPage: async (url) => {
+        if (url.includes('buyers.acme.com.vn')) {
+          return {
+            ...page('Acme buyer contacts', 'x'),
+            html: '<html><body><a href="mailto:buyer@acme.com.vn">buyer@acme.com.vn</a></body></html>',
+          }
+        }
+        return { ...page('Acme Vietnam', 'x'), html: SITE_HTML }
+      },
+      serpHtml,
+    })
+    assert.equal(out.serp.used, true)
+    assert.equal(out.serp.skipped, 1, '目录站结果要计进跳过数')
+    const state = await service.state()
+    const contacts = Object.values(state.contacts).filter((c) => c.accountId === account.id)
+    const fromSerp = contacts.find((c) => c.sourceChannel === 'google_search')
+    assert.ok(fromSerp, '从搜索页抓到的页面应以 google_search 记录')
+    assert.ok(fromSerp.emails.some((e) => e.address === 'buyer@acme.com.vn'))
+    assert.ok(!contacts.some((c) => c.key.includes('directory.vnsearch.com')), '目录站结果不抓')
+    assert.ok(!contacts.some((c) => c.key.includes('ad.vnsearch.com')), '广告结果要被跳过')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('SERP 结果只抓自家域名，别家公司的页面不抓', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn', website: 'https://acme.com.vn' })
+    // 实测 `"@hopluccorp.vn"` 搜出来大部分是同名别家公司与目录站，
+    // 不排序就会把 fcivietnam.com 之类别人的联系页当成自家页面抓。
+    const serpHtml = `
+      <html><body>
+      <a href="/goto?url=CAESAAA"><h3>Cong ty CP Xay dung Hop Luc</h3><cite>https://fcivietnam.com</cite></a>
+      <a href="/goto?url=CAESBBB"><h3>Acme Vietnam official</h3><cite>https://www.acme.com.vn</cite></a>
+      <a href="/goto?url=CAESCCC"><h3>Acme contact</h3><cite>https://acme.com.vn</cite></a>
+      </body></html>`
+    const visited = []
+    await service.harvestFromSite(account.id, {
+      fetchPage: async (url) => {
+        visited.push(url)
+        return { ...page('Acme Vietnam', 'x'), html: SITE_HTML }
+      },
+      serpHtml,
+      maxPages: 1,
+    })
+    assert.ok(!visited.some((u) => u.includes('fcivietnam.com')), `不该先抓别家公司，实际访问 ${visited.join(',')}`)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ---------- 报告 ----------
+const bad = results.filter(([s]) => s === 'fail')
+for (const [status, label, message] of results) {
+  console.log(`${status === 'ok' ? 'PASS' : 'FAIL'}  ${label}${message ? `\n        ${message}` : ''}`)
+}
+console.log(`\n${results.length - bad.length}/${results.length} 通过`)
+if (bad.length > 0) process.exitCode = 1

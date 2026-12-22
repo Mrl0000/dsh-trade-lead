@@ -1,0 +1,9 @@
+联系人 2 个，分布在 1 个账户
+A00010                      checked=1 0.0s
+  入参 nguyen.minh.tuan@springpermanent.com.vn[mx_ok] tran.van.hung@springpermanent.com.vn[unverified]
+  结果 tran.van.hung@springpermanent.com.vn → timeout 
+  跳过 [object Object]
+
+合计 checked=1 skipped=1
+终态 C00006 nguyen.minh.tuan@springpermanent.com.vn mx_ok
+终态 C00007 tran.van.hung@springpermanent.com.vn timeout

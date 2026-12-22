@@ -1,0 +1,603 @@
+// site.js 的回归测试。
+// 全部用内联 HTML 字符串，不读外部文件，不发网络请求。
+import assert from 'node:assert/strict'
+
+import {
+  EMAIL_BLOCKLIST,
+  PERSONAL_EMAIL_DOMAINS,
+  CONTACT_PATH_HINTS,
+  NEGATIVE_PATH_HINTS,
+  COUNTRY_TLD,
+  extractContacts,
+  parseSerp,
+  rankContactPages,
+  stripHtml,
+} from '../lib/research/site.js'
+
+const results = []
+const test = async (label, fn) => {
+  try {
+    await fn()
+    results.push(['ok', label])
+  } catch (e) {
+    results.push(['fail', label, e.message])
+  }
+}
+
+// ===========================================================================
+// 一、导出常量
+// ===========================================================================
+
+await test('EMAIL_BLOCKLIST 是 Set，含 noreply 与 mailer-daemon', () => {
+  assert.ok(EMAIL_BLOCKLIST instanceof Set)
+  assert.ok(EMAIL_BLOCKLIST.has('noreply'))
+  assert.ok(EMAIL_BLOCKLIST.has('mailer-daemon'))
+  assert.ok(EMAIL_BLOCKLIST.has('postmaster'))
+})
+
+await test('PERSONAL_EMAIL_DOMAINS 是 Set，含 gmail.com 与 yahoo.com', () => {
+  assert.ok(PERSONAL_EMAIL_DOMAINS instanceof Set)
+  assert.ok(PERSONAL_EMAIL_DOMAINS.has('gmail.com'))
+  assert.ok(PERSONAL_EMAIL_DOMAINS.has('yahoo.com'))
+  assert.equal(PERSONAL_EMAIL_DOMAINS.size, 6)
+})
+
+await test('联系页提示词与后缀白名单结构正确', () => {
+  assert.ok(Array.isArray(CONTACT_PATH_HINTS))
+  assert.ok(Array.isArray(NEGATIVE_PATH_HINTS))
+  assert.ok(CONTACT_PATH_HINTS.includes('lien-he'))
+  assert.ok(CONTACT_PATH_HINTS.includes('liên hệ'))
+  assert.ok(NEGATIVE_PATH_HINTS.includes('tuyen-dung'))
+  assert.ok(COUNTRY_TLD instanceof Set)
+  assert.ok(COUNTRY_TLD.has('.vn'))
+  assert.ok(COUNTRY_TLD.has('.com.vn'))
+  assert.ok(COUNTRY_TLD.has('.edu'))
+})
+
+// ===========================================================================
+// 二、邮箱
+// ===========================================================================
+
+await test('mailto 链接抽出，且不带 ?subject= 参数', () => {
+  const r = extractContacts('<a href="mailto:info@fpt.com.vn?subject=Hi">写信</a>', {
+    domain: 'fpt.com.vn',
+  })
+  assert.equal(r.emails.length, 1)
+  assert.equal(r.emails[0].address, 'info@fpt.com.vn')
+  assert.equal(r.emails[0].kind, 'mailto')
+})
+
+await test('正文正则兜底抽出邮箱', () => {
+  const r = extractContacts('<p>联系我们：sales@fpt.com.vn</p>')
+  assert.deepEqual(r.emails.map((e) => e.address), ['sales@fpt.com.vn'])
+  assert.equal(r.emails[0].kind, 'text')
+})
+
+await test('注释分隔的邮箱能拼回去', () => {
+  const r = extractContacts('<span>info<!-- -->@<!-- -->fpt.com.vn</span>')
+  assert.deepEqual(r.emails.map((e) => e.address), ['info@fpt.com.vn'])
+})
+
+await test('标签隔断的邮箱能拼回去', () => {
+  const r = extractContacts('<span>contact</span>@<span>fpt.com.vn</span>')
+  assert.deepEqual(r.emails.map((e) => e.address), ['contact@fpt.com.vn'])
+})
+
+await test('图片文件名不误判成邮箱', () => {
+  const html = '<style>.a { background: url(icon@2x.png) } .b { background: url(a@3x.jpg) }</style>'
+  const r = extractContacts(html)
+  assert.equal(r.emails.length, 0)
+})
+
+await test('黑名单本地段被剔除', () => {
+  const html = [
+    '<a href="mailto:noreply@fpt.com.vn">a</a>',
+    '<a href="mailto:no-reply@fpt.com.vn">b</a>',
+    '<a href="mailto:mailer-daemon@fpt.com.vn">c</a>',
+    '<a href="mailto:postmaster@fpt.com.vn">d</a>',
+    '<a href="mailto:test@fpt.com.vn">e</a>',
+  ].join('')
+  const r = extractContacts(html)
+  assert.equal(r.emails.length, 0)
+})
+
+await test('后缀白名单：无后缀与非法后缀不抽出，.com.vn 抽出', () => {
+  const r = extractContacts('<p>abc@localhost、abc@fpt、contact@abc.com.vn</p>')
+  assert.deepEqual(r.emails.map((e) => e.address), ['contact@abc.com.vn'])
+})
+
+await test('邮箱去重并统一小写', () => {
+  const html = '<p>Info@FPT.com.vn</p><a href="mailto:info@fpt.com.vn">x</a><p>info@FPT.COM.VN</p>'
+  const r = extractContacts(html)
+  assert.equal(r.emails.length, 1)
+  assert.equal(r.emails[0].address, 'info@fpt.com.vn')
+})
+
+await test('页脚区域里的邮箱标为页脚来源', () => {
+  const html = '<div class="main">a</div><footer><p>hotro@fpt.com.vn</p></footer>'
+  const r = extractContacts(html)
+  assert.equal(r.emails.length, 1)
+  assert.equal(r.emails[0].context, '页脚邮箱')
+})
+
+// ===========================================================================
+// 三、电话
+// ===========================================================================
+
+await test('(024) 3767 5555 抽出，normalized 为纯数字', () => {
+  const r = extractContacts('<p>Hà Nội: (024) 3767 5555</p>')
+  assert.equal(r.phones.length, 1)
+  assert.equal(r.phones[0].value, '(024) 3767 5555')
+  assert.equal(r.phones[0].normalized, '02437675555')
+  assert.ok(/^\d+$/.test(r.phones[0].normalized))
+  assert.equal(r.phones[0].context, '河内电话')
+})
+
+await test('024-3767-5555 连字符写法抽出', () => {
+  const r = extractContacts('<p>Tel: 024-3767-5555</p>')
+  assert.equal(r.phones.length, 1)
+  assert.equal(r.phones[0].normalized, '02437675555')
+})
+
+await test('+84 24 3767 5555 抽出，前缀规范成 84', () => {
+  const r = extractContacts('<p>Head office: +84 24 3767 5555</p>')
+  assert.equal(r.phones.length, 1)
+  assert.equal(r.phones[0].normalized, '842437675555')
+  assert.ok(r.phones[0].normalized.startsWith('84'))
+  assert.equal(r.phones[0].context, '总部电话')
+})
+
+await test('+84 (0) 24 3767 5555 中间的 0 被去掉', () => {
+  const r = extractContacts('<p>Tel +84 (0) 24 3767 5555</p>')
+  assert.equal(r.phones.length, 1)
+  assert.equal(r.phones[0].normalized, '842437675555')
+})
+
+await test('0912345678 手机号抽出', () => {
+  const r = extractContacts('<p>Di động: 0912345678</p>')
+  assert.equal(r.phones.length, 1)
+  assert.equal(r.phones[0].normalized, '0912345678')
+  assert.equal(r.phones[0].context, '手机')
+})
+
+await test('胡志明区号 028 识别为胡志明电话', () => {
+  const r = extractContacts('<p>TP.HCM: 028 3822 1234</p>')
+  assert.equal(r.phones.length, 1)
+  assert.equal(r.phones[0].context, '胡志明电话')
+})
+
+await test('1900 6600 进 hotlines，不进 phones', () => {
+  const r = extractContacts('<p>客服热线：1900 6600</p>')
+  assert.equal(r.hotlines.length, 1)
+  assert.equal(r.hotlines[0].value, '1900 6600')
+  assert.equal(r.hotlines[0].context, '客服热线')
+  assert.equal(r.phones.length, 0)
+})
+
+await test('1800 5858 也进 hotlines', () => {
+  const r = extractContacts('<p>1800 5858</p>')
+  assert.equal(r.hotlines.length, 1)
+  assert.equal(r.phones.length, 0)
+})
+
+await test('假号码 0000000000 与 0123456789 不抽出', () => {
+  const r = extractContacts('<p>0000000000 / 0123456789</p>')
+  assert.equal(r.phones.length, 0)
+  assert.equal(r.hotlines.length, 0)
+})
+
+await test('长度不足 9 位的数字不抽出', () => {
+  const r = extractContacts('<p>Mã số thuế: 0301234</p>')
+  assert.equal(r.phones.length, 0)
+})
+
+await test('tel: 链接里的号码抽出', () => {
+  const r = extractContacts('<a href="tel:+842437675555">call</a>')
+  assert.equal(r.phones.length, 1)
+  assert.equal(r.phones[0].normalized, '842437675555')
+  assert.equal(r.phones[0].context, 'tel 链接')
+})
+
+// ===========================================================================
+// 四、WhatsApp
+// ===========================================================================
+
+await test('wa.me 链接抽出号码', () => {
+  const r = extractContacts('<a href="https://wa.me/84912345678">chat</a>')
+  assert.equal(r.whatsapp.length, 1)
+  assert.equal(r.whatsapp[0].value, '84912345678')
+})
+
+await test('api.whatsapp.com/send?phone= 抽出号码', () => {
+  const r = extractContacts('<a href="https://api.whatsapp.com/send?phone=84912345679">chat</a>')
+  assert.equal(r.whatsapp.length, 1)
+  assert.equal(r.whatsapp[0].value, '84912345679')
+})
+
+await test('web.whatsapp.com/send?phone= 抽出号码', () => {
+  const r = extractContacts('<a href="https://web.whatsapp.com/send?phone=84912345670">chat</a>')
+  assert.equal(r.whatsapp.length, 1)
+  assert.equal(r.whatsapp[0].value, '84912345670')
+})
+
+// ===========================================================================
+// 五、领英与社媒
+// ===========================================================================
+
+await test('linkedin.com/in 判为个人', () => {
+  const r = extractContacts('<a href="https://www.linkedin.com/in/nguyen-van-a">a</a>')
+  assert.equal(r.linkedin.length, 1)
+  assert.equal(r.linkedin[0].kind, 'person')
+  assert.equal(r.linkedin[0].url, 'https://linkedin.com/in/nguyen-van-a')
+})
+
+await test('linkedin.com/company 判为公司', () => {
+  const r = extractContacts('<a href="http://linkedin.com/company/fpt">a</a>')
+  assert.equal(r.linkedin.length, 1)
+  assert.equal(r.linkedin[0].kind, 'company')
+})
+
+await test('领英 ?trk= 参数切掉，无协议头写法也认', () => {
+  const r = extractContacts('<a href="linkedin.com/in/abc?trk=xyz">a</a>')
+  assert.equal(r.linkedin.length, 1)
+  assert.equal(r.linkedin[0].url, 'https://linkedin.com/in/abc')
+  assert.ok(!r.linkedin[0].url.includes('trk'))
+})
+
+await test('linkedin.com/feed 与 /school 不抽出', () => {
+  const html = '<a href="https://www.linkedin.com/feed/">a</a><a href="https://www.linkedin.com/school/abc">b</a>'
+  const r = extractContacts(html)
+  assert.equal(r.linkedin.length, 0)
+})
+
+await test('facebook 主页抽出，sharer 不抽出', () => {
+  const html =
+    '<a href="https://www.facebook.com/fpt">a</a>' +
+    '<a href="https://www.facebook.com/sharer/sharer.php?u=x">b</a>' +
+    '<a href="https://www.facebook.com/dialog/share?x=1">c</a>'
+  const r = extractContacts(html)
+  assert.equal(r.socials.facebook.length, 1)
+  assert.equal(r.socials.facebook[0].handle, 'fpt')
+})
+
+await test('zalo.me 抽出号码', () => {
+  const r = extractContacts('<a href="https://zalo.me/84912345678">z</a>')
+  assert.equal(r.socials.zalo.length, 1)
+  assert.equal(r.socials.zalo[0].handle, '84912345678')
+})
+
+await test('youtube 频道与 @ 句柄抽出', () => {
+  const html = '<a href="https://www.youtube.com/channel/UCabc123">a</a><a href="https://www.youtube.com/@fpt">b</a>'
+  const r = extractContacts(html)
+  assert.equal(r.socials.youtube.length, 2)
+})
+
+await test('twitter 与 x.com 抽出', () => {
+  const html = '<a href="https://twitter.com/fpt">a</a><a href="https://x.com/fptvn">b</a>'
+  const r = extractContacts(html)
+  assert.equal(r.socials.twitter.length, 2)
+})
+
+await test('instagram 抽出', () => {
+  const r = extractContacts('<a href="https://www.instagram.com/fpt">a</a>')
+  assert.equal(r.socials.instagram.length, 1)
+})
+
+// ===========================================================================
+// 六、联系页链接
+// ===========================================================================
+
+await test('联系页 /lien-he 分数不低于 8', () => {
+  const r = extractContacts('<a href="/lien-he">Liên hệ</a>', {
+    domain: 'fpt.com.vn',
+    pageUrl: 'https://fpt.com.vn/',
+  })
+  assert.equal(r.contactPageLinks.length, 1)
+  assert.ok(r.contactPageLinks[0].score >= 8)
+  assert.equal(r.contactPageLinks[0].url, 'https://fpt.com.vn/lien-he')
+})
+
+await test('招聘页得负分不返回', () => {
+  const r = extractContacts('<a href="/tuyen-dung">Tuyển dụng</a>', {
+    domain: 'fpt.com.vn',
+    pageUrl: 'https://fpt.com.vn/',
+  })
+  assert.equal(r.contactPageLinks.length, 0)
+})
+
+await test('相对路径按 pageUrl 转绝对路径', () => {
+  const r = extractContacts('<a href="../lien-he">Liên hệ</a>', {
+    domain: 'fpt.com.vn',
+    pageUrl: 'https://fpt.com.vn/abc/index.html',
+  })
+  assert.equal(r.contactPageLinks.length, 1)
+  assert.equal(r.contactPageLinks[0].url, 'https://fpt.com.vn/lien-he')
+})
+
+await test('异域名链接不返回', () => {
+  const html = '<a href="https://other.com/contact">Contact</a>'
+  const r = extractContacts(html, { domain: 'fpt.com.vn', pageUrl: 'https://fpt.com.vn/' })
+  assert.equal(r.contactPageLinks.length, 0)
+})
+
+await test('www 差异算同域', () => {
+  const r = extractContacts('<a href="https://www.fpt.com.vn/contact">Contact</a>', {
+    domain: 'fpt.com.vn',
+    pageUrl: 'https://fpt.com.vn/',
+  })
+  assert.equal(r.contactPageLinks.length, 1)
+})
+
+await test('联系页去重且按分数降序', () => {
+  const html = [
+    '<a href="/contact">Contact</a>',
+    '<a href="/contact">Contact us</a>',
+    '<a href="/nha-phan-phoi">Nhà phân phối</a>',
+    '<a href="/blog">Blog</a>',
+  ].join('')
+  const r = extractContacts(html, { domain: 'fpt.com.vn', pageUrl: 'https://fpt.com.vn/' })
+  assert.equal(r.contactPageLinks.length, 2)
+  assert.ok(r.contactPageLinks[0].score >= r.contactPageLinks[1].score)
+})
+
+await test('空锚文本的图标链接不加分也不返回', () => {
+  const r = extractContacts('<a href="/x9f2"><i class="ico"></i></a>', {
+    domain: 'fpt.com.vn',
+    pageUrl: 'https://fpt.com.vn/',
+  })
+  assert.equal(r.contactPageLinks.length, 0)
+})
+
+// ===========================================================================
+// 七、rankContactPages
+// ===========================================================================
+
+await test('rankContactPages 按分数降序截断到 3', () => {
+  const links = [
+    { url: 'https://a/1', text: 'a', score: 4 },
+    { url: 'https://a/2', text: 'b', score: 16 },
+    { url: 'https://a/3', text: 'c', score: 8 },
+    { url: 'https://a/4', text: 'd', score: 12 },
+  ]
+  const out = rankContactPages(links, { maxPages: 3 })
+  assert.equal(out.length, 3)
+  assert.deepEqual(out.map((x) => x.score), [16, 12, 8])
+})
+
+await test('rankContactPages maxPages 为 0 返回空数组', () => {
+  const links = [{ url: 'https://a/1', score: 8 }]
+  assert.deepEqual(rankContactPages(links, { maxPages: 0 }), [])
+  assert.deepEqual(rankContactPages(links, { maxPages: -2 }), [])
+})
+
+await test('rankContactPages 默认 3 页，同分保持原顺序', () => {
+  const links = [
+    { url: 'https://a/1', score: 8 },
+    { url: 'https://a/2', score: 8 },
+    { url: 'https://a/3', score: 8 },
+    { url: 'https://a/4', score: 8 },
+  ]
+  const out = rankContactPages(links)
+  assert.equal(out.length, 3)
+  assert.deepEqual(out.map((x) => x.url), ['https://a/1', 'https://a/2', 'https://a/3'])
+})
+
+await test('rankContactPages 处理非数组输入', () => {
+  assert.deepEqual(rankContactPages(null, {}), [])
+  assert.deepEqual(rankContactPages(undefined), [])
+})
+
+// ===========================================================================
+// 八、parseSerp
+// ===========================================================================
+
+await test('parseSerp 直接 URL 形式抽出自然结果', () => {
+  const html =
+    '<div class="g"><a href="https://fpt.com.vn/"><h3>FPT Corporation</h3></a>' +
+    '<cite>https://fpt.com.vn</cite></div>'
+  const out = parseSerp(html)
+  assert.equal(out.length, 1)
+  assert.equal(out[0].title, 'FPT Corporation')
+  assert.equal(out[0].url, 'https://fpt.com.vn/')
+  assert.equal(out[0].domain, 'fpt.com.vn')
+})
+
+await test('parseSerp /url?q= 包装形式抽出，且 URL 已解码', () => {
+  const html =
+    '<a href="/url?q=https://fpt.com.vn/lien-he%3Fid%3D2&amp;sa=U&amp;ved=abc"><h3>Liên hệ</h3></a>'
+  const out = parseSerp(html)
+  assert.equal(out.length, 1)
+  assert.equal(out[0].url, 'https://fpt.com.vn/lien-he?id=2')
+  assert.ok(!out[0].url.includes('%3F'))
+  assert.ok(!out[0].url.includes('&amp;'))
+})
+
+await test('parseSerp 跳过 aclk 广告', () => {
+  const html =
+    '<a href="/aclk?sa=L&amp;ai=x"><h3>Mua ngay</h3></a>' +
+    '<a href="https://fpt.com.vn/"><h3>FPT</h3></a>'
+  const out = parseSerp(html)
+  assert.equal(out.length, 1)
+  assert.equal(out[0].domain, 'fpt.com.vn')
+})
+
+await test('parseSerp 跳过 google.com 自身链接', () => {
+  const html = [
+    '<a href="https://www.google.com/search?q=fpt"><h3>fpt - Google Search</h3></a>',
+    '<a href="https://google.com.vn/preferences"><h3>Cài đặt</h3></a>',
+    '<a href="https://support.google.com/websearch"><h3>Trợ giúp</h3></a>',
+    '<a href="https://fpt.com.vn/"><h3>FPT</h3></a>',
+  ].join('')
+  const out = parseSerp(html)
+  assert.equal(out.length, 1)
+  assert.equal(out[0].domain, 'fpt.com.vn')
+})
+
+await test('parseSerp 去掉 www. 前缀并小写', () => {
+  const html = '<a href="https://WWW.FPT.com.vn/"><h3>FPT</h3></a>'
+  const out = parseSerp(html)
+  assert.equal(out[0].domain, 'fpt.com.vn')
+  assert.ok(!out[0].domain.startsWith('www.'))
+})
+
+await test('parseSerp 同域名只保留第一条', () => {
+  const html =
+    '<a href="https://fpt.com.vn/"><h3>FPT</h3></a>' +
+    '<a href="https://www.fpt.com.vn/about"><h3>Giới thiệu</h3></a>'
+  const out = parseSerp(html)
+  assert.equal(out.length, 1)
+  assert.equal(out[0].url, 'https://fpt.com.vn/')
+})
+
+await test('parseSerp 结果里的 cite 作为 displayUrl', () => {
+  const html =
+    '<a href="https://fpt.com.vn/"><h3>FPT Corporation</h3><cite>fpt.com.vn</cite></a>'
+  const out = parseSerp(html)
+  assert.equal(out[0].displayUrl, 'fpt.com.vn')
+})
+
+await test('parseSerp 取 VwiC3b 摘要，取不到给空串', () => {
+  const html =
+    '<a href="https://fpt.com.vn/"><h3>FPT</h3></a>' +
+    '<div class="VwiC3b yXK7lf"><span>Tập đoàn công nghệ hàng đầu Việt Nam.</span></div>' +
+    '<a href="https://viettel.vn/"><h3>Viettel</h3></a>'
+  const out = parseSerp(html)
+  assert.equal(out.length, 2)
+  assert.ok(out[0].snippet.includes('Tập đoàn công nghệ'))
+  assert.equal(out[1].snippet, '')
+})
+
+await test('parseSerp 跳过图片结果与空输入', () => {
+  const html = '<a href="https://fpt.com.vn/logo.png"><h3><img src="x"></h3></a>'
+  assert.deepEqual(parseSerp(html), [])
+  assert.deepEqual(parseSerp(''), [])
+  assert.deepEqual(parseSerp(null), [])
+})
+
+await test('parseSerp 只有 /goto 包装时用 cite 还原域名', () => {
+  // 实测谷歌现在的形态：真实地址在不透明 /goto?url= 里，href 解不出，
+  // 只能靠 cite 显示的域名。标题在 h3 里，锚点内还带站点图标。
+  const html =
+    '<a href="/goto?url=CAESVwHEIkXXwov7fNBVlMOjb_t_sZGeT3CYocMD2Pna2fz">' +
+    '<h3 class="LC20lb">LITEON Technology | LITEON</h3><br>' +
+    '<div><img src="/favicon.ico"><div><span>LITEON Technology</span></div>' +
+    '<div><cite>https://www.liteon.com<span> › ...</span></cite></div></div></a>' +
+    '<a href="/goto?url=CAESZwHEIkXXlfJD97ywMROJ">' +
+    '<h3>光宝科技</h3><cite>https://www.liteon.com<span> › zh-cn</span></cite></a>' +
+    '<a href="/goto?url=CAESZwHEIkXXlfJD98">' +
+    '<h3>Contact Us</h3><cite>https://us.liteon.com</cite></a>'
+  const out = parseSerp(html)
+  assert.equal(out.length, 2, '同域名只留第一条')
+  assert.equal(out[0].domain, 'liteon.com')
+  assert.equal(out[0].url, 'https://www.liteon.com', 'cite 只能还原到 origin')
+  assert.equal(out[0].title, 'LITEON Technology | LITEON')
+  assert.equal(out[0].originOnly, true, '路径被 /goto 吞掉，要标 originOnly')
+  assert.equal(out[1].domain, 'us.liteon.com')
+})
+
+// ===========================================================================
+// 九、stripHtml
+// ===========================================================================
+
+await test('stripHtml 整块去掉 script 与 style', () => {
+  const html = '<div>正文</div><script>var a = "<p>假的</p>"</script><style>.a{color:red}</style>'
+  const text = stripHtml(html)
+  assert.ok(text.includes('正文'))
+  assert.ok(!text.includes('假的'))
+  assert.ok(!text.includes('color'))
+})
+
+await test('stripHtml 解码常用实体与数字实体', () => {
+  const text = stripHtml('<p>A&nbsp;B&amp;C&nbsp;&#39;D&#x2F;E &lt;F&gt; &quot;G&quot;</p>')
+  assert.ok(text.includes("A B&C 'D/E"))
+  assert.ok(text.includes('<F>'))
+  assert.ok(text.includes('"G"'))
+})
+
+await test('stripHtml 把 br 与块级标签转换行', () => {
+  const text = stripHtml('第一行<br>第二行<br/>第三行<p>第四段</p>')
+  assert.equal(text.split('\n')[0], '第一行')
+  assert.ok(text.split('\n').includes('第二行'))
+  assert.ok(text.split('\n').includes('第三行'))
+  assert.ok(text.split('\n').includes('第四段'))
+})
+
+await test('stripHtml 去掉标签并合并连续空白', () => {
+  const text = stripHtml('<div>  <span>hello</span>    <b>world</b>  </div>')
+  assert.equal(text, 'hello world')
+})
+
+await test('stripHtml 处理空输入与注释', () => {
+  assert.equal(stripHtml(''), '')
+  assert.equal(stripHtml(null), '')
+  assert.equal(stripHtml('<!-- 注释 --><p>正文</p>'), '正文')
+})
+
+// ===========================================================================
+// 十、健壮性
+// ===========================================================================
+
+await test('extractContacts 传空 HTML 不抛，各数组为空', () => {
+  for (const input of ['', '   ', undefined]) {
+    const r = extractContacts(input, { domain: 'fpt.com.vn', pageUrl: 'https://fpt.com.vn/' })
+    assert.equal(r.emails.length, 0)
+    assert.equal(r.phones.length, 0)
+    assert.equal(r.whatsapp.length, 0)
+    assert.equal(r.hotlines.length, 0)
+    assert.equal(r.linkedin.length, 0)
+    assert.equal(r.contactPageLinks.length, 0)
+    assert.deepEqual(Object.keys(r.socials).sort(), ['facebook', 'instagram', 'twitter', 'youtube', 'zalo'])
+  }
+})
+
+await test('extractContacts 传 null 不抛，各数组为空', () => {
+  const r = extractContacts(null)
+  assert.deepEqual(r.emails, [])
+  assert.deepEqual(r.phones, [])
+  assert.deepEqual(r.whatsapp, [])
+  assert.deepEqual(r.hotlines, [])
+  assert.deepEqual(r.linkedin, [])
+  assert.deepEqual(r.contactPageLinks, [])
+  for (const key of Object.keys(r.socials)) assert.deepEqual(r.socials[key], [])
+})
+
+await test('extractContacts 缺 options 时不抛', () => {
+  const r = extractContacts('<p>a@fpt.com.vn</p>')
+  assert.equal(r.emails.length, 1)
+  assert.deepEqual(r.contactPageLinks, [])
+})
+
+await test('一张完整官网页面上各类联系方式同时抽出', () => {
+  const html = `<!DOCTYPE html><html lang="vi"><head><style>.a{background:url(x@2x.png)}</style></head>
+  <body>
+    <header><a href="/lien-he">Liên hệ</a><a href="/tuyen-dung">Tuyển dụng</a></header>
+    <main><p>Hotline: 1900 6600</p><p>Tel: +84 28 3822 1234</p></main>
+    <footer>
+      <p>Email: info@fpt.com.vn</p>
+      <a href="https://wa.me/84912345678">WhatsApp</a>
+      <a href="https://www.facebook.com/fpt">Facebook</a>
+      <a href="https://zalo.me/84912345678">Zalo</a>
+    </footer>
+    <script>var t = "noreply@fpt.com.vn"</script>
+  </body></html>`
+  const r = extractContacts(html, { domain: 'fpt.com.vn', pageUrl: 'https://fpt.com.vn/' })
+  assert.equal(r.emails.length, 1)
+  assert.equal(r.emails[0].address, 'info@fpt.com.vn')
+  assert.equal(r.emails[0].context, '页脚邮箱')
+  assert.equal(r.phones.length, 1)
+  assert.equal(r.phones[0].context, '胡志明电话')
+  assert.equal(r.hotlines.length, 1)
+  assert.equal(r.whatsapp.length, 1)
+  assert.equal(r.socials.facebook.length, 1)
+  assert.equal(r.socials.zalo.length, 1)
+  assert.equal(r.contactPageLinks.length, 1)
+  assert.equal(r.contactPageLinks[0].url, 'https://fpt.com.vn/lien-he')
+})
+
+// ---------- 报告 ----------
+const failed = results.filter(([s]) => s === 'fail')
+for (const [status, label, message] of results) {
+  console.log(`${status === 'ok' ? 'PASS' : 'FAIL'}  ${label}${message ? `\n        ${message}` : ''}`)
+}
+console.log(`\n通过 ${results.length - failed.length} / 失败 ${failed.length}  （共 ${results.length} 条）`)
+if (failed.length > 0) process.exitCode = 1
