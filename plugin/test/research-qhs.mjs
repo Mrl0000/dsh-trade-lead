@@ -134,6 +134,14 @@ await test('companyBaseInfo 正常响应 → ok: true', async () => {
   A.equal(calls[0].body.company, 'SYNNEX FPT', 'company 应透传')
 })
 
+await test('真实成功回包 code 20000 也判成功', async () => {
+  const { fetchImpl } = makeFetch(jsonReply({ code: 20000, msg: null, data: { posts: { items: [] } } }))
+  const client = createQhsClient({ token: TOKEN, fetchImpl, minIntervalMs: 0 })
+  const result = await client.companyBaseInfo({ company: 'X' })
+  A.equal(result.ok, true, '2026-12-23 实测成功码是 20000，不能当失败')
+  A.ok(result.data && typeof result.data === 'object', 'data 应解出')
+})
+
 await test('请求头固定三件：Authorization / lang / Content-Type', async () => {
   const { fetchImpl, calls } = makeFetch(jsonReply({ data: {} }))
   const client = createQhsClient({ token: TOKEN, fetchImpl, minIntervalMs: 0 })

@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-12-23T01:07:38.545Z",
+  "accountsWithPool": 24,
+  "poolPeople": 859,
+  "withEmail": 292,
+  "sendablePeople": 157,
+  "perAccount": {
+    "A00010": {
+      "pool": 2,
+      "withEmail": 2,
+      "sendable": 1
+    },
+    "A00013": {
+      "pool": 3,
+      "withEmail": 0,
+      "sendable": 0
+    },
+    "A00017": {
+      "pool": 6,
+      "withEmail": 0,
+      "sendable": 0
+    },
+    "A00018": {
+      "pool": 2,
+      "withEmail": 1,
+      "sendable": 0
+    },
+    "A00019": {
+      "pool": 19,
+      "withEmail": 0,
+      "sendable": 0
+    },
+    "A00025": {
+      "pool": 58,
+      "withEmail": 9,
+      "sendable": 9
+    },
+    "A00034": {
+      "pool": 180,
+      "withEmail": 14,
+      "sendable": 6
+    },
+    "A00035": {
+      "pool": 81,
+      "withEmail": 40,
+      "sendable": 2
+    },
+    "A00036": {
+      "pool": 1,
+      "withEmail": 0,
+      "sendable": 0
+    },
+    "A00037": {
+      "pool": 3,
+      "withEmail": 0,
+      "sendable": 0
+    },
+    "A00039": {
+      "pool": 1,
+      "withEmail": 0,
+      "sendable": 0
+    },
+    "A00043": {
+      "pool": 68,
+      "withEmail": 5,
+      "sendable": 4
+    },
+    "A00044": {
+      "pool": 2,
+      "withEmail": 1,
+      "sendable": 0
+    },
+    "A00045": {
+      "pool": 1,
+      "withEmail": 1,
+      "sendable": 0
+    },
+    "A00046": {
+      "pool": 19,
+      "withEmail": 0,
+      "sendable": 0
+    },
+    "A00047": {
+      "pool": 40,
+      "withEmail": 27,
+      "sendable": 2
+    },
+    "A00049": {
+      "pool": 1,
+      "withEmail": 1,
+      "sendable": 0
+    },
+    "A00051": {
+      "pool": 174,
+      "withEmail": 81,
+      "sendable": 34
+    },
+    "A00052": {
+      "pool": 26,
+      "withEmail": 1,
+      "sendable": 1
+    },
+    "A00053": {
+      "pool": 161,
+      "withEmail": 109,
+      "sendable": 98
+    },
+    "A00054": {
+      "pool": 5,
+      "withEmail": 0,
+      "sendable": 0
+    },
+    "A00055": {
+      "pool": 1,
+      "withEmail": 0,
+      "sendable": 0
+    },
+    "A00061": {
+      "pool": 3,
+      "withEmail": 0,
+      "sendable": 0
+    },
+    "A00063": {
+      "pool": 2,
+      "withEmail": 0,
+      "sendable": 0
+    }
+  }
+}

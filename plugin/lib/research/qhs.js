@@ -14,6 +14,13 @@
 export const QHS_BASE_URL = 'https://g6.globalwits.cn/api'
 /** token 过期时接口返回的业务码。 */
 export const QHS_RELOGIN_CODE = 50018
+/**
+ * 表示成功的业务码。
+ * 2026-12-23 实测：成功回包是 code 20000（msg 为 null），不是 0 也不是 200。
+ * 早期按 0/200 判定，真实调用会把每次成功都当成失败，离线测试用假数据所以没暴露。
+ * 0 与 200 保留兼容，老接口和测试桩用它们。
+ */
+export const QHS_SUCCESS_CODES = new Set([20000, 200, 0])
 /** posts 单次返回行数上限。到达即视为被截断。 */
 export const QHS_POSTS_CAP = 200
 /** posts.items[].url 的脱敏占位值。 */
@@ -310,12 +317,12 @@ export function createQhsClient(options = {}) {
     }
   }
 
-  /** 业务码判定。code 缺省、0、200 视为成功，其余视为失败。 */
+  /** 业务码判定。code 缺省或属于成功码视为成功，其余视为失败。 */
   function businessFailure(payload, raw) {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null
     if (!Object.hasOwn(payload, 'code')) return null
     const code = Number(payload.code)
-    if (!Number.isFinite(code) || code === 0 || code === 200) return null
+    if (!Number.isFinite(code) || QHS_SUCCESS_CODES.has(code)) return null
     const fallbackMsg = code === QHS_RELOGIN_CODE ? '登录状态异常，请重新登录' : `接口返回 code ${code}`
     const msg = cleanText(payload.msg) || cleanText(payload.message) || fallbackMsg
     return { ok: false, code, msg, raw, needsRelogin: code === QHS_RELOGIN_CODE }

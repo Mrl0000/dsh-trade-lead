@@ -1,0 +1,1071 @@
+[
+  {
+    "id": "A00010",
+    "name": "SPRING PERMANENT COMPUTER JOINT STOCK COMPANY",
+    "stats": {
+      "linkedinRows": 7,
+      "linkedinWithEmail": 0,
+      "officialRows": 0,
+      "officialNamed": 0,
+      "mailRows": 0,
+      "mergedEmails": 0,
+      "totalContacts": 7,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 7
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 7 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00012",
+    "name": "LANH DUNG ELECTRONICS COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 0,
+      "linkedinWithEmail": 0,
+      "officialRows": 2,
+      "officialNamed": 0,
+      "mailRows": 2,
+      "mergedEmails": 4,
+      "totalContacts": 4,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 4
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 4 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00013",
+    "name": "SYNNEX FPT DISTRIBUTION COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 72,
+      "linkedinWithEmail": 8,
+      "officialRows": 16,
+      "officialNamed": 0,
+      "mailRows": 10,
+      "mergedEmails": 34,
+      "totalContacts": 95,
+      "droppedNoIdentifier": 0,
+      "poolKept": 3,
+      "poolFiltered": 92
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 3,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 92 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00015",
+    "name": "WISOL HANOI LIMITED LIABILITY COMPANY",
+    "stats": {
+      "linkedinRows": 0,
+      "linkedinWithEmail": 0,
+      "officialRows": 0,
+      "officialNamed": 0,
+      "mailRows": 2,
+      "mergedEmails": 2,
+      "totalContacts": 2,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 2
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 2 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00017",
+    "name": "SONY ELECTRONICS VIETNAM COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 161,
+      "linkedinWithEmail": 19,
+      "officialRows": 2,
+      "officialNamed": 0,
+      "mailRows": 53,
+      "mergedEmails": 69,
+      "totalContacts": 213,
+      "droppedNoIdentifier": 0,
+      "poolKept": 6,
+      "poolFiltered": 207
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 6,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 207 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00018",
+    "name": "QMH COMPUTER LIMITED LIABILITY COMPANY",
+    "stats": {
+      "linkedinRows": 14,
+      "linkedinWithEmail": 1,
+      "officialRows": 0,
+      "officialNamed": 0,
+      "mailRows": 0,
+      "mergedEmails": 2,
+      "totalContacts": 14,
+      "droppedNoIdentifier": 0,
+      "poolKept": 2,
+      "poolFiltered": 12
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 2,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 12 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00019",
+    "name": "LUXSHARE - ICT (NGHE AN) LIMITED",
+    "stats": {
+      "linkedinRows": 200,
+      "linkedinWithEmail": 2,
+      "officialRows": 22,
+      "officialNamed": 9,
+      "mailRows": 102,
+      "mergedEmails": 125,
+      "totalContacts": 324,
+      "droppedNoIdentifier": 0,
+      "poolKept": 19,
+      "poolFiltered": 305
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 16,
+      "updated": 3
+    },
+    "warnings": [
+      "posts 返回 200 行，命中接口上限，实际人数更多",
+      "按池规则过滤掉 305 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00021",
+    "name": "WISTRON INFOCOMM (VIETNAM) CO.,LTD.",
+    "stats": {
+      "linkedinRows": 1,
+      "linkedinWithEmail": 0,
+      "officialRows": 0,
+      "officialNamed": 0,
+      "mailRows": 0,
+      "mergedEmails": 0,
+      "totalContacts": 1,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 1
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 1 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00023",
+    "name": "MAI HOANG INFORMATIC JOINT STOCK COMPANY",
+    "stats": {
+      "linkedinRows": 1,
+      "linkedinWithEmail": 0,
+      "officialRows": 9,
+      "officialNamed": 0,
+      "mailRows": 64,
+      "mergedEmails": 73,
+      "totalContacts": 74,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 74
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 74 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00024",
+    "name": "SEOJIN AUTO COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 2,
+      "linkedinWithEmail": 0,
+      "officialRows": 14,
+      "officialNamed": 0,
+      "mailRows": 18,
+      "mergedEmails": 32,
+      "totalContacts": 34,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 34
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 34 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00025",
+    "name": "SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.",
+    "stats": {
+      "linkedinRows": 200,
+      "linkedinWithEmail": 45,
+      "officialRows": 32,
+      "officialNamed": 17,
+      "mailRows": 68,
+      "mergedEmails": 132,
+      "totalContacts": 300,
+      "droppedNoIdentifier": 0,
+      "poolKept": 58,
+      "poolFiltered": 242
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 41,
+      "updated": 17
+    },
+    "warnings": [
+      "posts 返回 200 行，命中接口上限，实际人数更多",
+      "按池规则过滤掉 242 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00027",
+    "name": "BROTHER INDUSTRIES (VIETNAM) LTD.",
+    "stats": {
+      "linkedinRows": 1,
+      "linkedinWithEmail": 0,
+      "officialRows": 0,
+      "officialNamed": 0,
+      "mailRows": 4,
+      "mergedEmails": 4,
+      "totalContacts": 5,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 5
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 5 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00028",
+    "name": "ISCVINA MANUFACTURING COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 2,
+      "linkedinWithEmail": 0,
+      "officialRows": 0,
+      "officialNamed": 0,
+      "mailRows": 0,
+      "mergedEmails": 0,
+      "totalContacts": 2,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 2
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 2 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00031",
+    "name": "VIET SON INFORMATIC JOINT STOCK COMPANY",
+    "stats": {
+      "linkedinRows": 0,
+      "linkedinWithEmail": 0,
+      "officialRows": 0,
+      "officialNamed": 0,
+      "mailRows": 0,
+      "mergedEmails": 0,
+      "totalContacts": 0,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 0
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": []
+  },
+  {
+    "id": "A00033",
+    "name": "ALMUS VINA CO.,LTD.",
+    "stats": {
+      "linkedinRows": 50,
+      "linkedinWithEmail": 29,
+      "officialRows": 18,
+      "officialNamed": 2,
+      "mailRows": 124,
+      "mergedEmails": 158,
+      "totalContacts": 190,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 190
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 190 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00034",
+    "name": "PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",
+    "stats": {
+      "linkedinRows": 200,
+      "linkedinWithEmail": 16,
+      "officialRows": 86,
+      "officialNamed": 41,
+      "mailRows": 500,
+      "mergedEmails": 564,
+      "totalContacts": 786,
+      "droppedNoIdentifier": 0,
+      "poolKept": 180,
+      "poolFiltered": 606
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 180,
+      "updated": 0
+    },
+    "warnings": [
+      "posts 返回 200 行，命中接口上限，实际人数更多",
+      "按池规则过滤掉 606 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00035",
+    "name": "LITE-ON VIETNAM CO.,LTD.",
+    "stats": {
+      "linkedinRows": 200,
+      "linkedinWithEmail": 102,
+      "officialRows": 113,
+      "officialNamed": 29,
+      "mailRows": 172,
+      "mergedEmails": 372,
+      "totalContacts": 482,
+      "droppedNoIdentifier": 0,
+      "poolKept": 81,
+      "poolFiltered": 401
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 81,
+      "updated": 0
+    },
+    "warnings": [
+      "posts 返回 200 行，命中接口上限，实际人数更多",
+      "按池规则过滤掉 401 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00036",
+    "name": "ISTAR TECHNOLOGY COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 2,
+      "linkedinWithEmail": 0,
+      "officialRows": 7,
+      "officialNamed": 3,
+      "mailRows": 2,
+      "mergedEmails": 9,
+      "totalContacts": 11,
+      "droppedNoIdentifier": 0,
+      "poolKept": 1,
+      "poolFiltered": 10
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 10 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00037",
+    "name": "SHARP MANUFACTURING VIETNAM COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 5,
+      "linkedinWithEmail": 0,
+      "officialRows": 10,
+      "officialNamed": 0,
+      "mailRows": 52,
+      "mergedEmails": 62,
+      "totalContacts": 67,
+      "droppedNoIdentifier": 0,
+      "poolKept": 3,
+      "poolFiltered": 64
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 3,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 64 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00038",
+    "name": "YOUNYI ELECTRONICS VINA LIMITED COMPANY",
+    "stats": {
+      "linkedinRows": 0,
+      "linkedinWithEmail": 0,
+      "officialRows": 0,
+      "officialNamed": 0,
+      "mailRows": 0,
+      "mergedEmails": 0,
+      "totalContacts": 0,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 0
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": []
+  },
+  {
+    "id": "A00039",
+    "name": "DBG TECHNOLOGY (VIETNAM) COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 45,
+      "linkedinWithEmail": 0,
+      "officialRows": 8,
+      "officialNamed": 4,
+      "mailRows": 22,
+      "mergedEmails": 26,
+      "totalContacts": 75,
+      "droppedNoIdentifier": 0,
+      "poolKept": 1,
+      "poolFiltered": 74
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 74 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00040",
+    "name": "FUTURE INNOVATION VIETNAM COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 7,
+      "linkedinWithEmail": 0,
+      "officialRows": 0,
+      "officialNamed": 0,
+      "mailRows": 0,
+      "mergedEmails": 0,
+      "totalContacts": 7,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 7
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 7 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00043",
+    "name": "GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 200,
+      "linkedinWithEmail": 38,
+      "officialRows": 12,
+      "officialNamed": 0,
+      "mailRows": 113,
+      "mergedEmails": 162,
+      "totalContacts": 325,
+      "droppedNoIdentifier": 0,
+      "poolKept": 68,
+      "poolFiltered": 257
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 68,
+      "updated": 0
+    },
+    "warnings": [
+      "posts 返回 200 行，命中接口上限，实际人数更多",
+      "按池规则过滤掉 257 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00044",
+    "name": "CARLSBERG VIETNAM BREWERIES LIMITED",
+    "stats": {
+      "linkedinRows": 5,
+      "linkedinWithEmail": 0,
+      "officialRows": 13,
+      "officialNamed": 2,
+      "mailRows": 17,
+      "mergedEmails": 29,
+      "totalContacts": 35,
+      "droppedNoIdentifier": 0,
+      "poolKept": 2,
+      "poolFiltered": 33
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 2,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 33 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00045",
+    "name": "POWER LOGICS VINA CO.,LTD.",
+    "stats": {
+      "linkedinRows": 26,
+      "linkedinWithEmail": 22,
+      "officialRows": 23,
+      "officialNamed": 8,
+      "mailRows": 29,
+      "mergedEmails": 63,
+      "totalContacts": 77,
+      "droppedNoIdentifier": 0,
+      "poolKept": 1,
+      "poolFiltered": 76
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 76 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00046",
+    "name": "LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM)",
+    "stats": {
+      "linkedinRows": 200,
+      "linkedinWithEmail": 2,
+      "officialRows": 22,
+      "officialNamed": 9,
+      "mailRows": 102,
+      "mergedEmails": 125,
+      "totalContacts": 324,
+      "droppedNoIdentifier": 0,
+      "poolKept": 19,
+      "poolFiltered": 305
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 19,
+      "updated": 0
+    },
+    "warnings": [
+      "posts 返回 200 行，命中接口上限，实际人数更多",
+      "按池规则过滤掉 305 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00047",
+    "name": "QISDA VIETNAM CO.,LTD.",
+    "stats": {
+      "linkedinRows": 200,
+      "linkedinWithEmail": 155,
+      "officialRows": 32,
+      "officialNamed": 6,
+      "mailRows": 80,
+      "mergedEmails": 277,
+      "totalContacts": 311,
+      "droppedNoIdentifier": 0,
+      "poolKept": 40,
+      "poolFiltered": 271
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 40,
+      "updated": 0
+    },
+    "warnings": [
+      "posts 返回 200 行，命中接口上限，实际人数更多",
+      "按池规则过滤掉 271 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00049",
+    "name": "KIEN AN TRANSPOWER COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 2,
+      "linkedinWithEmail": 1,
+      "officialRows": 1,
+      "officialNamed": 0,
+      "mailRows": 14,
+      "mergedEmails": 16,
+      "totalContacts": 17,
+      "droppedNoIdentifier": 0,
+      "poolKept": 1,
+      "poolFiltered": 16
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 16 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00050",
+    "name": "NMS TECHNOLOGY JOINT STOCK COMPANY",
+    "stats": {
+      "linkedinRows": 2,
+      "linkedinWithEmail": 0,
+      "officialRows": 3,
+      "officialNamed": 0,
+      "mailRows": 7,
+      "mergedEmails": 10,
+      "totalContacts": 12,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 12
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 12 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00051",
+    "name": "TETRA PAK VIETNAM JOINT STOCK COMPANY",
+    "stats": {
+      "linkedinRows": 200,
+      "linkedinWithEmail": 106,
+      "officialRows": 148,
+      "officialNamed": 141,
+      "mailRows": 20,
+      "mergedEmails": 159,
+      "totalContacts": 367,
+      "droppedNoIdentifier": 0,
+      "poolKept": 174,
+      "poolFiltered": 193
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 174,
+      "updated": 0
+    },
+    "warnings": [
+      "posts 返回 200 行，命中接口上限，实际人数更多",
+      "按池规则过滤掉 193 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00052",
+    "name": "LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",
+    "stats": {
+      "linkedinRows": 31,
+      "linkedinWithEmail": 11,
+      "officialRows": 249,
+      "officialNamed": 90,
+      "mailRows": 500,
+      "mergedEmails": 671,
+      "totalContacts": 780,
+      "droppedNoIdentifier": 0,
+      "poolKept": 26,
+      "poolFiltered": 754
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 26,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 754 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00053",
+    "name": "IBM VIETNAM COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 200,
+      "linkedinWithEmail": 131,
+      "officialRows": 164,
+      "officialNamed": 16,
+      "mailRows": 500,
+      "mergedEmails": 849,
+      "totalContacts": 863,
+      "droppedNoIdentifier": 0,
+      "poolKept": 161,
+      "poolFiltered": 702
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 161,
+      "updated": 0
+    },
+    "warnings": [
+      "posts 返回 200 行，命中接口上限，实际人数更多",
+      "按池规则过滤掉 702 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00054",
+    "name": "LUXSHARE - ICT (VIETNAM) LIMITED",
+    "stats": {
+      "linkedinRows": 167,
+      "linkedinWithEmail": 6,
+      "officialRows": 15,
+      "officialNamed": 7,
+      "mailRows": 9,
+      "mergedEmails": 25,
+      "totalContacts": 185,
+      "droppedNoIdentifier": 0,
+      "poolKept": 5,
+      "poolFiltered": 180
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 5,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 180 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00055",
+    "name": "FORTECHVN CO.,LTD.",
+    "stats": {
+      "linkedinRows": 0,
+      "linkedinWithEmail": 0,
+      "officialRows": 3,
+      "officialNamed": 2,
+      "mailRows": 6,
+      "mergedEmails": 8,
+      "totalContacts": 9,
+      "droppedNoIdentifier": 0,
+      "poolKept": 1,
+      "poolFiltered": 8
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 1,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 8 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00057",
+    "name": "BRANCH OF OMRON VIETNAM COMPANY LIMITED IN HO CHI MINH CITY",
+    "stats": {
+      "linkedinRows": 0,
+      "linkedinWithEmail": 0,
+      "officialRows": 0,
+      "officialNamed": 0,
+      "mailRows": 0,
+      "mergedEmails": 0,
+      "totalContacts": 0,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 0
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": []
+  },
+  {
+    "id": "A00058",
+    "name": "GERMTON INDUSTRIAL COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 2,
+      "linkedinWithEmail": 0,
+      "officialRows": 1,
+      "officialNamed": 0,
+      "mailRows": 32,
+      "mergedEmails": 33,
+      "totalContacts": 35,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 35
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 35 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00059",
+    "name": "PARTRON VINA CO.,LTD.",
+    "stats": {
+      "linkedinRows": 4,
+      "linkedinWithEmail": 2,
+      "officialRows": 1,
+      "officialNamed": 0,
+      "mailRows": 0,
+      "mergedEmails": 3,
+      "totalContacts": 5,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 5
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 5 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00060",
+    "name": "PW VIETNAM SOFTWARE & SERVICE COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 0,
+      "linkedinWithEmail": 0,
+      "officialRows": 1,
+      "officialNamed": 0,
+      "mailRows": 0,
+      "mergedEmails": 1,
+      "totalContacts": 1,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 1
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 1 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00061",
+    "name": "VIETNAM IMOU NETWORK TECHNOLOGY COMPANY LIMITED",
+    "stats": {
+      "linkedinRows": 105,
+      "linkedinWithEmail": 12,
+      "officialRows": 10,
+      "officialNamed": 0,
+      "mailRows": 1,
+      "mergedEmails": 25,
+      "totalContacts": 115,
+      "droppedNoIdentifier": 0,
+      "poolKept": 3,
+      "poolFiltered": 112
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 3,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 112 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00062",
+    "name": "FCT VINH THINH JOINT STOCK COMPANY",
+    "stats": {
+      "linkedinRows": 0,
+      "linkedinWithEmail": 0,
+      "officialRows": 2,
+      "officialNamed": 0,
+      "mailRows": 6,
+      "mergedEmails": 8,
+      "totalContacts": 8,
+      "droppedNoIdentifier": 0,
+      "poolKept": 0,
+      "poolFiltered": 8
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 0,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 8 人，只保留采购与决策"
+    ]
+  },
+  {
+    "id": "A00063",
+    "name": "MABUCHI MOTOR DANANG LIMITED",
+    "stats": {
+      "linkedinRows": 2,
+      "linkedinWithEmail": 0,
+      "officialRows": 4,
+      "officialNamed": 4,
+      "mailRows": 76,
+      "mergedEmails": 76,
+      "totalContacts": 82,
+      "droppedNoIdentifier": 0,
+      "poolKept": 2,
+      "poolFiltered": 80
+    },
+    "people": 0,
+    "pool": 0,
+    "poolMail": 0,
+    "written": {
+      "created": 2,
+      "updated": 0
+    },
+    "warnings": [
+      "按池规则过滤掉 80 人，只保留采购与决策"
+    ]
+  }
+]

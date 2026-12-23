@@ -19,3 +19,6 @@ desktop.ini
 
 # 搜索页原样快照（13 MB，可由 bsk 重抓）
 _probe/serp/
+
+# 浏览器会话凭据（环球搜 Admin-Token，12 小时有效，不进仓库）
+_probe/qhs-token.txt

@@ -1113,6 +1113,10 @@ export class TradeLeadService {
    * 归并同名同部门的人，再交给 upsertContact 的内核落盘。
    * 映射层故意不给 functionTags 和 isDecisionMaker，职能由本文件的既有规则重判，
    * 映射层给值会把人工判断覆盖掉。
+   *
+   * options.onlyPool 只写采购与决策两类职能，其余留在返回值的 filtered 里备查。
+   * 实测一次收割能带回几千条技术、销售岗，全写会把联系人库冲成噪声，
+   * 而开发信只发给采购与拍板人，所以按池规则过滤。
    */
   async harvestFromQhs(accountId, options = {}) {
     const snapshot = await this.store.read()
@@ -1171,21 +1175,48 @@ export class TradeLeadService {
       sourceUrl: options.sourceUrl || `qhs://company/${encodeURIComponent(account.name)}`,
     })
 
+    // 池规则：只留采购与决策。这两个标签才对应开发信的对象，
+    // 技术、销售、公司窗口留着占位，会让 41 个账户的联系人表变成几千行噪声。
+    // 默认就过滤，传 onlyPool: false 才是全写。
+    const POOL_TAGS = ['purchasing', 'decision']
+    const poolFilterOn = options.onlyPool !== false
+    const keep = []
+    const filteredTags = {}
+    for (const contact of mapped.contacts) {
+      const info = Array.isArray(contact.functionTags) && contact.functionTags.length > 0
+        ? { functionTags: contact.functionTags }
+        : classifyFunctionTags(contact.title, {
+          department: contact.department,
+          companySize: account.companySize || null,
+        })
+      const hit = info.functionTags.some((tag) => POOL_TAGS.includes(tag))
+      if (poolFilterOn && !hit) {
+        for (const tag of info.functionTags) filteredTags[tag] = (filteredTags[tag] || 0) + 1
+        if (info.functionTags.length === 0) filteredTags['(无标签)'] = (filteredTags['(无标签)'] || 0) + 1
+        continue
+      }
+      keep.push(contact)
+    }
+    const extraWarnings = poolFilterOn && keep.length < mapped.contacts.length
+      ? [`按池规则过滤掉 ${mapped.contacts.length - keep.length} 人，只保留采购与决策`]
+      : []
+
     if (options.dryRun === true) {
       return {
         accountId,
         name: account.name,
         dryRun: true,
-        stats: mapped.stats,
-        warnings: mapped.warnings,
-        contacts: mapped.contacts,
+        stats: { ...mapped.stats, poolKept: keep.length, poolFiltered: mapped.contacts.length - keep.length },
+        warnings: [...mapped.warnings, ...extraWarnings],
+        filteredTags,
+        contacts: keep,
       }
     }
 
     const write = await this.store.mutate((state) => {
       let created = 0
       let updated = 0
-      for (const contact of mapped.contacts) {
+      for (const contact of keep) {
         const before = Object.keys(state.contacts).length
         this.applyContactInput(state, { ...contact, accountId })
         if (Object.keys(state.contacts).length > before) created += 1
@@ -1197,9 +1228,10 @@ export class TradeLeadService {
     return {
       accountId,
       name: account.name,
-      stats: mapped.stats,
+      stats: { ...mapped.stats, poolKept: keep.length, poolFiltered: mapped.contacts.length - keep.length },
       written: write,
-      warnings: mapped.warnings,
+      warnings: [...mapped.warnings, ...extraWarnings],
+      filteredTags,
     }
   }
 

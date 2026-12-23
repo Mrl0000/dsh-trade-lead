@@ -1,0 +1,860 @@
+﻿账户,公司,分层,分数,姓名,职称,部门,职能标签,拍板人,邮箱[验证状态/类型],可发数
+A00010,SPRING PERMANENT COMPUTER JOINT STOCK COMPANY,B,85,Nguyen Minh Tuan,Purchasing Manager,,purchasing,待定,nguyen.minh.tuan@springpermanent.com.vn[mx_ok/personal],1
+A00010,SPRING PERMANENT COMPUTER JOINT STOCK COMPANY,B,85,Tran Van Hung,General Director,,decision,是,tran.van.hung@springpermanent.com.vn[timeout/personal],0
+A00013,SYNNEX FPT DISTRIBUTION COMPANY LIMITED,D,53,Cường Phạm,Purchase Department Specialist,采购部,purchasing,待定,,0
+A00013,SYNNEX FPT DISTRIBUTION COMPANY LIMITED,D,53,Khánh Linh TN,Purchasing Specialist at Branch of Synnex FPT Distribution Co Ltd,,purchasing,待定,,0
+A00013,SYNNEX FPT DISTRIBUTION COMPANY LIMITED,D,53,Trang Dang,Purchase Specialist,采购部,purchasing,待定,,0
+A00017,SONY ELECTRONICS VIETNAM COMPANY LIMITED,D,30,Bảo Nghi,Senior Procurement Executive,采购部,purchasing,待定,,0
+A00017,SONY ELECTRONICS VIETNAM COMPANY LIMITED,D,30,Giang Nguyễn,Senior Procurement Specialist,采购部,purchasing,待定,,0
+A00017,SONY ELECTRONICS VIETNAM COMPANY LIMITED,D,30,Kiều Hương,Procurement Admin,采购部,purchasing+company_window,待定,,0
+A00017,SONY ELECTRONICS VIETNAM COMPANY LIMITED,D,30,Phạm Văn Tỷ,Procurement Executive,采购部,purchasing,待定,,0
+A00017,SONY ELECTRONICS VIETNAM COMPANY LIMITED,D,30,Quỳnh Trần,Supply Chain Management,采购部,purchasing,待定,,0
+A00017,SONY ELECTRONICS VIETNAM COMPANY LIMITED,D,30,Yasuhiro Tsuda,Managing Director,高管办公室,decision,是,,0
+A00018,QMH COMPUTER LIMITED LIABILITY COMPANY,D,33,Strawberry Oehlert,General manager,高管办公室,decision,是,,0
+A00018,QMH COMPUTER LIMITED LIABILITY COMPANY,D,33,Thu DUONG,Chairwoman - CEO,,decision,是,hoangdieuthu.duong@qmh.com.vn[timeout/personal] | daina.little@hotmail.com[timeout/personal],0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,蔡石清,总经理,高管办公室,decision,是,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,蔡希歌,总裁,高管办公室,decision,是,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,陈代博,采购业务人员,采购部,purchasing+user_dept,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,董福生,中央采购,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,杜锐涛,高级采购经理,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,郭承鹏,采购管理师,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,贺夏仁,供应商管理主管,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,李均云,项目采购,采购部,purchasing+user_dept,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,林敏,采购部经理,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,刘毅滔,采购专员,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,王娟,策略采购,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,王旋,采购,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,王梓鹏,采购,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,杨贞,采购专员,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,张国立,采购主管,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,张丽张丽,采购,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,张文川,研发及采购经理,采购部,purchasing+technical,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,赵文明,采购部经理,采购部,purchasing,待定,,0
+A00019,LUXSHARE - ICT (NGHE AN) LIMITED,B,67,邹思琳,采购,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Atsuhiko Maeta,General Manager,高管办公室,decision,是,maeta-atsuhiko@sei.co.jp[catchall/personal],1
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,BARRETT MILLS,Senior Vice President,,decision,是,bmills@sumitomoelectric.com[catchall/unknown],1
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Hiroyuki Munakata,General Manager,高管办公室,decision,是,munakata-hiroyuki@sei.co.jp[catchall/personal],1
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Isao KATO,Senior Asistant General Manager,,decision,是,kato@sei.co.jp[catchall/unknown],1
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Kenichi Hirotsu,General Manager,高管办公室,decision,是,hirotsu-kenichi@sei.co.jp[catchall/personal],1
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Roslan Saad,General Manager,高管办公室,decision,是,roslan@sei-wintec.com[catchall/unknown],1
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Shigeru Nakamura,General Manager,高管办公室,decision,是,snakamura@sumitomo.com[catchall/unknown],1
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Takashi Maehata,General Manager,高管办公室,decision,是,maehata-takashi@sei.co.jp[catchall/personal],1
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,YOSHIYUKI YAMASAKI,General Manager,高管办公室,decision,是,yoshiyuki.yamasaki@gmail.com[smtp_valid/personal],1
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,黒田晴菜,購買担当者,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,金澤進一,General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Akinori Okayama,General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Alexe Razvan,Managing Director,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Cassiana Izau Batista,Compras,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Chie Russell,Purchasing Assistant,采购部,purchasing+company_window,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Gary McWIlliams,vice president,,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Haruo Takeda,General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Heng Sreynet,Procurement Specialist,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Hideaki Kishimoto,Senior Assistant General Manager at Corporate Planning Dept.,,decision+company_window,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Hideki Mukai,General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,hideo hato,Managing Director,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Hiroshi U.,Assistant General Manager,,decision+company_window,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Javier Zamarripa,Supervisor General de Compras,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Juan Lozoya,Buyer,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,JUNICHIRO HANAI,Executive Vice President,,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Katayama Josh,President/Managing Director,,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Kazuo Okami,"Mangaer, Global Purchasing Office",采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Ken Nakata,General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Kevin Mistele,vice president,,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Khairul Anuar Hafidz,Senior Executive Purchasing,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,KOJI NIIKURA,chief executive officer,,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Masanori Sakata,General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Maurizka Dheanda Putri,Purchasing Import Direct Material & Indirect Material,,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,monthon waeosri,Internaltional Procurement Supervisor,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Munira Mazlan,Procurement Ez,,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Nobuyuki Suzuki,president,,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Paul Gardner,Purchasing Coordinator,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Ramon Wong,General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Rick Sato,"Senior Assistant General Manager, Sales engineer",,decision+technical+company_window,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Ryo UEDA,Buyer,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Ryota Sasaki,Procurement Associate,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Sara Wesson,Driving Cost Efficiency & Process Excellence in Procurement & Payables,,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Satoshi Muto,General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Shigeru Kawabata,President,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Shigeru Kawabata,"Sumitomo Electric U.S.A., Inc - President & CEO",,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Shuang Liang,Purchaser,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Shuhei Naraoka,Procurement,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Socorro González,Encargado de compras,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Sumit niranjan Gora,Owner,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,susana gil,Materials Planner,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,"Tetsuya Kimura, CPSM",General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Trang Ha Quynh,Purchase Specialist,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Tsuguo Amano,General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Vural Seyis,General Manager,高管办公室,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Yan Yuan,Senior Buyer Supervisor,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Yasuyuki Kanada,president,,decision,是,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Yesica Pena,MRP Controller,采购部,purchasing,待定,,0
+A00025,SEI ELECTRONIC COMPONENTS (VIETNAM) LTD.,D,33,Yuma Goshi,Purchaser,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Allan Deguzman,General Manager at Panasonic,,decision,是,aldeguz23@gmail.com[smtp_valid/unknown] | aldeguzman999@gmail.com[smtp_valid/unknown],2
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Victoria Crespo,Supply Chain Manager at Panasonic,,purchasing,待定,vicky.crespo@gmail.com[smtp_valid/personal] | vickycrespo@gmail.com[smtp_valid/unknown],2
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Akhil Narang,P2P Lead,采购部,purchasing,待定,akhil1921@gmail.com[smtp_valid/unknown],1
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Marisol Vasquez,Owner,高管办公室,decision,是,roxasluvfan@gmail.com[smtp_valid/unknown],1
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,"Sze Yan, Ann Chan",Procurement Manager,采购部,purchasing,待定,anncsy@gmail.com[smtp_valid/unknown],1
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Yeo Siow Pek,Manager - Purchasing Department,采购部,purchasing,待定,siowpek.yeo@my.panasonic.com[catchall/personal],1
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,賴美茵,Assistant Procurement manager,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,黎伟文,Procurement,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,杨总松下yang,sourcing superviser,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Abhishek katoch,Procurement Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Abhishek Malhotra,Sr Executive Procurment,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Acuna Rodrigo,Purchasing Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Afeeqa Nur Syamimie Rohaizad,Purchaser Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Akhmad Riadi,Purchasing Assistant,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Akira Nobuta,Assistant Procurement Manager,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Akshaya Shetty,Global Commodity Manager,采购部,purchasing,待定,akshaya221082@yahoo.co.in[timeout/unknown],0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,alejandro galvan,Sr. Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,ALOK SAINI,Purchasing Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Amalia Mendoza,Supervisor de compras,采购部,purchasing,待定,amalia.mendoza@us.panasonic.com[timeout/personal],0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Amani Simon,Supply Chain Intern,人力资源部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Amey Deshmukh,Supply Chain Specialist,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Amol Balekar,Assistant Procurement Manager,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Anand Patil,Procurement Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Andreas Katzmann,Specialist Supply Chain Project,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Antonio Nolasco,Comprador de importaciones,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Armando Rios,Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,"Arthur Lum,  MCIPS",Experienced Materials Procurement Executive,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Asad Khawar,"Director, Procurement",采购部,purchasing,待定,asad.khawar@yale.edu[timeout/personal],0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,"Ash Syed, CPA, MBA","Vice President, Finance & Operations at Panasonic Canada",,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Asilah Ahmad,Procurement Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Bernita Gotzon,Purchase Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Carlos R.,Procurement Control Coordinator at Panasonic Energy Mexico (Japanese N3),,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Carrie Chan,Buyer Assistant,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Cheah Fai ai,Procurement assistant Manager,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Cristy Mempin,Purchaser,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Daniel Suhardiman,Vice President,,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Deepak Kumar,Purchasing Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Derya Cakir,Teamleader Cost Control and Freight Payment - Panasonic Business Support Europe Supply Chain Group,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Duan (Mr),Purchasing Assistant Manager,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Dulce Saldivar,Purchasing Supervisor,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Dulcineia Reis,Analista de Importação,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Eduardo Cobos Rosas,Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Edvar Onairos,Asistente auxiliar de compras,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Efren Trejo,Sourcing Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Ella Derequito,Logistics Supply Chain Specialist,物流仓储部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Emanuel Kaufman,Purchasing Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Erika Cazares,Purchasing Sup. (NPL) en Panasonic,,purchasing,待定,erika.cazares@hotmail.com[timeout/personal] | lilerikas@yahoo.com[timeout/unknown],0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Esperanza Hernandez Del Angel,Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Experience,Vice President - Operations & Supply Chain,区域管理,decision+purchasing,是,joehaury1@yahoo.com[timeout/unknown],0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Fawwaz Abdurrahman,Purchasing Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Filly Satria Buana,Procurement Staff,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Francis Alcantara,Procurement Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Frank Lancer,Purchasing and Logistics Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Futa Sugi,Purchasing Manager,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Giang Huong,Purchasing Assistant,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Giang Pham,Purchasing officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Glenn Patrick Guiyab,Senior Procurement Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Hang Ha Thi,Procurement Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Hang Vy Doan,Procurement Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Harumi Matsuzaki,Asst. Manager Planning Section - Cost Data Management - Purchasing Dept,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Hashvini Arsan,Purchasing Buyer at Panasonic,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Hirota Yuji,Managing Director,,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Ho Daphne,Purchasing Supervisor,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Hsiaohan Kung,Procurement Senior Executive － Panasonic,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,HÙNG PHẠM,South Inbound Chief/ Supply Chain Management,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Hwang Wei,Purchasing Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,HWANG WEI CHYUAN,Purchasing Manager at Panasonic,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Hyeri Choi,Procurement Buyer Specialist | Supply Chain Management Specialist,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Ignacio Medina,Gerente de compras,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Ilyes Tadj,Acheteur,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Isabella Ramires,Compradora,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Ivan Cruz,Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Jackson Nguyen,Senior Procurement Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Jana Zimová,Purchasing Lead,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,"Janas, Jarosław Bernard",President of the Board of Directors,,decision+technical,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Jane Wang,Procurement Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Jatin Khurana,Sourcing Team Lead,采购部,purchasing,待定,jatin_khurana79@yahoo.com[timeout/personal],0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Jia Nicky,Purchasing,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,John Christopher Raymundo,Purchasing Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,John Lee,Supply Chain Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Jorge Alberto Alanis Olazaran,Especialista en importación y exportación,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Jorge Romo,Purchasing Section Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Josep Betorz Martinez,Managing Director,,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Junichi Suzuki,Managing Director,,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Karen Navarro,Buyer jr,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Katarína Horváthová,Assistant Procurement Manager,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Kateřina Mácková,Purchasing specialist - Procurement control,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Khairul Ismail,Procurement Senior Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Kinga Pleban,Purchasing Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,kiran arora,Purchasing Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Kogulanathan Krishnan,Purchasing Senior Executive /Lead @ Panasonic,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Kondeti Dileep,Executive in supply chain management,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Kunio Kakazu,Purchase Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Lai Hui Chien,Purchase Executive at Panasonic,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Lee Long Hui,Purchasing Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Leonor Santos Macías,Compras,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Leticia Bowdon,Procurement Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Ling Guan,Procurement Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Linh Lê,Purchasing Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Luis Peredo,Purchase Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Maki Mouri,Import Export Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Marco Muratori,Supply Chain Administrator,,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Mária Šmigeľová,Senior Purchase Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,maricris brocales-ortaliz,procurement executive,采购部,purchasing,待定,brocales.crissy@yahoo.com[timeout/personal],0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Mark Pitts,Head Of Purchasing,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Masaaki Hirano,General Manager,高管办公室,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Masahide Onishi,General Manager,高管办公室,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Mathias Hopp,Business Domain Executive and General Manager,,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Mayra Meza Glz,Compras,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Merry Kartika Sarry,Import Export Manager,采购部,purchasing+user_dept,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Merve Uludağ İlhan,Planning and Supply Chain Specialist,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Mi Zhou,采购,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Mikeda Perdana Mahdi,"Senior Coordinator, Purchasing Planning",,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Milan Kulla,Manager Purchasing,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Mindar Kaur,Purchasing,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Mira Nabila Rahman,Procurement Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Mital Patel,Procurement Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,mohamad taufik,Purchasing Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Mrs Sumittha,Purchasing Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Muhammad Farhan,Procurement Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Muhammad Hadzimi Asyraff Mukhsin,Purchasing Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Muhammad Reza Fahlevi,Procurement,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,NAVEEN SINGH,Procurement and Project management,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Nelson Chow,Purchasing Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Nitin Sharma,Purchase officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,NORYANI ISMAIL,Purchasing Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,NURUL ILYANA ALI,Assistant Procurement Manager,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,NURUL IZZATI,Purchaser,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Osamu Mori,Special Appointive General Manager,,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Paola Alejandra Ramirez Gonzalez,Purchasing Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Patchara Vichitakul,Purchasing Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Paul Abonita,Procurement Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Paula Dunn,Purchasing Team Leader,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Petr Sedláček,Strategický nákupčí,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Pham Grace,Purchasing staff,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Philipp Broemme,Senior Manager Finance & Controlling Supply Chain,财务部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Rahul Upadhyay,"Manager- Supply Chain, Panasonic Life solution",,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Rajat garg,Purchase Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Ramashish Mourya,Sourcing Engineer,采购部,purchasing+technical,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Rie Nakayama,Assistant Purchasing Manager,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Rinrada T.,oversea purchasing,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Rizal Riady Akmal,Procurement Staff,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Roberto Martins,Gerente de Suprimentos,采购部,purchasing,待定,robertormartins@hotmail.com[timeout/unknown],0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,sannyasinaidu rajunaidu,Purchasing,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Sathit Uthai,Procurement Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Satoshi Mizumoto,"Assistant Manager, Procurement / Lead Buyer",,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,septy rachmawati,purchasing,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Shanmuga Vadivel,Planning and procurement at panasonic,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Shashank Pratap,Purchase,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,shufenlee Lee,Purchasing Assistant,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Shuhei Kusumoto,Procurement Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Simone Almeida,Comprador,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Sitiey Pastelunaa,purchasing executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Soh Chloe,Purchasing Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Suwimol Phraibueng,Purchasing Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Swapnil Kashid,Sourcing Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Tan Chew Pheng,Purchasing Assistant,采购部,purchasing+company_window,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Tang Danny,Purchaser,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Teoh lijuen,Purchasing Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Terri Ju,Global Souring specialist/SDE/purchaser,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Thai Bao Vu,Procurement Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Thanh Nguyen,Purchase Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Thanh Xuan,Purchasing Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Thomas Lammel,Managing Director,,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,thương nt,Procurement Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Tomonobu Otsu,President,,decision,是,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Toussaint Kondo,Supply Chain Specialist DACH bei Panasonic | Expertise in Supply Chain Operations,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Tracy Gwee,Procurement Manager,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Tran Thi Thuy Trang,Purchase Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Tsugumi Tsuri,Procurement Specialist,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Valeria Garcia,Buyer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Valeria Zúñiga García,Comprador Internacional,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Vikas Verma,Deputy Manager-Indirect Purchase I Panasonic I EX-Medtronic I Ex-Valvoline,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Vishal Parmar,Supply Chain Executive,,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Wai Yan Chan,Procurement Officer,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Willy Wijaya 李伟利,Procurement Supervisor,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Wilson Yi Ng,Procurement Executive,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,YI THONG GWEE,Purchaser,采购部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Yulia Kim,"Supply Chain Manager, Warehouse and Transport Depts.",物流仓储部,purchasing,待定,,0
+A00034,"PANASONIC SYSTEM NETWORKS VIETNAM CO.,LTD.",D,33,Zuleima Rodriguez Rodriguez,Planner Buyer,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Cherry Liu,Global Strategy Procurement,采购部,purchasing,待定,ch9404@gmail.com[smtp_valid/unknown],1
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Jeslin L.,Compliance cum procurement,合规与风控部,purchasing,待定,jeslinloo@gmail.com[smtp_valid/unknown],1
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,陳慧穎-Winni,Senior Purchaser,采购部,purchasing,待定,winni_chenkimo@yahoo.com.tw[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,菇娘,采购,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,何立仁,Strategic Sourcing Manager,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,贺玉叶,采购,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,黄克华,HR Manager/Purchasing manager,人力资源部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,黃玉洳,採購副理,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,簡宗玄,Managing Director,高管办公室,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,黎青红,采购团队主管,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,李道开,采购,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,劉一娣 Tina,全球採購平台長,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,邱宣瑜,Buyer,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,史 Shih望平 Wesley,Managing Director,高管办公室,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,蘇渝宏Sander Su,General Manager / OPS Business Unit (Optoelectronics Semiconductor),,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,王嘉璟,Sourcing Specialist,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,殷一民,副总经理,高管办公室,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,余祖海,采购,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,赵玉琴,采购,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,鄭達忠 Greg,Purchasing Manager,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Abby Feng,采购,采购部,purchasing,待定,abby.feng@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Abraham Tom,Plant buyer,采购部,purchasing+technical,待定,abraham.tom@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Alan Liu,LITEON Technology Associate Vice President,,decision+technical,是,alan.liu@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Alexia Ruiz,material planner,采购部,purchasing,待定,alexia.ruiz@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,ANDERSON LEE,Principle procurement,,purchasing,待定,anderson.lee@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Anson Chiu,SBG president,高管办公室,decision,是,anson.chiu@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Bert Fan,Buyer & MC,,purchasing,待定,bert.fan@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,C.C. Chen,President,高管办公室,decision,是,cc_chen@liteon-semi.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Caroline lee,採購經理,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Cathy Chen,Procurement,采购部,purchasing,待定,cathy.chen@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Celia Wang,Strategy Sourcing Buyer,采购部,purchasing,待定,celia.wang@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Celine Pan,資深採購,采购部,purchasing,待定,celine.pan@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Charlottie Fu,資深採購專員,采购部,purchasing,待定,charlottie.fu@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Cheng Daniel,Purchase Specialist,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Edward Ding,Director - Supply Chain Management,,purchasing,待定,edward.ding@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Ellen Chou,Secretary to President,高管办公室,decision+company_window,是,ellen.chou@liteon.com[timeout/personal] | chouellen@hotmail.com[timeout/unknown],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Eric Lin,Owner,高管办公室,decision,是,eric.lin@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Flora Chang,Secretary to Group CEO,高管办公室,decision+company_window,是,flora.chang@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Gq Zhu,sourcing,,purchasing,待定,gq.zhu@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Grace Hu,"Senior Director, Supply Chain",采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Harald Stadler,WW Automotiv Supply Chain Manager,采购部,purchasing,待定,harald.stadler@liteonit.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Howei Chan,Senior Procurement Manager,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,idon pong,president,高管办公室,decision,是,idon.pong@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Jammy Hsu,Senior Procurement Manager,采购部,purchasing,待定,jammy.hsu@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,jennifer yang,Associate Vice President for GMO-Special Project Team,,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Jerry Hsu,Vice President,高管办公室,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Jessie Chien-tzu Liu,Import Export Specialist,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Joanna Huang,Sourcing manager,采购部,purchasing,待定,joanna.huang@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Kahlen Liu,Senior Sourcing Specialist,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Leo Hsieh,Associate Vice President,,decision,是,leo.hsieh@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Lucille Sun,cs/sourcing/planning,采购部,purchasing,待定,lucille.sun@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,marian iancu,Owner,高管办公室,decision,是,marianiancu30@yahoo.com[timeout/unknown],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,NicK Chu,採購經理,采购部,purchasing,待定,nick.chu@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,nilesh chhabria,Owner,高管办公室,decision,是,lite_on@rediffmail.com[timeout/company],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Oligo Hsueh,Senior Procurement Manager,采购部,purchasing,待定,oligo.hsueh@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Peggy Chang,Purchasing Director,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Pure Piao,buyer,采购部,purchasing,待定,pure.piao@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Queena Yang,Purchasing,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Quelyn Koh,Supply Chain Consultant,,purchasing,待定,quelyn.koh@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Raymond Soong,Chairman,,decision,是,raymond.soong@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Revathy Thiyagarajan,Purchase Department Specialist,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Richard Hung-Hsiang Chiang,president / director,,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Robert Shieh,Associate Vice President,,decision,是,robert.shieh@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Shouyan Liao,General Manager,,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,SONNY CHAO,president,,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Sonny Hsuen-Ching Chao,President,,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,STEVEN SHOU YEN LIAO,president,,decision,是,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Susan Liu,Sourcing,,purchasing,待定,susan.liu@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Tiago Valente,Supervisor de Compras e Logística,采购部,purchasing,待定,tiago.valente@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Tiffany Tan,Purchasing,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Tom Soong,MEC SBG President,高管办公室,decision,是,tom.soong@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Tony Wang,Procurement,采购部,purchasing,待定,tony.wang@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Tsaili Chen,Sourcing procurement,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Vicky Tung,Procurement dept Sr.MGR,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Warren Chen,Group CEO,高管办公室,decision,是,warren.chen@liteon.com[timeout/personal],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Wendy Tseng,Procurement Buyer,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Xia Xia,buyer,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Yang Sandra,Senior Procurement Specialist,采购部,purchasing,待定,sav0226@hotmail.com[timeout/unknown],0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Yen-Yu Ho,Strategy Procurement Specialist,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,YU HSIU Huang,Procurement Specialist,采购部,purchasing,待定,,0
+A00035,"LITE-ON VIETNAM CO.,LTD.",D,38,Yu-Cian Hung,Strategy Procurement Specialist,采购部,purchasing,待定,,0
+A00036,ISTAR TECHNOLOGY COMPANY LIMITED,D,31,朱正,Co Owner,,decision,是,,0
+A00037,SHARP MANUFACTURING VIETNAM COMPANY LIMITED,D,26,dâu tây,Import Export Specialist,采购部,purchasing,待定,,0
+A00037,SHARP MANUFACTURING VIETNAM COMPANY LIMITED,D,26,HONG ANH HOANG,Sourcing Specialist,采购部,purchasing,待定,,0
+A00037,SHARP MANUFACTURING VIETNAM COMPANY LIMITED,D,26,YEN THI LE,Leader in Development procurement team,采购部,purchasing,待定,,0
+A00039,DBG TECHNOLOGY (VIETNAM) COMPANY LIMITED,D,29,Trần Ngọc Tân,Tổng Giám đốc,,decision,是,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Edwin Yu,General Manager,高管办公室,decision,是,edwin.yu@goertek.com[smtp_valid/personal],1
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Long Jiang,CEO at GoerTek Inc.,,decision,是,long.jiang@goertek.com[smtp_valid/personal],1
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,rick zhang,Owner,高管办公室,decision,是,nick.zhang@goertek.com[smtp_valid/personal],1
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Xiaolin Zhang,Vice President & Legal Counsel at Qualcomm,,decision,是,zhangxiaolin99@vip.sina.com[catchall/unknown],1
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,白羽,歌尔声学 Sourcing,,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,蔡国庆,采购部经理,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,丁忠强,采购业务专员,采购部,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,董杰,歌尔股份有限公司 — 采购业务专员,,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,杜鑫源,采购协调员,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,高文凤,采购业务专员,采购部,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,贺心跃,采购经理,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,江鹏,采购经理,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,李冠凯,采购工程师,采购部,purchasing+technical,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,李吉松,采购业务主管,采购部,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,李胜,采购业务经理,采购部,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,李pepe,Sourcing,,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,林重阳,采购工程师,采购部,purchasing+technical,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,刘合国,采购高级部长,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,刘进伟,采购工程师,采购部,purchasing+technical,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,刘瑞强,采购项目经理,采购部,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,刘世亮,副总经理,高管办公室,decision,是,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,刘文强,Purchasing Manager,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,刘一涵,采购工程师,采购部,purchasing+technical,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,刘真志,Sourcing Manager,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,马扬杰,供应商管理,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,潘东,歌尔股份 - 高级采购经理,,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,潘岭,采购成本经理,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,邵光伟,采购经理,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,孙小米,高级采购经理,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,孙晓雨,采购工程师,采购部,purchasing+technical,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,滕延明,CEO,高管办公室,decision,是,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,田青,采购,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,王彩红,全球采购,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,王成业,sourcing,,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,王金敏,供应商管理,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,王瑞娟,采购项目经理,采购部,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,王瑞全,采购工程师,采购部,purchasing+technical,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,吴梁,物料计划员,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,肖倩倩,sourcing,,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,肖云龙,Sourcing Specialist,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,徐超,采购业务经理,采购部,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,闫冠仓,采购经理,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,张建华,采购总监,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,张丽丽,GCM/Sourcing,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,张庆强,副总经理,高管办公室,decision,是,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,张文亮,Manager Supply Chain,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,张兴富,歌尔股份 - 采购主管,,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,张兴芝,采购部主管,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,张一功,采购业务总监,采购部,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Anders Sun,歌尔股份 - Sourcing,,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,angus wu,"Corporate Vice President, CTO of Optics Business …",IT/信息技术部,decision+technical,是,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Beibei Liu,采购代表,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,dong pan,Sourcing Engineer,采购部,purchasing+technical,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Gavin Wang,Sourcing,,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Hương Ly Lê,Purchasing Agent,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Jing Yuan,歌尔股份 - sourcing project leader,,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Katsunori Ishimiya,"Vice President, Alpha Labs",,decision,是,katsunori.ishimiya@sonyericsson.com[timeout/personal],0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Marvin Shan,Purchase Manager,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Mikey Fu,采购,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Mira L.,Supply Chain Management,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,ning liu,Senior Sourcing Manager,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Thom Le,Buyer,采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Wei Wei,"Sourcing Director , Sourcing department",采购部,purchasing,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Will Wang,Sourcing Project Manager,项目部,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Yan Wang,总经理,高管办公室,decision,是,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,Yifan L.,Purchasing Engineer,采购部,purchasing+technical,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,YUNHSIU TENG,Supply Chain Project Manager III,项目部,purchasing+user_dept,待定,,0
+A00043,GOERTEK ELECTRONICS VIETNAM COMPANY LIMITED,D,31,zhang jianwei,Purchasing Agent,采购部,purchasing,待定,,0
+A00044,CARLSBERG VIETNAM BREWERIES LIMITED,D,29,Lam Nguyen hong,Indirect Procurement Manager,采购部,purchasing,待定,,0
+A00044,CARLSBERG VIETNAM BREWERIES LIMITED,D,29,Nguyễn Thị Thu Hương (Rosie),Giám đốc Truyền thông và Đối ngoại,,decision,是,huong.nguyenthithu@carlsberg.asia[timeout/personal],0
+A00045,"POWER LOGICS VINA CO.,LTD.",D,29,Jennifer Aldrich,CEO & President,,decision,是,info@powerlogics.com[timeout/role],0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,蔡石清,总经理,高管办公室,decision,是,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,蔡希歌,总裁,高管办公室,decision,是,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,陈代博,采购业务人员,采购部,purchasing+user_dept,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,董福生,中央采购,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,杜锐涛,高级采购经理,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,郭承鹏,采购管理师,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,贺夏仁,供应商管理主管,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,李均云,项目采购,采购部,purchasing+user_dept,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,林敏,采购部经理,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,刘毅滔,采购专员,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,王娟,策略采购,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,王旋,采购,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,王梓鹏,采购,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,杨贞,采购专员,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,张国立,采购主管,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,张丽张丽,采购,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,张文川,研发及采购经理,采购部,purchasing+technical,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,赵文明,采购部经理,采购部,purchasing,待定,,0
+A00046,LUXSHARE TECHNOLOGY COMPANY LIMITED (VIETNAM),D,26,邹思琳,采购,采购部,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Albert Weng,Special Assistant | Chairman and CEO Office,,decision+company_window,是,albert.weng@qisda.com[timeout/personal] | albert.weng@gmail.com[smtp_valid/personal],1
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Samuel Chen,Sourcing Manager,采购部,purchasing,待定,samuel.chen@qisda.com[timeout/personal] | chen.samu@gmail.com[smtp_valid/personal],1
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,毕小秋,总经理,高管办公室,decision,是,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,陈军,Buyer,采购部,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,程爱萍,Purchasing & Fufilment Manager,物流仓储部,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,方亮,Senior Sourcing Specialist,采购部,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,李自培 Joe,Supply Chain Director,,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,彭濬杰,Buyer,采购部,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,王梅玲,资材,采购部,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,王铁峰,Buyer Leader,采购部,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,张平平,采购员,采购部,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,张学菊,采购经理,采购部,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Angel Chen,Buyer,采购部,purchasing,待定,angel.chen@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Carol Xin,procurement specialist at Qisda corporation,,purchasing,待定,carol.xin@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Catherine Chen,Buyer,采购部,purchasing,待定,catherine.chen@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Chi Hung Chen,President,,decision,是,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Chris Wang,Strategic sourcing Manager,采购部,purchasing,待定,chris.hn.wang@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Daven Wu,"Associate Vice President, R&D Center",研发中心,decision+technical,是,daven.wu@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,eilly shen,Strategic Sourcing Division Senior Manager,采购部,purchasing,待定,eilly.shen@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Frank He,采购部经理,采购部,purchasing,待定,frank.he@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Hailey Liu,Sourcing Engineer,采购部,purchasing+technical,待定,hailey.liu@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,HAN-CHOU HUANG,chief executive officer,,decision,是,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Hermit Huang,President,高管办公室,decision,是,hermit.huang@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Irwin S,Senior Vice President,高管办公室,decision,是,irwin.s@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Janice Yeh,Supply Chain Management Engineer,,purchasing+technical,待定,janice.yeh@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Jerry Chiu,Commodity manager,采购部,purchasing,待定,jerry.chiu@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Julia Gan,Buyer,采购部,purchasing,待定,julia.gan@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Kerry Li,senior sourcing engineer,采购部,purchasing+technical,待定,kerry.li@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Lindar Zhang,material management,采购部,purchasing,待定,lindar.zhang@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Max Huang,採購經理,采购部,purchasing,待定,max.huang@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Meson Wu,Sourcing assistant manager,采购部,purchasing+company_window,待定,meson.wu@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Morning Ding,Sourcing Manager,采购部,purchasing,待定,morning.ding@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Oanh Nguyễn,"Buyer,translator",,purchasing,待定,,0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Sabrina ni,buyer,采购部,purchasing,待定,sabrina.ni@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Stephen Lo,Sourcing Manager,采购部,purchasing,待定,stephen.lo@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Thu Nguyen,Sourcing Specialist,采购部,purchasing,待定,thu.nguyen@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Tony Chao,Associate Vice President,,decision,是,tony.chao@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Tuyet tran thi dao,"purchasing, import and export",采购部,purchasing,待定,tuyet.tran@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Winny Yeh,策略採購專員,采购部,purchasing,待定,winny.yeh@qisda.com[timeout/personal],0
+A00047,"QISDA VIETNAM CO.,LTD.",D,31,Xu Susan Qisda,Purchase Manager,采购部,purchasing,待定,xu.qisda@qisda.com[timeout/personal],0
+A00049,KIEN AN TRANSPOWER COMPANY LIMITED,D,27,Ken Hua,CEO,高管办公室,decision,是,ken@transpowerc.com[smtp_invalid/unknown],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Irma Gabriela Garcia Vital,"Strategic Buyer for Mexico, US …",采购部,purchasing,待定,gabrielagvital@gmail.com[smtp_valid/unknown] | gabrielag.vital@gmail.com[smtp_valid/personal],2
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Leonardo Limongelli,"Manager, Program Purchasing",采购部,purchasing,待定,leonardo.limongelli@tetrapak.com[smtp_valid/personal] | l.limongelli@bkeyconsulting.it[catchall/personal],2
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Sanjay Gokhale,Supply Chain Control Tower Manager,区域管理,purchasing,待定,sanjay.gokhale@tetrapak.com[smtp_valid/personal] | sjg2202@gmail.com[smtp_valid/unknown],2
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Anette Nilsson,Purchaser,采购部,purchasing,待定,anette.nilsson@tetrapak.com[timeout/personal] | chandanshee@gmail.com[smtp_valid/unknown],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Bo Franzén,"Project Manager, Strategic Supply Chain Initiatives and Business Transformation, PSE",项目部,purchasing+user_dept,待定,bo.franzen@tetrapak.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Bruno Pires,Buyer,采购部,purchasing,待定,brunojpires@gmail.com[smtp_valid/unknown],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Case Jennifer,Purchasing Manager,采购部,purchasing,待定,case.jennifer@tetrapak.com[smtp_invalid/personal] | jennifer.case@tetrapak.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Claudia Rais,"Global Resourcing Leader (Recruitment, Talent Acquisition)",人力资源部,purchasing,待定,claudia.rais@tetrapak.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Cristina Rada Jaman,Global Customer Service & Design Supply Chain Manager,客户服务部,purchasing,待定,cristinaradaj@gmail.com[smtp_valid/unknown],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Diana Nilsson,Purchaser,采购部,purchasing,待定,diana.nilsson@tetrapak.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Elena Strelnikova,Supply Chain and Logistics Specialist at Tetra Pak,,purchasing,待定,elena.strelnikova@tetrapak.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Glaucy Bresciani Baptista,Development and Resourcing Manager (Central & South America),,purchasing,待定,glaucy.bresciani@tetrapak.com[timeout/personal] | glaucybb@gmail.com[smtp_valid/unknown],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Henrik Andersson,"Global Procurement Manager / Category Lead, Converting Equipment",,purchasing,待定,mailing.henrik@gmail.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Henrik Petersson,Procurement Manager Innovation & Sustainability at Tetra Pak,,purchasing,待定,henrik.petersson3@gmail.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Henrik Sandstrom,Procurement Manager Polymers,采购部,purchasing,待定,henrik.sandstrom@tetrapak.com[timeout/personal] | h.sandstrom@gmail.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Indira Petrovic,Integrated Supply Chain Director for region EMEA,区域管理,purchasing,待定,indira.petrovic@tetrapak.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Johnni Jensen,Purchasing Coordinator,采购部,purchasing,待定,johnni.jensen@tetrapak.com[timeout/personal] | johnnije@gmail.com[smtp_valid/unknown],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Jolanda Alcantara,Purchasing Manager at Tetra Pak,,purchasing,待定,jolanda.alcantara@tetrapak.com[smtp_valid/personal] | jo_schenfelder@hotmail.com[timeout/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Kira Katasonova,Global Procurement & Data Strategy Expert | Data Analytics for Data-Driven Strategy & Cost Optimizat,,purchasing,待定,kira.katasonova@tetrapak.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Lea Nilsson (MCIPS),it procurement category manager,采购部,purchasing,待定,lea.violoni@gmail.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,manesh kale,Officer-Supply chain,采购部,purchasing,待定,manesh.kale@tetrapak.com[smtp_valid/personal] | maneshkale@yahoo.co.in[timeout/unknown],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Märta Morand,Fulfilment Manager - Integrated Supply Chain,,purchasing,待定,marta.landenhed@gmail.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,mikael jonsson,purchaser,采购部,purchasing,待定,mikael.jonsson@tetrapak.com[smtp_valid/personal] | jonssonmikael@rocketmail.com[timeout/unknown],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Narendra Ingole,Sr. Procurement Specialist - Category Management - APAC Region,采购部,purchasing,待定,narendra.ingole@gmail.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Nick Lush,Regional Procurement Manager,采购部,purchasing,待定,nick.lush@tetrapak.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Pontus Holm,Mgr Global Supply Chain Optimization,采购部,purchasing,待定,pontus.holm@tetrapak.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Pritesh Ingale,Purchasing Associate,采购部,purchasing,待定,priteshingale@gmail.com[smtp_valid/unknown],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Sandra Anderberg,Procurement Manager Innovation & Sustainability,采购部,purchasing,待定,sandra.anderberg@tetrapak.com[smtp_valid/personal] | sandra@candab.se[timeout/unknown],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Sandro Pieper,Supply Chain Control Tower Regional Leader - South America,,purchasing,待定,sandro.pieper@tetrapak.com[smtp_valid/personal] | sandro.comex@hotmail.com[timeout/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Sebastian Diaz Quijano,senior strategic buyer,采购部,purchasing,待定,diazquijano@gmail.com[smtp_valid/unknown],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Subodh Kulkarni,PM Supply Chain Director,采购部,purchasing,待定,inkulkarnis.1967@gmail.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Tahir Hafeez,"Regional VP Supply Chain Operations, Greater Middle East & Africa",采购部,purchasing,待定,tahir.hafeez@tetrapak.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,VALENTINA TOSCANO,Supply Chain Control Tower Team Leader at Tetra Pak,,purchasing,待定,valentina.toscano@tetrapak.com[smtp_valid/personal] | valentina_toscano@virgilio.it[smtp_invalid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Vincent MEZOU,Lead Buyer,采购部,purchasing,待定,vincent.mezou@gmail.com[smtp_valid/personal],1
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,金家凤,采购专员,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Aaron Simonelli,Logistics Supply Chain Manager,物流仓储部,purchasing,待定,aaron.simonelli@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Adrián Meléndez Escamilla,Integrated Supply Chain Analyst at Tetra Pak,物流仓储部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Agnes Szabo,Team Lead Sourcing&Contracting,采购部,purchasing,待定,agnes_szabo@freemail.hu[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Alessia B.,Factory Buyer,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Alex Henriksen,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Aline Anglo,Senior Buyer,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Allen L.,Senior Innovation Procurement Manager,采购部,purchasing,待定,allen_levy@hotmail.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Alma Gomez,Material Planner,采购部,purchasing,待定,alma.gomez@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Amy Stein,Supply Chain Supervisor,,purchasing,待定,amystein1@yahoo.com[timeout/unknown],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Ana Barrientos,Global Supply Chain Allocation Manager,,purchasing,待定,ana.barrientos@tetrapak.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Ana Silveira,Analista de compras,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Andersson Kurt,Procurement Manager Retired 2017,退休人员,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Andrea Behrendt,Supply Chain Manager,采购部,purchasing,待定,andrea.behrendt@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Anna Rur,Sourcing Specialist - Tetra Pak Technical Service,设备管理部,purchasing+technical,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Anna-Maria Karlsson,Senior Resourcing Manager,人力资源部,purchasing,待定,anna-maria.karlsson@tetrapak.com[smtp_invalid/personal] | karlssonannamaria@yahoo.fr[timeout/unknown],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Annelie Nordin,Supply Chain Planner,,purchasing,待定,annelie.nordin@tetrapak.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Areli Orozco,Factory Buyer,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Asmita N.,Supplier coordinator,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Balaji Ramanandham,Senior Supply Chain Analyst,,purchasing,待定,balaji.ramanandham@cognizant.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Balázs Laczkó,Senior Contract & Sourcing Analyst,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Baracchi Alberto,Supply Chain Engineer (Automation),工程技术部,purchasing+technical,待定,baracchi.alberto@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Begoña Zamorano Garcia,Comprador,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Benedetta Giliberti,Project Supply Coordinator,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Bengt Rosenberg,Supply Chain Manager,采购部,purchasing,待定,bengt.rosenberg@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Bert Prins,Procurement Manager bij Tetra Pak,,purchasing,待定,bert_prins@hotmail.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Borgstrom KjellAke,Supply Chain Engineer,工程技术部,purchasing+technical,待定,borgstrom.kjellake@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,BRIAN KENNEL,Finance Vice President,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Brian Kennell,President,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,CARMEN BECKER,president,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Carmen Liette Becker,president,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Carol Wendolek,Buyer,采购部,purchasing,待定,carol.wendolek@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Caroline Lung,Supply Chain Manager,采购部,purchasing,待定,caroline.lung@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Cecilia Kjaer,Innovation Procurement Manager,采购部,purchasing,待定,cecilia.kjaer@tetrapak.com[timeout/personal] | ceciliakjaer@hotmail.com[timeout/unknown],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Cesar Rodríguez Brizuela,Buying Professional,采购部,purchasing,待定,cesario_rdz@hotmail.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,December Mackedanz,Buyer,采购部,purchasing,待定,decemberlm@hotmail.com[timeout/unknown],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Elo Ogodo,Resourcing Specialist,人力资源部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Emilia Wamsler,Aspiring Procurement Negotiator | MSc International Strategic Management Student at LUSEM | Discus T,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,enrico ascari,supply chain engineer at Tetra Pak,,purchasing+technical,待定,enrico.ascari@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Enrique Porco,PSE Purchasing Manager Southerm Cone & Andina,采购部,purchasing,待定,enrique.porco@tetrapak.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Eric André Schmid,Chairman of the Board,,decision+technical,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Eric Baudier,Managing Director and Chairman of the Board,,decision+technical,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Eric Hansen,Operational purchasing specialist på Tetra Pak,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Eric Pannetier,Managing Director and Member of the Board of Directors,,decision+technical,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Esther Fechner Carneiro,Senior Category Buyer at Tetra Pak,,purchasing,待定,esther.fechner@tesa.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Eva Karin Tengstrand Gustavsson,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Fabio Carafoli,senior sourcing manager,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,FABIO ZUCCHI,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Faizan Afzal,Supply Chain Executive,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Fanni Kovács,Purchaser,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Fatima Butt,Procurement Executive,采购部,purchasing,待定,favourite_208@yahoo.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Filanthi Tzaerli,Supply Chain Specialist,,purchasing,待定,filanthi.tzaerli@tetrapak.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Frederik Wellendorph,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Fredrik Andersson,Procurement Manager at Tetra Pak,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Frihtsy Gonzalez,Supply Chain Coordinator,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Gabor Fülöp,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Giada Borin,Supply planner,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Gian Mario Biondo,Buyer presso Tetra Pak,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,GIANMAURIZIO CAZZAROLLI,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Hans-Peter Trosse,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Harry Salonaho,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Helen Toronto,Procurement Specialist,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Heléne Nordström,Category Purchasing Manager,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Heng Jun,Supply Chain Supervisor,,purchasing,待定,heng.jun@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Henrietta Dóra Kiss,"Analyst, Sourcing & Contracting",采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Henrik Ahlström,"Strategic Purchaser North Europe, Global Capex Coordinator",采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Hess HansWalter,Supply Chain Manager,采购部,purchasing,待定,hanswalter.hess@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Indrestriata Ata,Purchasing & Admin Manager,采购部,purchasing+company_window,待定,indrestriata.ata@tetrapak.com[smtp_invalid/personal] | ata.indrestriata@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Ingela Lind,inköpsassistent,采购部,purchasing,待定,ingela.lind@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,İsa T.,Purchasing Expert & Supervisor,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Isaac Díaz Cuandón,Lead Sr Buyer,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Jack Tan,Supply Chain Integration Director,战略与发展部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Jamie Wade,Purchasing Analyst,采购部,purchasing,待定,jamie.wade@tetrapak.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,JEFF FIELKOW,chief executive officer,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Jessica Chmiel,Inköpare,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Johansson ThomasPR,inköp,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,John Bo Peter Andersson,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Jörg Bachtrup,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Jorge Montero,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Jose Escrich,Purchasing manager,采购部,purchasing,待定,josemaria.escrich@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Julia Lopez Hillbur,resourcing administrator,人力资源部,purchasing+company_window,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Julia Pham,Purchasing Expert,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Kalson Gu,Senior Purchasing Officer,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Karina Lundin,Operational Purchaser,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Kaylyn Donelli,Bridging Potential & Purpose | Emerging Talent Attraction & Sourcing Specialist US&CA @ Tetra Pak |,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Kinga Alina Sieradzon,Managing Director and Member of the Board of Directors,,decision+technical,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Larry Chan,Purchasing,采购部,purchasing,待定,larry.chan@tetrapak.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Lene Saugmann,Purchaser,采购部,purchasing,待定,lsaugmann@hotmail.com[timeout/unknown],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Leonardo Albornoz,Parts sourcing leader at Tetra Pak,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Lilia Casillas,Category Buyer,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Lillian Jin,Sourcing officer,采购部,purchasing,待定,lillian.jin@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Lívia Suba,Purchasing Expert,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Lovisa Hagberg,Purchaser,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Lucy Chunyan LIU,Site Buyer,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Marco Antonelli,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Marco Romani,supply chain specialist,,purchasing,待定,marco_romani@yahoo.it[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Maria Borg Andersson,Purchasing Supply Manager,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Martin Löfquist,Supply chain engineer,工程技术部,purchasing+technical,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Matthias Wilhelm Ruppert,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Melissa Navarro,Assistant Manager PTP Operational Supplier Management,采购部,purchasing+company_window,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Meta Schwab,Purchaser Expert,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Mette Kouloktsis,Supply Chain Integration Manager,,purchasing,待定,mette.kouloktsis@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Michael Zacka,President,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Michelle Mullins,Supply Chain Coordinator,,purchasing,待定,michelle.mullins@tetrapak.com[timeout/personal] | mmmullins2000@yahoo.com[timeout/unknown],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Nathan Zdunich,Maintenance Purchasing Lead,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,oksana markelova,purchasing manager,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Olle Cronquist,Procurement Coordinator,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Osama Hasan,Resourcing Specialist,人力资源部,purchasing,待定,osama_hasan@hotmail.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Pamela Miller,Acct Coordinator/Supply Chain,,purchasing,待定,pamela.wymer@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Patrick Zwicky,"Strategic Planning Manager, SCO ISC - Integrated Supply Chain",采购部,purchasing,待定,patrick.zwicky@tetrapak.com[timeout/personal] | patrick.zwicky@bluemail.ch[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Per Samberg,Supply Chain Quality Analyst,质量管理部,purchasing+technical,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Pierre Gustavsson,Operational Purchasing Specialist,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Rachel Fulton,Regional Resourcing Specialist APAC Oceania,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,RavelChapuis Sylviane,Purchasing Department,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,René Hanselman,Purchasing Category Manager Facility & Real Estate Europe and Central Asia,采购部,purchasing,待定,rene.hanselman@vionfood.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Roberta Giolitto,Responsabile degli acquisti,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,rohit Singhal,Operation buyer,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Sachin Ahirrao,Sourcing and Contracting Analyst,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Salwa Belkabir,Senior Purchaser,采购部,purchasing,待定,salwa.belkabir@hem.ac.ma[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Sanved Mathpati,Purchasing Expert,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Sara Bonakdar,Supply Chain Professional/Customer Service Representative,客户服务部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,SARA DE SIMONI,President,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Sercan Sözgelmez,"Analyst - Procurement, Sourcing & Contracting FSM Supplier Management",采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Shrikar Bokil,Supplier Manager,采购部,purchasing,待定,shri_bokil@yahoo.co.in[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Sohail Designer,Design Developer (Supply Chain),研发中心,purchasing+technical,待定,sohail.designer@tetrapak.com[timeout/personal] | ss_tp2000@yahoo.com[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Steen Ruge Thomsen,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,STEFANO D''ETTORRE,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Stephan Ludwig Oskar Karl,Managing Director,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Steve Jones,Supply Chain Manager,采购部,purchasing,待定,steve.jones@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Steve Rodrigue,Buyer,采购部,purchasing,待定,steve.rodrigue@tetrapak.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Suhail Tahir,Procurement Project,,purchasing,待定,suhail.tahir@tetrapak.com[timeout/personal] | suhail.tahir72@gmail.com[smtp_invalid/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Sujit Bhaygude,Supplier Manager,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Tarja Orava,Purchaser,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Tatiana Cristina C. Liceti Hilbck,President,,decision,是,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Tomislav Kezovski,Global Category &amp; Purchasing Manager OEM &amp; CAPEX,,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Tor Nordlie,Purchasing manager,采购部,purchasing,待定,tor.nordlie@tetrapak.com[smtp_invalid/personal] | tor.nordlie@bredband.net[timeout/personal],0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Venske Bernadine,Sr Buyer,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Victor Lärka,Purchaser,采购部,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Wahab Baig,"Operational Purchaser , Budaors HUB, Tetra Pak HU",,purchasing,待定,,0
+A00051,TETRA PAK VIETNAM JOINT STOCK COMPANY,D,31,Zoiya Hafeez,Senior Resourcing Specialist,人力资源部,purchasing,待定,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Sergey Samoilenko,Managing Director | LG Electronics Baltics | Driving Strategic Growth in Consumer Tech,,decision,是,sergey.lge@gmail.com[smtp_valid/personal],1
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,BON-JOON KOO,President and Chief Executive Officer,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Dong Seung Byon,Managing Director,高管办公室,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Indeock Kim,Vice President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Jaeryong Park,President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Jaime de Jaraiz Lozano,President of the Board of Directors,,decision+technical,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Je Seok Park,Vice President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,JO Joo Hyun,Vice President of the Board of Directors,,decision+technical,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,José Enrique Laffue,President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Jung Byungok,President of the Board of Directors,,decision+technical,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Kenneth Cheng,President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Kevin Lee,President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,KYUNG JOO HWANG,President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Lee Yoonsik,Vice President of the Board of Directors,,decision+technical,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Lynn Giordano,Chief Executive Officer,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Marisol Rodríguez,Purchasing Manager,,purchasing,待定,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Park Jong Won,President of the Board of Directors,,decision+technical,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Pedro Miguel Pereira Manso,President of Customs Board,,decision+technical,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,TAE BONG YOON,president,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Thomas Yoon,President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Wayne Park,Chief Executive Officer,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,William Cho,President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Yi Huan Sung,President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,YONCHE LEE,President,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Younglak Kim,Managing Director,,decision,是,,0
+A00052,"LG ELECTRONICS VIETNAM HAI PHONG CO.,LTD.",D,31,Yung Byungok,President of the Board of Directors,,decision+technical,是,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Andrew Cusimano,Advisory Procurement Professional: Market Intelligence,采购部,purchasing,待定,andrew.cusimano@ibm.com[catchall/personal] | kooz973@gmail.com[smtp_valid/unknown] | stcusimano@aol.com[timeout/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Brian Smallhorn,Sr. Manager IBM Strategic Outsourcing Delivery,采购部,purchasing,待定,bsmallhorn@ibm.com[catchall/unknown] | bigtoot@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Bryan DeMotts,Delivery Project Executive at IBM Procurement Services,采购部,purchasing,待定,bdemotts@ibm.com[catchall/unknown] | bryan.demotts@gmail.com[smtp_valid/personal],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Dan Reinhard,Sourcing Manager,采购部,purchasing,待定,dreinhard@ibm.com[catchall/unknown] | dmrl44@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Don Hall,Telecom Procurement Manager,采购部,purchasing,待定,don.hall@ibm.com[catchall/personal] | halldon@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Eugenia Perros,Software Procurement Manager,采购部,purchasing,待定,eperros@ibm.com[catchall/unknown] | eperros@verizon.net[timeout/unknown] | eugenia.perros@gmail.com[smtp_valid/personal],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Gavin Hough,Procurement Analytics Intern,人力资源部,purchasing,待定,ghough@us.ibm.com[catchall/unknown] | gr.hough@gmail.com[smtp_valid/personal],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Gevetta Myers,Supply Chain Management at IBM,,purchasing,待定,gmyers@ibm.com[catchall/unknown] | gevetta@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Hiroyuki Sato,"Manager, Consultant - Supply chain strategy",,purchasing,待定,hiroyuki.sato@ibm.com[catchall/personal] | 8uhbnji9@gmail.com[smtp_valid/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Jenny Lewis,Sourcing at IBM,,purchasing,待定,jlewis@ibm.com[catchall/unknown] | japsrose@gmail.com[smtp_valid/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Jim Schick,Supply Chain Planner,,purchasing,待定,jschick@ibm.com[catchall/unknown] | schickj@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Kanika Sharma,Talent Acquisition Sourcing Specialist- Americas,,purchasing,待定,ksharma@ibm.com[catchall/unknown] | kanika.sharmahr@gmail.com[smtp_valid/personal],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Keith Sherrick,Vice President and Senior Projective Executive,,decision,是,ksherrick@ibm.com[catchall/unknown] | sherrick@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Kristen Styers,Senior Procurement Leader - IBM,,purchasing,待定,kstyers@ibm.com[catchall/unknown] | kstyers@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Laura Callan,North America Software Procurement Manager at IBM,,purchasing,待定,lcallan@ibm.com[catchall/unknown] | lcallan@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Les Bengough,Retired Business Services Procurement at IBM Corporation,,purchasing,待定,lbengough@ibm.com[catchall/unknown] | bengough@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Lisa Bradt,"Manufacturing Program Manager, Supply Chain Engineering at IBM",,purchasing+technical,待定,lbradt@ibm.com[catchall/unknown] | labradt@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Lorraine Zephir,Procurement Professional- Commodity Manager,采购部,purchasing,待定,lzephir@ibm.com[catchall/unknown] | zephir@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Louise Bates,Buyer,采购部,purchasing,待定,lbates@ibm.com[catchall/unknown] | batesl@uk.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Mary Lazaga,Product Control Analyst - IBM Storage Systems Group : Integrated Supply Chain,,purchasing+technical,待定,mlazaga@ibm.com[catchall/unknown] | lazaga@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Matthew Langer,"Partner, Finance & Supply Chain Transformation",财务部,purchasing,待定,langermatt@gmail.com[smtp_valid/unknown] | langer.matt@gmail.com[smtp_valid/personal],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Patti Postage,Procurement Development Mgr,采购部,purchasing,待定,ppostage@ibm.com[catchall/unknown] | stamp@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Rich Jarvis,Strategic Outsourcing Bid Manager,战略与发展部,purchasing,待定,rjarvis@ibm.com[catchall/unknown] | jarvisibm@gmail.com[smtp_valid/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Rick Hall,Sr Mgr Operations,采购部,purchasing,待定,rick.hall@ibm.com[catchall/personal] | rwhall@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Wendy Sell,Supply Chain Highend Program Lead at IBM,,purchasing,待定,wsell@ibm.com[catchall/unknown] | wsell@us.ibm.com[catchall/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,xiaoyu shi,Sourcing Technologist,工程技术部,purchasing+technical,待定,xshi@ibm.com[catchall/unknown] | math4chaps@gmail.com[smtp_valid/unknown],2
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Aaron Winslow,Senior Procurement Specialist,采购部,purchasing,待定,aaron.winslow@ibm.com[catchall/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Amy Salat,Procurement Supply Assurance and Business Controls Professional,采购部,purchasing,待定,amy.salat@ibm.com[catchall/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Andreas Roessle,Procurement at IBM,,purchasing,待定,roessle@de.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Andrew Taja,"Americas Resource Deployment Manager, Procurement BPO Delivery",采购部,purchasing,待定,andrew.taja@gmail.com[smtp_valid/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Andy Dufresne,Supply Chain Analyst,,purchasing,待定,andydufresne@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Arvind Krishna,ceo,,decision,是,arvind.krishna@ibm.com[catchall/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Bianca P.,Software Procurement Analyst,采购部,purchasing,待定,bperez@ibm.com[catchall/unknown] | biancaperez@utexas.edu[smtp_invalid/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Carol Broadwell,Program Manager - Integrated Supply Chain,物流仓储部,purchasing,待定,cbroadwell@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Carol Griffin,Software Sourcing and Supplier Relationship Manager,,purchasing,待定,cgriffin@ibm.com[catchall/unknown] | cgriffin1227@hughes.net[timeout/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Carrie Liang,Regional Travel Buyer,采购部,purchasing,待定,cliang@ibm.com[catchall/unknown] | carolyngz@hotmail.com[timeout/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Chris Desforges,"Director, Software Supply Chain Security",IT/信息技术部,purchasing+technical,待定,cdesforges@ibm.com[catchall/unknown] | cdesfo@yahoo.com[timeout/unknown] | cdesfo@hotmail.com[timeout/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Christopher Jew,Procurement Engineer,采购部,purchasing+technical,待定,ckj114@gmail.com[smtp_valid/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Chuck Davey,Procurement Development Manager,采购部,purchasing,待定,ldavey@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Craig Olson,Senior Engineer - Procurement,采购部,purchasing+technical,待定,craigo@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Dan DeLucca,Supply Chain Professional,,purchasing,待定,ddelucca@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Daniel Tappen,Category Sourcing Manager,采购部,purchasing,待定,dtappen@ibm.com[catchall/unknown] | danieltappen@optonline.net[timeout/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,"Daniella Gruwell, J.D.","Procurement - US Software Acquisitions, Mergers, and Divestitures; SAP",,purchasing,待定,daniella.gruwell@gmail.com[smtp_valid/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,David Mandell,Procurement Lead / Project Manager at IBM,,purchasing+user_dept,待定,dmandell@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,David Wood,"Manager: Supply Chain Applications, Processes, and Strategy at IBM",,purchasing,待定,davidwd22@gmail.com[smtp_valid/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Dennis Dilorenzo,Procurement at IBM,,purchasing,待定,ddilorenzo@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Douglas Adams,IBM GARS Product Analyst - Supply Chain Engineering Professional,,purchasing+technical,待定,dadams@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Edward O'Donnell,Procurement Transformation & Optimization,,purchasing,待定,edod@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Erika Richoz (Baca Castex),Community Engagement and Sourcing Team Lead - Supporting UnitedHealth Group,,purchasing,待定,erika.richoz@ibm.com[catchall/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Evan Munk,Procurement Contracting Consultant,采购部,purchasing,待定,etmunk@gmail.com[smtp_valid/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,George Bustamante,IBM Services Supply Chain Transformation Global Manager,生产运营部,purchasing+technical,待定,gatbo@pe.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,James Aldridge,SAP Procurement Consultant,采购部,purchasing,待定,jwaldrid@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Jane Shannon,Strategic Outsourcing Delivery at IBM,,purchasing,待定,jshanno3@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Jean Kavanaugh,Integrated Supply Chain Business Development,战略与发展部,purchasing+user_dept,待定,jkavanaugh@ibm.com[catchall/unknown] | jeankav@optonline.net[timeout/unknown] | jkavanaugh@att.net[timeout/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Joe Colletti,"Integrated Supply Chain, IBM Procurement Services at IBM",,purchasing,待定,joe3@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Joe Ulrich,Project Manager - Procurement at IBM,,purchasing+user_dept,待定,ulrichj@us.ibm.com[catchall/unknown] | jfacjn01@hotmail.com[timeout/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,John Drummond,Procurement Engineer at IBM,,purchasing+technical,待定,jdrummond@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,JOHN GRANGER,vice-president,,decision,是,john.granger@uk.ibm.com[catchall/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,John Longo,Procurement Brand Manager,采购部,purchasing,待定,john.longo@ibm.com[catchall/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,John Perez,Director of procurement (IBM),,purchasing,待定,jperez@ibm.com[catchall/unknown] | jpofficial@ca.rr.com[timeout/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,John Raydo,Procurement Professional at Globalfoundries,,purchasing,待定,raydo@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Jonathan Walsh,Procurement Professional,采购部,purchasing,待定,walshje@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Ju Jin An,Memory Product Engineer - Supply Chain,研发中心,purchasing+technical,待定,alice95rino@gmail.com[smtp_valid/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Kari Jadin,System Z and Cognitive Supply Chain NPI Manager at IBM,,purchasing,待定,kafische@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Katherine Eason,"CFO, Global Procurement",采购部,purchasing,待定,eason@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Katherine Holt,WW Global Procurement Expense Coordinator,采购部,purchasing,待定,kholt@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,"Kathleen Henzler, PMP®, CSM®,SA®",Project Manager -Supply Chain Business Controls,,purchasing+user_dept,待定,varco@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Kathy Ingalls,"Manager, Supply Chain",采购部,purchasing,待定,kingalls@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,linda ims,WW IBM Procurement Ops Mgr/ P and Z Brands at IBM,,purchasing,待定,ims@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Lois Gordineer,Procurement Professional,采购部,purchasing,待定,loisray11@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Luis Martinez Preciado,Supply Chain Business Operations Leader,区域管理,purchasing,待定,luis.preciado@ibm.com[catchall/personal] | luismartpre@yahoo.com[timeout/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Lynn LaGattuta,Buyer at IBM Corporation,,purchasing,待定,llagattuta@ibm.com[catchall/unknown] | lagatl@netscape.net[timeout/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Magdalena Hadzhova,Acquisitions and divestitures (M&A) procurement lead EMEA,,purchasing,待定,mhadzhova@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Mario Santos,Procurement Contracts Adminstrator,采购部,purchasing+company_window,待定,msantos@ibm.com[catchall/unknown] | marcio.mendess@terra.com.br[timeout/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,MARK MORNEAULT,chief executive officer,,decision,是,mmorneault@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Maynor Posadas,Purchaser,采购部,purchasing,待定,maynor.posadas@ibm.com[catchall/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Michael Laffin,Senior Procurement Professional at IBM,,purchasing,待定,mlaffin@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Michael MacPherson,Senior Technical Staff Member (STSM) - Supply Chain Engineering,研发中心,purchasing+technical,待定,mmacpherson@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Michael Piatak,Supply Chain - Project Executive,项目部,purchasing+user_dept,待定,piatakmi@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Nicole Inman,IBM North America Systems Supply Chain Operations,物流仓储部,purchasing,待定,nicolei@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Peter Heins,"Program Executive, Infrastructure and Hardware Services Strategic Outsourcing",IT/信息技术部,purchasing+technical,待定,pheins1@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Ron Dovman,Procurement Manager,采购部,purchasing,待定,rdovman@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Rose Bell,Procurement Professional,采购部,purchasing,待定,rmbell@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Sally Mullenhour,Supply Chain Operations Professional at IBM,区域管理,purchasing,待定,smullenhour@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Sanjay Banerjee,GM - Procurement at IBM Global Process Services & ISA Plans & Controls,采购部,purchasing,待定,bsanjay@in.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,SANJIV GUPTA,president,,decision,是,sanjiv.gupta@ibm.com[catchall/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Scott Rud,Procurement Strategic Sourcing Mgr. at IBM,,purchasing,待定,srud@ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Seeta Parsram,Procurement Lead/Sr. Subcontracts Administrator,采购部,purchasing+company_window,待定,sparsram@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Steven Hurley,"STSM, Data Scientist & Application Architect - Manufacturing & Supply Chain Analytic Solutions",IT/信息技术部,purchasing+technical,待定,shurley@ibm.com[catchall/unknown] | steve@e-hurley.org[smtp_invalid/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Tara Leggett,Supply Chain Engineering Professional: New Products Program Management,,purchasing+technical,待定,tleggett@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Theo Fletcher,Vice President - Import Compliance & Supply Chain Security,合规与风控部,decision+purchasing,是,tfletcher@ibm.com[catchall/unknown] | theof1@verizon.net[timeout/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Thom Balcome,IBM Procurement Program Mgr,,purchasing,待定,tbalcome@ibm.com[catchall/unknown] | t_balcome@yahoo.com[timeout/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Tom Steed,Procurement Professional at IBM,采购部,purchasing,待定,tsteed@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Tzanko Simeonov,Procurement Specialist,采购部,purchasing,待定,canko.sim@gmail.com[smtp_valid/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Viki Bardossy,Global Procurement - Business Analytics & Travel Sourcing,,purchasing,待定,bardossy@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Walter Glogowski,Retired Supply Chain Engineering Manager at IBM,,purchasing+technical,待定,glogow@us.ibm.com[catchall/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,William Nguyen,Procurement Consultant,采购部,purchasing,待定,wnguyen9@gmail.com[smtp_valid/unknown],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Yvonne Lörstad,"Country Manager Transition & Transformation Strategic Outsourcing Sweden, Norway & Finland",,purchasing,待定,yvonne.lorstad@se.ibm.com[catchall/personal],1
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,"""Maria """"Bridget"""" Dunnivan, PMP""",Global Procurement Supplier Relationship Manager,采购部,purchasing,待定,blaconico@yahoo.com[timeout/unknown],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Abby Plotzke,"Supply Chain Manager - AOP, Logic, & Memory Technology",,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Alexandra Ronacher,Procurement Sourcing and Operations Professional,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Anna Warzecha,Senior Ops Buyer - Procurement w IBM,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,"anne Peter,  Anne AP",Manager Achats,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Anthony Tran,Federal Procurement,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Aren Yeghissian-Kanneian,"Manufacturing/Process Engineer, Supply Chain Engineering",,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Blessing Nwaeme,President,高管办公室,decision,是,blesynjoe37@yahoo.com[timeout/unknown] | blessing.nwaeme@gmail.com[smtp_invalid/personal],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Bonnie Davin,Procurement Global Hotel Lead - Meetings & Events - IBM,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Caroline Steadman,procurement professional,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Catherine Taylor,Senior Procurement Consultant,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,"Chad Compton, MBA",Senior Consultant - Finance and Supply Chain Transformation,战略与发展部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Christopher Neureuther,Supply Chain Professional @IBM,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Cory Miller,Procurement Engineering,采购部,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Cynthea Arndt,Procurement Sourcing Contract Administrator,采购部,purchasing+company_window,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Dan Burbank,Procurement Quality Engineer,采购部,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Dharmang Shelat,"associate partner - procurement consulting, cognitive process re-engineering",采购部,purchasing+technical,待定,dharmang@gmail.com[timeout/unknown],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Dinesh Palsuledesai,Managing Consultant - Supply Chain,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Elhadji K.,Supply Chain Professional at IBM,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Elizabeth Boyle,TLS Supply Chain,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Emily Boldrin,"ESZ Coordinator, Procurement Operations",采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Eric Mallery,Mechanical Procurement Engineer,采购部,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Erin Thalacker,Supply Chain Projects and Management System,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Grayson Boldt,Technology Strategic Sourcing Professional,,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,"Haley Varlotta, CPSM",Senior Strategic Sourcing Manager at Red Hat,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Henry Cartwright,Procurement engineer,采购部,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,ILLIA WEN,"business analyst, blockchain for supply chain",IT/信息技术部,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Irena Kosanovic,"AI/Software/SaaS, IT Consulting & Cloud Strategic Sourcing at BlackRock |Member of AI Committee| Cos",,purchasing,待定,irenakosanovic@rocketmail.com[timeout/unknown],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,James Capirossi,"Category Manager- Marketing, IBM Consulting: iPO Procurement",,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Jeffrey Knapp   PMP® SCMP,Supply Chain Engineering Professional: Manufacturing & Fulfillment,生产运营部,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Jeniffer Reyes,Supply Chain Professional ; Power Backlog Analyst/Scheduler,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Joe Driscoll,Purchasing Manager,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,John Michael S.,Vice President Strategic Sourcing,采购部,decision+purchasing,是,jstevens@powereng.com[timeout/unknown],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,John Murphy,Procurement Specialist,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Julia Suh,Procurement Contracts Specialist,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Karen Vesosky,Retired - Integrated Supply Chain Planner,采购部,purchasing,待定,mill_brook@comcast.net[timeout/personal],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Kenneth Orrell Jr.,Advisory Procurement Professional,采购部,purchasing,待定,kennethorrelljr@bellsouth.net[timeout/unknown],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Krista Harrison,Supply Chain Specialist,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Lynette Ross,Federal Buyer,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Mahesh Reddy,"Team Lead, IBM Sustainability Software, IBM Supply Chain Intelligence Suite(SCIS) Support",IT/信息技术部,purchasing+technical,待定,mahesh_chamakura@yahoo.com[timeout/personal],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Mariana Baqueiro,"Procurement Professional @ IBM | Logistics, Supply Chain Management",,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Mario Monaco,Global Procurement Commodity Sourcing Mgr at IBM,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Michael Meaden,Supply Chain Specialist,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Michael Willett,Procurement Specialist,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Milliardy Wijaya,Procurement Specialist,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Paul M Felts,Strategic Sourcing Leader and Global Category Chair at IBM,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Paul Sackles            PMP®,Delivery Project Executive - Strategic Outsourcing -,,purchasing,待定,marathon_centrale@yahoo.com[timeout/personal],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Qifan Chen,Mechanical Procurement Quality Engineer,质量管理部,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Rafael Urdaneta,Category Manager - Procurement BPO: IBM Consulting,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Raymond Bryant,Director Supply Chain Operations and Business Transformation,战略与发展部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Rianna Armstrong,Supply Chain Operations Professional,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Robert Bendernagel,Procurement Project Manager,采购部,purchasing+user_dept,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Robert Perry,Supply Chain Management Professional,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Sarah Elgendy,Federal Finance and Supply Chain Transformation SAP Consultant,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Shane Lowder,Storage Operations Execution Specialist | Product Planner | Global Supply Chain,采购部,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Silvana S.,Supply Chain Premium Technical Support Professional,IT/信息技术部,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Steve Lodermeier,Procurement Manager,采购部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Susan Pape,Outsourcing services people manager,人力资源部,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Suzanne Stash,Procurement Lead at IBM,,purchasing,待定,bogiemad@tampabay.rr.com[timeout/unknown],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Swetha Tippana,Direct Sourcing Specialist at Kenexa,,purchasing,待定,swetha.tippana@kenexa.com[timeout/personal],0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Vera Ruiz,Supply Chain Engineer,工程技术部,purchasing+technical,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Yan Vinicius Bernardinetti,Procurement Buyer - Sourcing,,purchasing,待定,,0
+A00053,IBM VIETNAM COMPANY LIMITED,B,61,Yordanka Kaneva,EMEA Procurement Controls Lead,,purchasing,待定,,0
+A00054,LUXSHARE - ICT (VIETNAM) LIMITED,D,34,陈玉琳,采购,采购部,purchasing,待定,,0
+A00054,LUXSHARE - ICT (VIETNAM) LIMITED,D,34,CHENLUNG TSAI,chief executive officer/officer/director,,decision,是,,0
+A00054,LUXSHARE - ICT (VIETNAM) LIMITED,D,34,CHENTUNG TSAI,president,,decision,是,,0
+A00054,LUXSHARE - ICT (VIETNAM) LIMITED,D,34,MICHELLE HUANG,EE Sourcing Manager,采购部,purchasing,待定,,0
+A00054,LUXSHARE - ICT (VIETNAM) LIMITED,D,34,Tuyet Vu,Purchase Specialist,采购部,purchasing,待定,,0
+A00055,"FORTECHVN CO.,LTD.",D,31,林宜村,董事長,,decision,是,,0
+A00061,VIETNAM IMOU NETWORK TECHNOLOGY COMPANY LIMITED,D,31,Bryce Lu,General manager of Indonesia&Malaysia at Imou,,decision,是,,0
+A00061,VIETNAM IMOU NETWORK TECHNOLOGY COMPANY LIMITED,D,31,Justin An,Regional General Manager,区域管理,decision,是,,0
+A00061,VIETNAM IMOU NETWORK TECHNOLOGY COMPANY LIMITED,D,31,Tamás Hankovszki,Ecosystem Category Manager at Samsung Electronics HU,,purchasing,待定,,0
+A00063,MABUCHI MOTOR DANANG LIMITED,C,59,Hiroo OKOSHI,Representative Director and Chairman,,decision,是,,0
+A00063,MABUCHI MOTOR DANANG LIMITED,C,59,Tohru TAKAHASHI,Representative Director and President,,decision,是,,0

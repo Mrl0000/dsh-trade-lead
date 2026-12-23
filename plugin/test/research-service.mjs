@@ -589,7 +589,7 @@ await test('环球搜收割：同名不同部门不合并，无名邮箱各成�
   try {
     const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn' })
     const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_DATA }) }
-    const out = await service.harvestFromQhs(account.id, { client })
+    const out = await service.harvestFromQhs(account.id, { client, onlyPool: false })
     assert.equal(out.written.created, out.stats.totalContacts)
     const state = await service.state()
     const contacts = Object.values(state.contacts).filter((c) => c.accountId === account.id)
@@ -619,13 +619,36 @@ await test('环球搜收割可重复执行，不重复建人', async () => {
   try {
     const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn' })
     const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_DATA }) }
-    const first = await service.harvestFromQhs(account.id, { client })
-    const second = await service.harvestFromQhs(account.id, { client })
+    const first = await service.harvestFromQhs(account.id, { client, onlyPool: false })
+    const second = await service.harvestFromQhs(account.id, { client, onlyPool: false })
     const state = await service.state()
     const contacts = Object.values(state.contacts).filter((c) => c.accountId === account.id)
     assert.equal(contacts.length, first.written.created)
     assert.equal(second.written.created, 0, '第二次不该新建')
     assert.equal(second.written.updated, first.written.created)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('环球搜收割默认只写采购与决策，其余留在 filteredTags 里备查', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', domain: 'acme.com.vn' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_DATA }) }
+    const out = await service.harvestFromQhs(account.id, { client })
+    assert.equal(out.stats.poolKept, out.written.created, '写进去的就是入池的那批')
+    assert.ok(out.stats.poolFiltered > 0, '销售岗应被过滤掉')
+    assert.equal(out.stats.poolKept + out.stats.poolFiltered, out.stats.totalContacts)
+    assert.ok(out.filteredTags.user_dept >= 1, '被过滤掉的销售岗要计数，便于复核')
+    assert.ok(out.warnings.some((w) => w.includes('池规则')), '过滤要留一条可见提示')
+
+    const state = await service.state()
+    const contacts = Object.values(state.contacts).filter((c) => c.accountId === account.id)
+    for (const contact of contacts) {
+      const hit = contact.functionTags.some((t) => t === 'purchasing' || t === 'decision')
+      assert.ok(hit, `${contact.name || contact.emails[0]?.address} 不该入池`)
+    }
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

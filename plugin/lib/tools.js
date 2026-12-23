@@ -619,7 +619,9 @@ export function buildToolDefinitions(service) {
         + 'official contact persons and internet emails. People are merged by name plus department, so the same name '
         + 'in two departments stays two people; a nameless mailbox is kept as a mailbox. Department is passed through, '
         + 'which is what drives the function tags. Needs the browser session token '
-        + '(sessionStorage Admin-Token, valid about 12 hours); without it the call reports skipped instead of failing.',
+        + '(sessionStorage Admin-Token, valid about 12 hours); without it the call reports skipped instead of failing. '
+        + 'Only people carrying the purchasing or decision tag are written by default: a single account can return '
+        + 'hundreds of technical and sales rows, and the pool only mails purchasing and decision makers.',
       parameters: {
         type: 'object',
         properties: {
@@ -627,6 +629,10 @@ export function buildToolDefinitions(service) {
           token: { type: 'string', description: 'HQS bearer token from the logged-in browser session.' },
           country: { type: 'string', description: 'Country name as 环球搜 spells it; defaults to the account country.' },
           dryRun: { type: 'boolean', description: 'Return what would be written without writing it.' },
+          onlyPool: {
+            type: 'boolean',
+            description: 'Write only people tagged purchasing or decision; defaults to true. Pass false to write everyone.',
+          },
         },
         required: ['accountId', 'token'],
       },
@@ -635,6 +641,7 @@ export function buildToolDefinitions(service) {
         token: args.token,
         country: args.country,
         dryRun: args.dryRun === true,
+        onlyPool: args.onlyPool !== false,
       }),
     },
 
