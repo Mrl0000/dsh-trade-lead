@@ -26,6 +26,10 @@ for (const c of Object.values(st.contacts)) {
     dm: c.isDecisionMaker === true ? '是' : c.isDecisionMaker === false ? '否' : '待定',
     emails: emails.map((e) => `${e.address}[${e.verifyStatus}/${e.type}]`).join(' | '),
     sendable: sendable.length,
+    // 入池依据：背景确认了用户的两种情况之一，还是退回默认的职能标签规则。
+    basis: (c.background && c.background.poolCase) ? '背景确认' : '职能标签',
+    linkedin: c.linkedin || '',
+    phones: (c.phones || []).map((p) => p.value || p).join(' | '),
   })
 }
 rows.sort((x, y) => x.acc.localeCompare(y.acc) || y.sendable - x.sendable || x.person.localeCompare(y.person))
@@ -34,10 +38,10 @@ const esc = (v) => {
   const s = String(v ?? '')
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
-const head = ['账户', '公司', '分层', '分数', '姓名', '职称', '部门', '职能标签', '拍板人', '邮箱[验证状态/类型]', '可发数']
+const head = ['账户', '公司', '分层', '分数', '姓名', '职称', '部门', '职能标签', '拍板人', '邮箱[验证状态/类型]', '可发数', '入池依据', '领英', '电话']
 const lines = [head.join(',')]
 for (const r of rows) {
-  lines.push([r.acc, r.company, r.tier, r.score, r.person, r.title, r.dept, r.tags, r.dm, r.emails, r.sendable].map(esc).join(','))
+  lines.push([r.acc, r.company, r.tier, r.score, r.person, r.title, r.dept, r.tags, r.dm, r.emails, r.sendable, r.basis, r.linkedin, r.phones].map(esc).join(','))
 }
 const bom = '\ufeff'
 writeFileSync('26-实测数据/环球搜-41账号入池清单.csv', bom + lines.join('\r\n') + '\r\n')

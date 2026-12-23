@@ -707,6 +707,35 @@ export const RULES = [
     enforcedBy: 'instruction',
     obsoleteIf: null,
   },
+  {
+    id: 'ENV-03',
+    title: '谷歌约 20 次查询后出人机验证，出现即停手',
+    category: 'environment',
+    detail:
+      '2026-12-23 实测：连续约 20 次 `site:linkedin.com/in "姓名"` 查询后，谷歌返回'
+      + '「我们的系统检测到您的计算机网络中存在异常流量」验证页，出口 IP 68.166.252.182。'
+      + '出现验证页必须立刻停止，不尝试任何绕过方式。'
+      + '同一会话内查询控制在 10 次以内、间隔 60 秒以上、两批之间隔 6 小时。'
+      + '需要批量查人时改用领英站内搜索，见 ENV-04。',
+    why: '谷歌风控阈值实测在 20 次量级，且换 IP 前不会恢复',
+    enforcedBy: 'instruction',
+    obsoleteIf: null,
+    evidence: ['2026-12-23 实测：第 20 条查询触发验证页'],
+  },
+  {
+    id: 'ENV-04',
+    title: '领英站内人员搜索只搜姓名，不要带公司名',
+    category: 'environment',
+    detail:
+      '`https://www.linkedin.com/search/results/people/?keywords=<关键词>&origin=GLOBAL_SEARCH_HEADER`。'
+      + '实测反直觉：姓名加公司名一起搜返回 0 条，只搜姓名返回 10 条。'
+      + '因此关键词只放姓名，同名判定放在读结果卡片这一步做（卡片带公司名、职称、地区）。'
+      + '只在已登录状态下可用。岗位查人可以走这条路替代谷歌，不受 ENV-03 的查询次数限制。',
+    why: '姓名加公司名会把结果全部过滤掉',
+    enforcedBy: 'instruction',
+    obsoleteIf: '领英搜索支持姓名加公司名的组合检索时',
+    evidence: ['2026-12-23 实测：20 人逐个站内搜，命中 16 个有效主页'],
+  },
 ]
 
 /** 按类别分组，便于阅读。 */
