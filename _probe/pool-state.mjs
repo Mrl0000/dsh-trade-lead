@@ -18,8 +18,11 @@ console.log('入池合格', pool.length, '有邮箱', poolMail.length)
 console.log('邮箱可直接发（smtp_valid/mx_ok/catchall）', emailReady.length)
 
 const byChan = {}
-for (const c of contacts) byChan[c.channel || '(无)'] = (byChan[c.channel || '(无)'] || 0) + 1
-console.log('渠道分布', JSON.stringify(byChan))
+for (const c of contacts) {
+  const k = c.sourceChannel || c.channel || '(无)'
+  byChan[k] = (byChan[k] || 0) + 1
+}
+console.log('来源渠道', JSON.stringify(byChan))
 
 const byTag = {}
 for (const c of contacts) for (const t of c.functionTags || []) byTag[t] = (byTag[t] || 0) + 1
