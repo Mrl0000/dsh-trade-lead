@@ -1635,14 +1635,15 @@ window.__ModuleLoader__.load({
 
     /**
      * 字段初始值。checkbox 存 boolean，其余统一存字符串，提交前再按 type 转。
-     * select 必填且没给 default 时取第一个选项，否则下拉看着有值、实际提交被拦。
+     * select 必填且没给默认值时取第一个选项，否则下拉看着有值、实际提交被拦。
+     * 清单里没写默认值的字段会带 default:''，空串等同「没给」，不能让它顶掉第一条。
      */
     function opsDefaults(op) {
       const out = {}
       for (const field of op.fields || []) {
         if (field.type === 'checkbox') {
           out[field.key] = field.default === true
-        } else if (field.default !== undefined && field.default !== null) {
+        } else if (field.default !== undefined && field.default !== null && String(field.default) !== '') {
           out[field.key] = String(field.default)
         } else if (field.type === 'select' && field.required && (field.options || []).length > 0) {
           out[field.key] = field.options[0].value
@@ -1651,6 +1652,32 @@ window.__ModuleLoader__.load({
         }
       }
       return out
+    }
+
+    /**
+     * 刷新后合并表单值：已填的输入保留，但下拉里已经不存在的值要重新落位。
+     * 批次被归档、账户被排除之后，下拉里就没有那一项了，继续留着旧值会让
+     * 下拉显示空白、提交却带着已经不存在的 id。
+     */
+    function mergeOpsValues(prev, payload) {
+      const next = {}
+      for (const op of payload.operations || []) {
+        const old = prev[op.id]
+        if (!old) {
+          next[op.id] = opsDefaults(op)
+          continue
+        }
+        const merged = { ...opsDefaults(op), ...old }
+        for (const field of op.fields || []) {
+          if (field.type !== 'select') continue
+          const options = field.options || []
+          const known = options.some((option) => option.value === merged[field.key])
+          if (known) continue
+          merged[field.key] = field.required && options.length > 0 ? options[0].value : ''
+        }
+        next[op.id] = merged
+      }
+      return next
     }
 
     /** list 字段用逗号或换行分隔。 */
@@ -1871,27 +1898,25 @@ window.__ModuleLoader__.load({
       const [restoring, setRestoring] = useState('')
       const [archError, setArchError] = useState(null)
 
+      // 批次列表和归档区都来自 overview。任何一条操作跑完都可能改批次状态
+      // （归档、导入、打分），所以要能单独再拉一次，不能等页面刷新。
+      const loadOverview = useCallback(() => get('/overview')
+        .then(setOverview)
+        .catch(() => setOverview(null)), [])
+
       const load = useCallback(() => {
         setError(null)
         setLoading(true)
         get('/operations')
           .then((payload) => {
             setData(payload)
-            // 只给没见过的操作铺初值，已有输入在刷新后保留
-            setValues((prev) => {
-              const next = {}
-              for (const op of payload.operations || []) {
-                next[op.id] = prev[op.id] || opsDefaults(op)
-              }
-              return next
-            })
+            // 已有输入在刷新后保留，但下拉要按新选项校验，失效的值重新落位
+            setValues((prev) => mergeOpsValues(prev, payload))
           })
           .catch((e) => setError(e.message))
           .finally(() => setLoading(false))
-        get('/overview')
-          .then(setOverview)
-          .catch(() => setOverview(null))
-      }, [])
+        loadOverview()
+      }, [loadOverview])
 
       useEffect(() => { load() }, [load])
 
@@ -1913,6 +1938,9 @@ window.__ModuleLoader__.load({
         postJSON(op.endpoint, body)
           .then((payload) => {
             setOne(setResults, op.id, payload)
+            // 操作会改批次与账户状态，下拉选项和归档区都是服务端算出来的，
+            // 只叫父组件刷新解决不了本页签下拉，这里自己整份重拉。
+            load()
             if (onChanged) onChanged()
           })
           .catch((e) => setOne(setErrors, op.id, e.message))

@@ -188,6 +188,112 @@ const clickLabel = async (label) => {
   return settle()
 }
 
+// ---------- 卡片级定位：按操作标题找到卡片，再在卡片里找控件 ----------
+// 操作台的每张卡片是一个 div.tl-ops-card，标题在 span.tl-ops-card-t 里。
+// 卡片内部是已经建好的元素树（不再有函数组件穿插在卡片主体里），所以拿到卡片后
+// 直接静态遍历 children 就能找控件，不需要再进组件。
+const walkWithComponents = (visit) => {
+  pendingEffects = []
+  const enter = (node) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) { node.forEach(enter); return }
+    if (typeof node.type === 'function') {
+      stack.push(node.type.name || `anon${stack.length}`)
+      const key = stack.join('>')
+      let slot = store.get(key)
+      if (!slot) { slot = { values: [], cursor: 0 }; store.set(key, slot) }
+      slot.cursor = 0
+      const previous = current
+      current = slot
+      let inner
+      try { inner = node.type({ ...node.props, children: node.children }) } finally { current = previous; stack.pop() }
+      enter(inner)
+      return
+    }
+    visit(node)
+    for (const c of node.children || []) enter(c)
+  }
+  enter(React.createElement(Panel, {}))
+  pendingEffects = []
+}
+
+const cardTitle = (card) => {
+  const head = (card.children || []).find((c) => c && c.props && c.props.className === 'tl-ops-card-h')
+  const title = head && (head.children || []).find((c) => c && c.props && c.props.className === 'tl-ops-card-t')
+  return title ? title.children.map(String).join('') : ''
+}
+
+const currentCards = () => {
+  const cards = []
+  walkWithComponents((node) => {
+    if (node.type === 'div' && node.props && node.props.className === 'tl-ops-card') cards.push(node)
+  })
+  return cards
+}
+
+const findCard = (title) => currentCards().find((card) => cardTitle(card) === title) || null
+
+const findHost = (node, pred) => {
+  if (!node || typeof node !== 'object') return null
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const hit = findHost(item, pred)
+      if (hit) return hit
+    }
+    return null
+  }
+  if (pred(node)) return node
+  for (const c of node.children || []) {
+    const hit = findHost(c, pred)
+    if (hit) return hit
+  }
+  return null
+}
+
+const findCardButton = (title, label) => {
+  const card = findCard(title)
+  assert.ok(card, `找不到卡片 ${title}（现有卡片：${currentCards().map(cardTitle).join(' / ')}）`)
+  const button = findHost(card, (node) => node.type === 'button' && (node.children || []).map(String).join('') === label)
+  assert.ok(button, `卡片 ${title} 里找不到按钮 ${label}`)
+  return button
+}
+
+const findButton = (label) => {
+  let hit = null
+  walkWithComponents((node) => {
+    if (!hit && node.type === 'button' && (node.children || []).map(String).join('') === label) hit = node
+  })
+  return hit
+}
+
+const collectHost = (node, pred, out = []) => {
+  if (!node || typeof node !== 'object') return out
+  if (Array.isArray(node)) {
+    for (const item of node) collectHost(item, pred, out)
+    return out
+  }
+  if (pred(node)) out.push(node)
+  for (const c of node.children || []) collectHost(c, pred, out)
+  return out
+}
+
+const renderHtmlNow = () => {
+  pendingEffects = []
+  const out = renderTree(React.createElement(Panel, {}))
+  pendingEffects = []
+  return out
+}
+
+const countCalls = (prefix) => calls.filter((c) => c.url.startsWith(prefix)).length
+
+const bodyOf = (call) => {
+  try {
+    return JSON.parse(call.init && call.init.body ? call.init.body : '{}')
+  } catch {
+    return {}
+  }
+}
+
 const results = []
 const test = async (label, fn) => {
   try { await fn(); results.push(['ok', label]) } catch (e) { results.push(['fail', label, e.message]) }
@@ -260,6 +366,43 @@ await test('清洗的预览开关默认打开', () => {
     `清洗预览默认值不对：${(segment.match(/<input[^>]*type="checkbox"[^>]*>/) || ['没找到勾选框'])[0]}`)
 })
 
+await test('必填下拉没写默认值时落到第一个选项，不能空着', () => {
+  // 清单里每个字段都带 default:''（空串表示没给默认值）。空串不能顶掉第一条，
+  // 否则下拉看着有值、执行却报「该操作需要填写的字段：批次」。
+  const card = findCard('清洗')
+  assert.ok(card, '找不到清洗卡片')
+  const picker = findHost(card, (node) => node.type === 'select')
+  assert.ok(picker, '清洗卡片里没有下拉')
+  assert.ok(picker.props.value, `清洗的批次下拉是空的（值 ${JSON.stringify(picker.props.value)}）`)
+  assert.ok((picker.children || []).length > 0, '清洗的批次下拉没有选项')
+  const values = (picker.children || []).map((opt) => opt.props.value)
+  assert.ok(values.includes(picker.props.value), `下拉当前值 ${picker.props.value} 不在选项里：${values.join(' / ')}`)
+})
+
+await test('清洗点执行弹确认框，里面有服务端预览数字', async () => {
+  const before = countCalls('/trade-lead/clean')
+  findCardButton('清洗', '执行').props.onClick()
+  await settle()
+  assert.ok(findButton('确认'), '清洗没弹确认框')
+  const text = renderHtmlNow()
+  assert.ok(text.includes('确认清洗'), '确认框标题不对')
+  assert.ok(text.includes('预览结果'), '确认框没有预览区')
+  assert.ok(text.includes('scanned') && text.includes('kept'), '确认框没显示预览数字')
+  assert.ok(countCalls('/trade-lead/clean') > before, '预览没有请求后端')
+  findButton('取消').props.onClick()
+  await settle()
+  assert.ok(!renderHtmlNow().includes('确认清洗'), '取消后确认框还在')
+})
+
+await test('执行完操作自动重拉清单与总览，下拉和归档区不用刷新页面', async () => {
+  const opsBefore = countCalls('/trade-lead/operations')
+  const ovBefore = countCalls('/trade-lead/overview')
+  findCardButton('打分分层', '执行').props.onClick()
+  await new Promise((r) => setTimeout(r, 150))
+  assert.ok(countCalls('/trade-lead/operations') > opsBefore, '执行后没有重拉操作清单')
+  assert.ok(countCalls('/trade-lead/overview') > ovBefore, '执行后没有重拉总览')
+})
+
 html = await clickLabel('已归档批次（1）')
 
 await test('点开归档区列出归档批次并给恢复按钮', () => {
@@ -268,35 +411,12 @@ await test('点开归档区列出归档批次并给恢复按钮', () => {
 })
 
 await test('点恢复会真的调后端，恢复后不再归档', async () => {
-  const before = calls.filter((c) => c.url.startsWith('/trade-lead/batch-unarchive')).length
-  pendingEffects = []
-  const tree = React.createElement(Panel, {})
-  let target = null
-  const findIn = (node) => {
-    if (!node || typeof node !== 'object' || target) return
-    if (Array.isArray(node)) { node.forEach(findIn); return }
-    if (node.type === 'button' && node.children.map(String).join('') === '恢复批次') { target = node; return }
-    if (typeof node.type === 'function') {
-      stack.push(node.type.name || `anon${stack.length}`)
-      const key = stack.join('>')
-      let slot = store.get(key)
-      if (!slot) { slot = { values: [], cursor: 0 }; store.set(key, slot) }
-      slot.cursor = 0
-      const previous = current
-      current = slot
-      let inner
-      try { inner = node.type({ ...node.props, children: node.children }) } finally { current = previous; stack.pop() }
-      findIn(inner)
-      return
-    }
-    for (const c of node.children || []) findIn(c)
-  }
-  findIn(tree)
+  const before = countCalls('/trade-lead/batch-unarchive')
+  const target = findButton('恢复批次')
   assert.ok(target, '找不到恢复按钮')
   target.props.onClick()
   await new Promise((r) => setTimeout(r, 80))
-  const after = calls.filter((c) => c.url.startsWith('/trade-lead/batch-unarchive')).length
-  assert.equal(after, before + 1, '恢复没有发出请求')
+  assert.equal(countCalls('/trade-lead/batch-unarchive'), before + 1, '恢复没有发出请求')
   const list = await service.listBatches()
   assert.equal(list.find((b) => b.id === gone.id).archived, false, '恢复后仍然是归档态')
 })
