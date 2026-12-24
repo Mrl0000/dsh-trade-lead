@@ -284,6 +284,69 @@ await test('instagram 抽出', () => {
   assert.equal(r.socials.instagram.length, 1)
 })
 
+await test('telegram 账号与邀请链接抽出，share/joinchat 不抽', () => {
+  const html =
+    '<a href="https://t.me/fptvn">a</a>' +
+    '<a href="https://t.me/+AbCdEf123">b</a>' +
+    '<a href="https://t.me/share/url?url=x">c</a>' +
+    '<a href="https://t.me/joinchat/xxxx">d</a>'
+  const r = extractContacts(html)
+  assert.equal(r.socials.telegram.length, 2)
+  assert.equal(r.socials.telegram[0].handle, 'fptvn')
+  assert.equal(r.socials.telegram[0].kind, 'account')
+  assert.equal(r.socials.telegram[1].kind, 'invite')
+  assert.equal(r.socials.telegram[1].url, 'https://t.me/+AbCdEf123')
+})
+
+await test('telegram.me 旧域名归一成 t.me', () => {
+  const r = extractContacts('<a href="https://telegram.me/fptvn">a</a>')
+  assert.equal(r.socials.telegram.length, 1)
+  assert.equal(r.socials.telegram[0].url, 'https://t.me/fptvn')
+})
+
+await test('line 官方账号把 R 段与 @ 归一，lin.ee 短链抽出', () => {
+  const html =
+    '<a href="https://line.me/R/ti/p/~@fpt">a</a>' +
+    '<a href="https://line.me/ti/p/@fptvn">b</a>' +
+    '<a href="https://lin.ee/abc123">c</a>'
+  const r = extractContacts(html)
+  assert.equal(r.socials.line.length, 3)
+  assert.equal(r.socials.line[0].url, 'https://line.me/R/ti/p/~@fpt')
+  assert.equal(r.socials.line[2].url, 'https://lin.ee/abc123')
+})
+
+await test('line 的 login 路径不抽', () => {
+  const r = extractContacts('<a href="https://line.me/R/ti/p/login">a</a>')
+  assert.equal(r.socials.line.length, 0)
+})
+
+await test('kakao 频道与开放聊天室用 kind 区分', () => {
+  const html =
+    '<a href="https://pf.kakao.com/_xabc">a</a>' +
+    '<a href="https://open.kakao.com/o/xyz789">b</a>'
+  const r = extractContacts(html)
+  assert.equal(r.socials.kakao.length, 2)
+  assert.equal(r.socials.kakao[0].kind, 'channel')
+  assert.equal(r.socials.kakao[1].kind, 'openchat')
+  assert.equal(r.socials.kakao[1].url, 'https://open.kakao.com/o/xyz789')
+})
+
+await test('wechat 正文标号抽出，无冒号的句子不抽', () => {
+  const html = '<p>WeChat: fptvietnam</p><p>微信号：FptVietnam88</p><p>WeChat contact us today</p>'
+  const r = extractContacts(html)
+  assert.equal(r.socials.wechat.length, 2)
+  assert.equal(r.socials.wechat[0].handle, 'fptvietnam')
+  assert.equal(r.socials.wechat[0].kind, 'label')
+  assert.equal(r.socials.wechat[1].handle, 'FptVietnam88')
+})
+
+await test('wechat 二维码中转页抽出 profile', () => {
+  const r = extractContacts('<a href="https://u.wechat.com/AbCdEf12345">a</a>')
+  assert.equal(r.socials.wechat.length, 1)
+  assert.equal(r.socials.wechat[0].url, 'https://u.wechat.com/AbCdEf12345')
+  assert.equal(r.socials.wechat[0].kind, 'profile')
+})
+
 // ===========================================================================
 // 六、联系页链接
 // ===========================================================================
@@ -628,7 +691,10 @@ await test('extractContacts 传空 HTML 不抛，各数组为空', () => {
     assert.equal(r.hotlines.length, 0)
     assert.equal(r.linkedin.length, 0)
     assert.equal(r.contactPageLinks.length, 0)
-    assert.deepEqual(Object.keys(r.socials).sort(), ['facebook', 'instagram', 'twitter', 'youtube', 'zalo'])
+    assert.deepEqual(
+      Object.keys(r.socials).sort(),
+      ['facebook', 'instagram', 'kakao', 'line', 'telegram', 'twitter', 'wechat', 'youtube', 'zalo'],
+    )
   }
 })
 

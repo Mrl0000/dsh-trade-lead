@@ -1487,6 +1487,10 @@ export class TradeLeadService {
         phones: data.phones.length,
         whatsapp: data.whatsapp.length,
         linkedin: data.linkedin.length,
+        telegram: data.socials.telegram.length,
+        line: data.socials.line.length,
+        kakao: data.socials.kakao.length,
+        wechat: data.socials.wechat.length,
       })
       return { url, channel, data, page }
     }
@@ -1602,7 +1606,7 @@ export class TradeLeadService {
         harvested.push({
           url: serpEmailsAt,
           channel: 'google_search',
-          data: { emails: serpEmails, phones: [], hotlines: [], whatsapp: [], socials: { zalo: [] } },
+          data: { emails: serpEmails, phones: [], hotlines: [], whatsapp: [], socials: {} },
           page: null,
         })
       }
@@ -1626,18 +1630,24 @@ export class TradeLeadService {
         if (value && !phones.some((p) => p.value === value)) phones.push({ value, channel: page.channel })
       }
       const whatsapp = String(page.data.whatsapp[0]?.value || page.data.whatsapp[0] || '').trim()
-      // site.js 的 socials.zalo 存的是 { url, handle }，不是字符串
-      const zaloItem = page.data.socials.zalo[0]
-      const zalo = String(
-        (zaloItem && typeof zaloItem === 'object' ? zaloItem.url || zaloItem.handle : zaloItem) || '',
-      ).trim()
-      if (emails.length === 0 && phones.length === 0 && !whatsapp && !zalo) continue
+      // site.js 的 socials 每项存的是 { url, handle, kind }，不是字符串。
+      // 微信正文标号只拿到 handle 没有 url，所以两种取值都要走。
+      const socials = {}
+      for (const key of SOCIAL_FIELDS) {
+        const item = ((page.data.socials || {})[key] || [])[0]
+        const value = String(
+          (item && typeof item === 'object' ? item.url || item.handle : item) || '',
+        ).trim()
+        if (value) socials[key] = value
+      }
+      const hasSocial = SOCIAL_FIELDS.some((key) => socials[key])
+      if (emails.length === 0 && phones.length === 0 && !whatsapp && !hasSocial) continue
       pageInputs.push({
         url: page.url,
         emails,
         phones,
         whatsapp,
-        zalo,
+        socials,
         channel: page.channel,
         method: page.channel === 'google_search' ? 'google_serp' : 'official_site',
       })
@@ -1659,7 +1669,9 @@ export class TradeLeadService {
           if (!a.phones.some((x) => x.value === phone.value)) a.phones.push(phone)
         }
         if (!a.whatsapp) a.whatsapp = b.whatsapp
-        if (!a.zalo) a.zalo = b.zalo
+        for (const key of SOCIAL_FIELDS) {
+          if (!a.socials[key] && b.socials[key]) a.socials[key] = b.socials[key]
+        }
         pageInputs[j] = null
       }
     }
@@ -1676,7 +1688,11 @@ export class TradeLeadService {
         emails: page.emails,
         phones: page.phones,
         whatsapp: page.whatsapp,
-        zalo: page.zalo,
+        zalo: page.socials.zalo || '',
+        telegram: page.socials.telegram || '',
+        line: page.socials.line || '',
+        kakao: page.socials.kakao || '',
+        wechat: page.socials.wechat || '',
         channel: page.channel,
         method: page.method,
         sourceUrl: page.url,

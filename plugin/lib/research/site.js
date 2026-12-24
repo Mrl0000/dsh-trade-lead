@@ -695,6 +695,164 @@ function collectInstagram(html, out) {
   }
 }
 
+/**
+ * Telegram 的保留路径。t.me 后面这些都指向功能页，不是某个账号或群。
+ * 邀请链接 t.me/+<hash> 保留，它本身就是可加入的入口。
+ */
+const TELEGRAM_SKIP = new Set([
+  'joinchat',
+  'share',
+  's',
+  'addstickers',
+  'addemoji',
+  'addtheme',
+  'setlanguage',
+  'proxy',
+  'socks',
+  'iv',
+  'login',
+  'contact',
+  'faq',
+  'apps',
+])
+
+function collectTelegram(html, out) {
+  const seen = new Set()
+  const re = new RegExp(`${domainPattern('t.me')}[/]([A-Za-z0-9_+][A-Za-z0-9_-]{2,63})`, 'gi')
+  let match
+  while ((match = re.exec(html))) {
+    const handle = match[1].replace(/[-.,;:]+$/, '')
+    if (!handle) continue
+    // 邀请链接以 + 开头，读不出用户名，但链接本身能点开
+    const isInvite = handle.charAt(0) === '+'
+    if (!isInvite && TELEGRAM_SKIP.has(handle.toLowerCase())) continue
+    const url = `https://t.me/${handle}`
+    if (seen.has(url)) continue
+    seen.add(url)
+    out.push({ url, handle, kind: isInvite ? 'invite' : 'account' })
+  }
+  // telegram.me 是旧域名，仍有站点在用
+  const legacy = new RegExp(`${domainPattern('telegram.me')}[/]([A-Za-z0-9_]{3,32})`, 'gi')
+  while ((match = legacy.exec(html))) {
+    const handle = match[1]
+    if (!handle || TELEGRAM_SKIP.has(handle.toLowerCase())) continue
+    const url = `https://t.me/${handle}`
+    if (seen.has(url)) continue
+    seen.add(url)
+    out.push({ url, handle, kind: 'account' })
+  }
+}
+
+/**
+ * LINE 的两种落地形式：
+ * 官方账号是 line.me/ti/p/~<id>（新写法在 ti 前多一段 R），短链是 lin.ee/<code>。
+ * @ 开头是认证账号，~ 开头是普通账号，两种都原样保留。
+ */
+const LINE_SKIP = new Set(['login', 'help', 'download', 'apps', 'terms', 'privacy'])
+
+function collectLine(html, out) {
+  const seen = new Set()
+  const re = new RegExp(
+    `${domainPattern('line.me')}[/](?:R[/])?ti[/]p[/](~?[@~]?[A-Za-z0-9._-]+)`,
+    'gi',
+  )
+  let match
+  while ((match = re.exec(html))) {
+    const handle = match[1].replace(/[.,;:]+$/, '')
+    if (!handle || !/[A-Za-z0-9]/.test(handle)) continue
+    if (LINE_SKIP.has(handle.replace(/^[@~]+/, '').toLowerCase())) continue
+    const url = `https://line.me/R/ti/p/${handle}`
+    if (seen.has(url)) continue
+    seen.add(url)
+    out.push({ url, handle })
+  }
+  const short = new RegExp(`${domainPattern('lin.ee')}[/]([A-Za-z0-9._-]+)`, 'gi')
+  while ((match = short.exec(html))) {
+    const handle = match[1].replace(/[.,;:]+$/, '')
+    if (!handle) continue
+    const url = `https://lin.ee/${handle}`
+    if (seen.has(url)) continue
+    seen.add(url)
+    out.push({ url, handle })
+  }
+}
+
+/**
+ * 频道页是 pf.kakao.com/_<id>，开放聊天室是 open.kakao.com/o/<code>。
+ * 两者是不同入口：前者能留言，后者只能进群，所以用 kind 分开。
+ */
+function collectKakao(html, out) {
+  const seen = new Set()
+  const patterns = [
+    { re: `${domainPattern('pf.kakao.com')}[/](_[A-Za-z0-9]+)`, kind: 'channel' },
+    { re: `${domainPattern('open.kakao.com')}[/](?:o[/])?([A-Za-z0-9]+)`, kind: 'openchat' },
+  ]
+  for (const item of patterns) {
+    const re = new RegExp(item.re, 'gi')
+    let match
+    while ((match = re.exec(html))) {
+      const handle = match[1].replace(/[.,;:]+$/, '')
+      if (!handle) continue
+      const url = item.kind === 'channel'
+        ? `https://pf.kakao.com/${handle}`
+        : `https://open.kakao.com/o/${handle}`
+      if (seen.has(url)) continue
+      seen.add(url)
+      out.push({ url, handle, kind: item.kind })
+    }
+  }
+}
+
+/**
+ * 微信没有公开的名片网址，官网上出现的方式有两种：
+ * 一是 weixin.qq.com/r/<code> 这类二维码中转页，二是正文里写明「WeChat: <id>」。
+ * 后者要求带冒号，不带冒号时 WeChat Vietnam 会被截成假 ID。
+ */
+const WECHAT_WORD_SKIP = new Set([
+  'contact',
+  'contacts',
+  'official',
+  'account',
+  'business',
+  'service',
+  'services',
+  'customer',
+  'support',
+  'please',
+  'follow',
+  'public',
+  'number',
+  'address',
+  'website',
+])
+
+function collectWeChat(html, out) {
+  const seen = new Set()
+  const push = (handle, url, kind) => {
+    const key = handle.toLowerCase()
+    if (!handle || seen.has(key)) return
+    seen.add(key)
+    out.push({ url, handle, kind })
+  }
+
+  const re = new RegExp(`${domainPattern('(?:weixin.qq|u.wechat).com')}[/](?:r[/])?([A-Za-z0-9_-]{4,32})`, 'gi')
+  let match
+  while ((match = re.exec(html))) {
+    const handle = match[1].replace(/[.,;:]+$/, '')
+    if (!handle || WECHAT_WORD_SKIP.has(handle.toLowerCase())) continue
+    push(handle, `https://u.wechat.com/${handle}`, 'profile')
+  }
+
+  // 正文标号：WeChat ID: xxx / 微信号：xxx / Weixin: xxx
+  const label = /(?:wechat|weixin|微信)\s*(?:id|号|號|账号|帳號)?\s*[:：]\s*([A-Za-z][-_A-Za-z0-9]{5,19})/gi
+  while ((match = label.exec(html))) {
+    const handle = match[1].replace(/[-_]+$/, '')
+    if (!handle) continue
+    if (WECHAT_WORD_SKIP.has(handle.toLowerCase())) continue
+    push(handle, '', 'label')
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 九、联系页链接
 // ---------------------------------------------------------------------------
@@ -848,7 +1006,17 @@ export function extractContacts(html, options) {
     whatsapp: [],
     hotlines: [],
     linkedin: [],
-    socials: { facebook: [], zalo: [], youtube: [], twitter: [], instagram: [] },
+    socials: {
+      facebook: [],
+      zalo: [],
+      youtube: [],
+      twitter: [],
+      instagram: [],
+      telegram: [],
+      line: [],
+      kakao: [],
+      wechat: [],
+    },
     contactPageLinks: [],
   }
   const raw = asText(html)
@@ -867,6 +1035,10 @@ export function extractContacts(html, options) {
   collectYouTube(prepared, result.socials.youtube)
   collectTwitter(prepared, result.socials.twitter)
   collectInstagram(prepared, result.socials.instagram)
+  collectTelegram(prepared, result.socials.telegram)
+  collectLine(prepared, result.socials.line)
+  collectKakao(prepared, result.socials.kakao)
+  collectWeChat(prepared, result.socials.wechat)
   result.contactPageLinks = collectContactPageLinks(prepared, domain, pageUrl)
   return result
 }

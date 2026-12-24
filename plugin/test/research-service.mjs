@@ -736,6 +736,45 @@ await test('官网收割：同一条线索只落一条，联系页跟抓，社�
   }
 })
 
+await test('官网收割：Telegram / LINE / Kakao / 微信 四个通道也落库', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, {
+      name: 'Acme Vietnam',
+      domain: 'acme.com.vn',
+      website: 'https://acme.com.vn',
+    })
+    const html = `
+<html><head><title>Acme Vietnam</title></head><body>
+<div><a href="mailto:info@acme.com.vn">info@acme.com.vn</a></div>
+<div><a href="https://t.me/acmevietnam">Telegram</a></div>
+<div><a href="https://line.me/R/ti/p/~@acmevn">LINE</a></div>
+<div><a href="https://pf.kakao.com/_xacmekr">Kakao</a></div>
+<div>WeChat: acmevietnam</div>
+</body></html>`
+    const out = await service.harvestFromSite(account.id, {
+      fetchPage: async () => ({ ...page('Acme Vietnam', 'Home page'), html }),
+    })
+    assert.equal(out.pages[0].telegram, 1)
+    assert.equal(out.pages[0].line, 1)
+    assert.equal(out.pages[0].kakao, 1)
+    assert.equal(out.pages[0].wechat, 1)
+
+    const state = await service.state()
+    const contacts = Object.values(state.contacts).filter((c) => c.accountId === account.id)
+    assert.equal(contacts.length, 1)
+    const contact = contacts[0]
+    assert.equal(contact.telegram, 'https://t.me/acmevietnam')
+    assert.equal(contact.line, 'https://line.me/R/ti/p/~@acmevn')
+    assert.equal(contact.kakao, 'https://pf.kakao.com/_xacmekr')
+    // 微信正文标号只有 ID 没有网址，落库要落 handle
+    assert.equal(contact.wechat, 'acmevietnam')
+    assert.ok(contact.quality.reachReady, '只有社交通道也算能触达')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 await test('官网收割可重复执行，同一页只更新不新建', async () => {
   const { service, dir } = await makeService()
   try {
