@@ -321,6 +321,9 @@ export class TradeLeadService {
    * @param {(patch: {productLine: string, scorecard: object}) => Promise<void>} [options.saveScorecard]
    *   落盘回调。由 Host 侧接到 configEditor 上；测试或只读场景可以不传，
    *   此时保存接口会明确报错而不是假装成功。
+   * @param {(patch: {productLine: string}) => Promise<void>} [options.saveActiveProductLine]
+   *   当前产品线的落盘回调，同样由 Host 侧接到 configEditor 上。
+   *   不传时切换产品线会报错，不会只改内存。
    */
   constructor(config, options = {}) {
     this.config = config
@@ -328,6 +331,8 @@ export class TradeLeadService {
     // 注意别叫 this.saveScorecard——那会遮蔽同名的原型方法，
     // 之后调用 service.saveScorecard() 拿到的是这个值而不是函数。
     this.scorecardSaver = options.saveScorecard || null
+    // 同理，不能叫 this.saveActiveProductLine，否则遮蔽原型上的同名方法。
+    this.activeLineSaver = options.saveActiveProductLine || null
   }
 
   // ---------- 基础 ----------
@@ -2609,6 +2614,45 @@ export class TradeLeadService {
       after,
       moved,
     }
+  }
+
+  /**
+   * 切换当前产品线。只改 config.activeProductLine 一处，账户已按各自 productLine 记着线，
+   * 不回写账户。落盘走 Host 提供的回调，没有回调时报错而不是假装成功。
+   *
+   * 不重算账户分层：已有账户的 fitScore 是按各自产品线算出来的，换当前产品线
+   * 只影响新批次的默认线和几处兜底取值，不该动旧账户的分层。
+   * @param {string} lineKey
+   * @returns {Promise<{productLine: string, previous: string, changed: boolean, lines: object[]}>}
+   */
+  async setActiveProductLine(lineKey) {
+    const key = String(lineKey || '').trim()
+    if (!key) {
+      const error = new Error('缺少 productLine')
+      error.status = 400
+      throw error
+    }
+    if (!this.config.productLines?.[key]) {
+      const error = new Error(`未知产品线：${key}`)
+      error.status = 400
+      throw error
+    }
+
+    const previous = this.config.activeProductLine
+    const changed = previous !== key
+    // 重复选同一条线不写配置文件，也不碰内存。
+    if (!changed) return { productLine: key, previous, changed, lines: this.productLines() }
+
+    if (!this.activeLineSaver) {
+      throw new Error('当前环境不支持保存配置（未接入 configEditor）')
+    }
+
+    // 顺序不能反：先落盘成功再改内存。落盘失败时内存里不能留一个和文件不一致的值。
+    await this.activeLineSaver({ productLine: key })
+    this.config.activeProductLine = key
+
+    // active 由 productLines() 按新配置算，所以必须在改完内存之后取。
+    return { productLine: key, previous, changed, lines: this.productLines() }
   }
 
   /** 保存评分卡改动：先校验、再走 Host 提供的落盘回调，最后重算这条线的所有账户。 */

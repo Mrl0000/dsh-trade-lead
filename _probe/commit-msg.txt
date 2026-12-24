@@ -1,0 +1,18 @@
+操作台：长任务异步化、产品线切换写回配置、自动刷新
+
+新增 lib/jobs.js（内存任务登记表）与三条路由：POST /trade-lead/jobs、
+GET /trade-lead/jobs、POST /trade-lead/active-product-line。路由总数 27 → 30，
+Agent 工具仍是 23 个。
+
+- import-rows / clean / score / production 四条操作在清单里标 async，前端
+  POST /jobs 拿任务号后按 600ms 轮询，任务失败显示执行体原因，读状态连续
+  失败三次才停。哪条走后台由清单决定，前端只认 async 标记。
+- 后台任务的结果不带外层 ok，前端补上后与同步接口共用一套渲染。
+- service.setActiveProductLine 先落盘再改内存，不重打分，同线短路，
+  缺 configEditor 时报错不静默。
+- 顶栏产品线改下拉，切换后重拉总览与操作清单；自动刷新间隔 0/5/10/30/60 秒，
+  操作在跑或确认框开着时挂起。
+- 任务耗时一秒以内按毫秒显示，否则 0s 看着像没跑。
+
+测试：新增 jobs.mjs 17 项、jobs-route.mjs 10 项、active-line.mjs 9 项；
+render-ops.mjs 15 → 24 项，operations.mjs 39 → 40 项。全套 23 个套件 665 项通过。

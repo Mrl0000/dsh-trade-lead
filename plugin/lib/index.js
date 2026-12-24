@@ -3,6 +3,7 @@ import { resolveConfig } from './config.js'
 import { TradeLeadService } from './service.js'
 import { buildToolDefinitions } from './tools.js'
 import { buildOperations } from './operations.js'
+import { JobRegistry } from './jobs.js'
 import { DEFAULT_SCORING } from './scoring.js'
 
 export const name = 'dsh-trade-lead'
@@ -56,7 +57,61 @@ export function apply(ctx, rawConfig) {
     })
   }
 
-  const service = new TradeLeadService(config, { saveScorecard })
+  // 产品线切换要写回配置文件，理由同评分卡：不自己改 cordis.patch.yml。
+  const saveActiveProductLine = async ({ productLine }) => {
+    const editor = ctx.get?.('configEditor')
+    const entry = ctx.fiber?.entry
+    if (!editor || typeof editor.edit !== 'function' || !entry) {
+      throw new Error('当前 profile 不支持保存配置（缺少 configEditor 或 entry）')
+    }
+    await editor.edit(entry, (current) => ({ ...(current || {}), activeProductLine: productLine }))
+  }
+
+  const service = new TradeLeadService(config, { saveScorecard, saveActiveProductLine })
+
+  // 任务记录只活在这个进程里，重启即消失。落盘的话会留下一批永远 running 的记录，
+  // 前端轮不到结果，还得再设计一套超时清理。任务是界面上的临时状态。
+  const jobs = new JobRegistry()
+
+  // 哪些操作走后台：以 lib/operations.js 的声明为准，不在 Host 里再抄一遍。
+  const asyncOperations = new Map(
+    buildOperations({}).operations
+      .filter((operation) => operation.async === true)
+      .map((operation) => [operation.endpoint, operation.title]),
+  )
+
+  // 耗时操作的执行体。同步路由与后台任务共用这一份，避免两处逻辑走散。
+  // 键是操作台里的 endpoint，值接收请求体、返回要回给前端的字段（不含 ok:true）。
+  const heavyRunners = {
+    '/clean': async (body) => ({
+      report: await service.cleanBatch(body.batchId, { dryRun: Boolean(body.dryRun) }),
+    }),
+    '/score': async (body) => ({ summary: await service.scoreBatch(body.batchId) }),
+    '/import-rows': async (body) => ({
+      report: await service.importRows(body.batchId, body.rows || []),
+    }),
+    '/production': async (body) => {
+      if (!body.accountId) {
+        const error = new Error('缺少 accountId')
+        error.status = 400
+        throw error
+      }
+      const result = await service.verifyProduction(body.accountId, {
+        url: body.url,
+        maxPages: body.maxPages,
+        timeoutMs: body.timeoutMs,
+        dryRun: body.dryRun !== false,
+      })
+      // 核验会改 productionVerified 与 entityNature，两个字段都进评分。
+      // 面板上手动核验完期待立刻看到分层变化，所以写盘后重算一次。
+      if (result.dryRun !== true && result.written && (result.written.productionVerified === true
+        || result.written.entityNature)) {
+        result.summary = await service.scoreBatch()
+      }
+      return { result }
+    },
+  }
+
   ctx.logger?.info?.(`trade-lead: 已加载，产品线 ${config.activeProductLine}`)
 
   const handle = async (req, res) => {
@@ -196,22 +251,19 @@ export function apply(ctx, rawConfig) {
 
       if (method === 'POST' && path === '/import-rows') {
         const body = await readBody(req)
-        const report = await service.importRows(body.batchId, body.rows || [])
-        json(res, 200, { ok: true, report })
+        json(res, 200, { ok: true, ...(await heavyRunners['/import-rows'](body)) })
         return
       }
 
       if (method === 'POST' && path === '/score') {
         const body = await readBody(req)
-        const summary = await service.scoreBatch(body.batchId)
-        json(res, 200, { ok: true, summary })
+        json(res, 200, { ok: true, ...(await heavyRunners['/score'](body)) })
         return
       }
 
       if (method === 'POST' && path === '/clean') {
         const body = await readBody(req)
-        const report = await service.cleanBatch(body.batchId, { dryRun: Boolean(body.dryRun) })
-        json(res, 200, { ok: true, report })
+        json(res, 200, { ok: true, ...(await heavyRunners['/clean'](body)) })
         return
       }
 
@@ -251,29 +303,66 @@ export function apply(ctx, rawConfig) {
 
       if (method === 'POST' && path === '/production') {
         const body = await readBody(req)
-        if (!body.accountId) {
-          json(res, 400, { ok: false, error: '缺少 accountId' })
-          return
-        }
-        const result = await service.verifyProduction(body.accountId, {
-          url: body.url,
-          maxPages: body.maxPages,
-          timeoutMs: body.timeoutMs,
-          dryRun: body.dryRun !== false,
-        })
-        // 核验会改 productionVerified 与 entityNature，两个字段都进评分。
-        // 面板上手动核验完期待立刻看到分层变化，所以写盘后重算一次。
-        if (result.dryRun !== true && result.written && (result.written.productionVerified === true
-          || result.written.entityNature)) {
-          result.summary = await service.scoreBatch()
-        }
-        json(res, 200, { ok: true, result })
+        json(res, 200, { ok: true, ...(await heavyRunners['/production'](body)) })
         return
       }
 
       if (method === 'GET' && path === '/operations') {
         const context = await service.operationContext()
         json(res, 200, { ok: true, ...buildOperations(context) })
+        return
+      }
+
+      if (method === 'POST' && path === '/active-product-line') {
+        const body = await readBody(req)
+        json(res, 200, { ok: true, ...(await service.setActiveProductLine(body.productLine)) })
+        return
+      }
+
+      // 启动后台任务：立刻返回任务快照，执行体在下一轮微任务才开始跑。
+      // body.body 才是要交给操作执行体的请求体，外层 body 只用来指定 endpoint。
+      if (method === 'POST' && path === '/jobs') {
+        const body = await readBody(req)
+        const endpoint = body.endpoint
+        if (typeof endpoint !== 'string' || !asyncOperations.has(endpoint)) {
+          const shown = typeof endpoint === 'string' && endpoint.trim() ? endpoint : '空'
+          json(res, 400, { ok: false, error: `不支持后台执行的操作：${shown}` })
+          return
+        }
+        // 声明里有、执行体里没有：两处走散了，报错而不是静默失败。
+        if (typeof heavyRunners[endpoint] !== 'function') {
+          json(res, 500, {
+            ok: false,
+            error: `操作 ${endpoint} 声明为后台执行，但 Host 缺少对应的执行体`,
+          })
+          return
+        }
+        const job = jobs.start(asyncOperations.get(endpoint), async (report) => {
+          report({ endpoint })
+          return heavyRunners[endpoint](body.body || {})
+        })
+        json(res, 200, { ok: true, job })
+        return
+      }
+
+      // 查任务：带 id 查单个，不带 id 列最新的一批并给出未结束数量。
+      if (method === 'GET' && path === '/jobs') {
+        const id = url.searchParams.get('id')
+        if (id) {
+          const job = jobs.get(id)
+          if (!job) {
+            json(res, 404, { ok: false, error: `任务不存在：${id}` })
+            return
+          }
+          json(res, 200, { ok: true, job })
+          return
+        }
+        const limitRaw = Number(url.searchParams.get('limit'))
+        json(res, 200, {
+          ok: true,
+          jobs: jobs.list({ limit: Number.isInteger(limitRaw) && limitRaw > 0 ? limitRaw : undefined }),
+          running: jobs.runningCount(),
+        })
         return
       }
 

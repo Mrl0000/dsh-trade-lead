@@ -15,11 +15,32 @@ const stack = []
 let current = null
 let pendingEffects = []
 
+// 自动刷新用的是 setInterval。真等的 5 秒没法做单测，这里换成假计时器：
+// 只登记，由用例手动触发一次，再断言有没有重拉。setTimeout 仍用真的，
+// 因为轮询和 settle 的等待都靠它。
+const intervals = new Map()
+let intervalSeq = 0
+globalThis.setInterval = (fn, ms) => {
+  intervalSeq += 1
+  intervals.set(intervalSeq, { fn, ms })
+  return intervalSeq
+}
+globalThis.clearInterval = (id) => { intervals.delete(id) }
+const fireIntervals = () => {
+  for (const [id, item] of [...intervals]) {
+    if (!intervals.has(id)) continue
+    item.fn()
+  }
+}
+
 const makeReact = () => {
   const createElement = (type, props, ...children) => ({
     $$el: true, type, props: props || {},
     children: children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false),
   })
+  // hook 槽按调用顺序编号。useState 存值，useEffect 存依赖与清理函数，
+  // 这样依赖没变时副作用不会重复跑——自动刷新要是每轮都重挂一个 setInterval，
+  // 用例里就会看到一串计时器。
   const React = {
     createElement,
     useState(initial) {
@@ -30,10 +51,51 @@ const makeReact = () => {
         slot.values[i] = typeof next === 'function' ? next(slot.values[i]) : next
       }]
     },
-    useEffect(fn) { pendingEffects.push(fn) },
-    useCallback(fn) { return fn },
-    useMemo(fn) { return fn() },
-    useRef(v) { return { current: v } },
+    useEffect(fn, deps) {
+      const slot = current
+      const i = slot.cursor++
+      const prev = slot.values[i]
+      const same = prev && deps
+        && prev.deps.length === deps.length
+        && deps.every((d, k) => Object.is(d, prev.deps[k]))
+      if (same) return
+      if (prev && typeof prev.cleanup === 'function') {
+        try { prev.cleanup() } catch { /* 清理失败不影响断言 */ }
+      }
+      const record = { deps: deps || null, cleanup: null }
+      slot.values[i] = record
+      pendingEffects.push(() => {
+        const out = fn()
+        if (typeof out === 'function') record.cleanup = out
+      })
+    },
+    // useCallback 要按依赖缓存，跟真 React 一样。如果每次渲染都换一个新函数身份，
+    // 依赖它的 useEffect 就会每轮重跑——自动刷新、拉产品线这些副作用会被反复触发，
+    // 测出来的现象（错误提示刚写就被清掉）在真浏览器里根本不会出现。
+    useCallback(fn, deps) {
+      const slot = current
+      const i = slot.cursor++
+      const next = deps || []
+      const prev = slot.values[i]
+      if (prev && prev.deps.length === next.length && next.every((d, k) => Object.is(d, prev.deps[k]))) {
+        return prev.fn
+      }
+      const record = { deps: next, fn }
+      slot.values[i] = record
+      return fn
+    },
+    useMemo(fn) {
+      const slot = current
+      const i = slot.cursor++
+      if (!(i in slot.values)) slot.values[i] = fn()
+      return slot.values[i]
+    },
+    useRef(v) {
+      const slot = current
+      const i = slot.cursor++
+      if (!(i in slot.values)) slot.values[i] = { current: v }
+      return slot.values[i]
+    },
   }
   React.default = React
   return React
@@ -77,19 +139,86 @@ await service.scoreBatch()
 await service.archiveBatch(gone.id, '测试批次')
 
 const calls = []
+// 产品线切换的三种走法：正常落盘、后端报「不支持保存配置」、以及落盘后的当前线。
+// active 是模拟 profile 配置里的当前产品线，切换成功后才改，用来验下拉是否跟着走。
+const lineCtl = { mode: 'ok', active: 'SATA-SSD' }
+// 后台任务：POST 受理返回 queued，GET 按 jobPlan 逐次给状态。默认第一次问就已经完成，
+// 这样常规用例不用等轮询间隔；要验轮询循环的用例把 jobPlan 设成 ['running','done']。
+// mode='pollfail' 让每次读状态都报错，用来验连续失败三次才停的行为。
+const jobCtl = { seq: 0, plan: ['done'], polls: new Map(), last: null, mode: 'ok' }
+const jobResult = (endpoint) => {
+  if (endpoint === '/score') return { summary: { scored: 1, tiers: { A: 1 } } }
+  if (endpoint === '/clean') return { report: { scanned: 1, excluded: [], kept: 1 } }
+  if (endpoint === '/production') return { result: { verdict: 'verified' } }
+  return { result: {} }
+}
+
 globalThis.fetch = async (url, init) => {
   calls.push({ url, init })
   let body
+  const method = (init && init.method) || 'GET'
   if (url.startsWith('/trade-lead/overview')) {
     body = {
       ok: true,
-      config: { activeProductLine: 'SATA-SSD', targets: resolveConfig({}).targets, staleness: {} },
+      config: { activeProductLine: lineCtl.active, targets: resolveConfig({}).targets, staleness: {} },
       batches: await service.listBatches(),
       dashboard: await service.dashboard(),
       kpi: await service.kpi(),
     }
   } else if (url.startsWith('/trade-lead/operations')) {
     body = { ok: true, ...buildOperations(await service.operationContext()) }
+  } else if (url.startsWith('/trade-lead/product-lines')) {
+    body = { ok: true, active: lineCtl.active, lines: service.productLines() }
+  } else if (url.startsWith('/trade-lead/active-product-line')) {
+    if (lineCtl.mode === 'fail') {
+      body = { ok: false, error: '当前环境不支持保存配置（未接入 configEditor）' }
+    } else {
+      const wanted = JSON.parse(init.body).productLine
+      const previous = lineCtl.active
+      lineCtl.active = wanted
+      body = { ok: true, productLine: wanted, previous, changed: previous !== wanted, lines: service.productLines() }
+    }
+  } else if (url === '/trade-lead/batch' && method === 'POST') {
+    const payload = JSON.parse(init.body)
+    body = { ok: true, batch: await service.createBatch(payload) }
+  } else if (url.startsWith('/trade-lead/jobs')) {
+    if (method === 'POST') {
+      jobCtl.seq += 1
+      const id = `J${String(jobCtl.seq).padStart(5, '0')}`
+      const payload = JSON.parse(init.body)
+      jobCtl.last = { id, endpoint: payload.endpoint, body: payload.body }
+      body = {
+        ok: true,
+        job: {
+          id, name: payload.endpoint, status: 'queued', createdAt: new Date().toISOString(),
+          startedAt: null, finishedAt: null, durationMs: null, progress: null, result: null, error: null,
+        },
+      }
+    } else if (/[?&]id=/.test(url)) {
+      const id = decodeURIComponent(url.split('id=')[1])
+      if (jobCtl.mode === 'pollfail') {
+        body = { ok: false, error: '读任务状态失败' }
+        return { ok: false, status: 500, json: async () => body }
+      }
+      const nth = jobCtl.polls.get(id) || 0
+      jobCtl.polls.set(id, nth + 1)
+      const status = jobCtl.plan[Math.min(nth, jobCtl.plan.length - 1)]
+      const endpoint = jobCtl.last && jobCtl.last.id === id ? jobCtl.last.endpoint : ''
+      body = {
+        ok: true,
+        job: {
+          id, name: endpoint, status, createdAt: new Date().toISOString(),
+          startedAt: new Date().toISOString(),
+          finishedAt: status === 'done' ? new Date().toISOString() : null,
+          durationMs: status === 'done' ? 1234 : null,
+          progress: { endpoint },
+          result: status === 'done' ? jobResult(endpoint) : null,
+          error: status === 'failed' ? { message: '执行体报错', status: 500 } : null,
+        },
+      }
+    } else {
+      body = { ok: true, jobs: [], running: 0 }
+    }
   } else if (url.startsWith('/trade-lead/clean')) {
     body = { ok: true, report: { scanned: 1, excluded: [], kept: 1 } }
   } else if (url.startsWith('/trade-lead/batch-unarchive')) {
@@ -394,11 +523,81 @@ await test('清洗点执行弹确认框，里面有服务端预览数字', async
   assert.ok(!renderHtmlNow().includes('确认清洗'), '取消后确认框还在')
 })
 
-await test('执行完操作自动重拉清单与总览，下拉和归档区不用刷新页面', async () => {
+await test('打分走后台任务：发任务号、回来才出结果、结果落地后重拉', async () => {
+  // 打分是 async 操作。点执行不该同步等响应，而是先 POST /jobs 拿任务号，
+  // 再轮询 /jobs?id=。任务结束后结果按 op.result 解包，形状与同步接口一致。
+  jobCtl.plan = ['running', 'done']
+  jobCtl.polls = new Map()
+  const jobBefore = countCalls('/trade-lead/jobs')
+  const scoreBefore = countCalls('/trade-lead/score')
   const opsBefore = countCalls('/trade-lead/operations')
-  const ovBefore = countCalls('/trade-lead/overview')
   findCardButton('打分分层', '执行').props.onClick()
   await new Promise((r) => setTimeout(r, 150))
+
+  assert.equal(countCalls('/trade-lead/score'), scoreBefore, '异步操作不该再打同步接口')
+  const posted = calls.filter((c) => c.url === '/trade-lead/jobs' && c.init && c.init.method === 'POST')
+  assert.ok(posted.length > jobBefore, '没有提交后台任务')
+  assert.equal(bodyOf(posted[posted.length - 1]).endpoint, '/score', '任务里的 endpoint 不对')
+
+  // 第一次问还是 running，卡片上要有任务号和进度文字，不能是空白
+  const mid = renderHtmlNow()
+  assert.ok(/J\d{5}/.test(mid), `卡片上没有任务号：${mid.slice(0, 200)}`)
+  assert.ok(mid.includes('后台执行中'), '运行中的任务没显示状态文字')
+
+  // 等轮询把 done 拉回来：结果要渲染，且清单与总览重新拉一次
+  await new Promise((r) => setTimeout(r, 900))
+  const done = renderHtmlNow()
+  assert.ok(done.includes('scored'), '任务完成后没有渲染结果')
+  assert.ok(/1\.2s/.test(done), '任务完成后没有显示耗时')
+  assert.ok(!done.includes('后台执行中'), '任务结束了还在显示执行中')
+  assert.ok(countCalls('/trade-lead/operations') > opsBefore, '异步操作完成后没有重拉操作清单')
+})
+
+await test('后台任务失败时把执行体的错误显示出来', async () => {
+  jobCtl.mode = 'ok'
+  jobCtl.plan = ['failed']
+  jobCtl.polls = new Map()
+  findCardButton('打分分层', '执行').props.onClick()
+  await new Promise((r) => setTimeout(r, 300))
+  const text = renderHtmlNow()
+  assert.ok(text.includes('执行体报错'), '任务失败时没显示执行体的错误信息')
+  assert.ok(text.includes('后台执行失败'), '任务失败时没显示失败状态')
+  assert.ok(!text.includes('后台执行中'), '任务已失败还显示执行中')
+})
+
+await test('读任务状态连续失败三次才停，并说明原因', async () => {
+  // 单次读失败不代表任务失败，Host 那边照跑。要等连续三次失败才收手，
+  // 否则网络抖一下就把界面判成出错，用户会以为任务挂了。
+  jobCtl.mode = 'pollfail'
+  jobCtl.plan = ['running']
+  jobCtl.polls = new Map()
+  const before = calls.filter((c) => /[?&]id=/.test(c.url)).length
+  findCardButton('打分分层', '执行').props.onClick()
+  await new Promise((r) => setTimeout(r, 2400))
+  const polls = calls.filter((c) => /[?&]id=/.test(c.url)).length - before
+  assert.equal(polls, 3, `读状态次数不对：${polls}，应在第三次失败后停止`)
+  const text = renderHtmlNow()
+  assert.ok(text.includes('查询任务状态失败'), '连续失败后没有提示')
+  assert.ok(text.includes('读任务状态失败'), '提示里没带后端原因')
+  jobCtl.mode = 'ok'
+  jobCtl.plan = ['done']
+})
+
+await test('同步操作执行完自动重拉清单与总览，下拉不用刷新页面', async () => {
+  html = await clickLabel('批次')
+  const card = findCard('新建批次')
+  assert.ok(card, '找不到新建批次卡片')
+  const nameInput = findHost(card, (node) => node.type === 'input' && String(node.props.placeholder || '').includes('越南'))
+  assert.ok(nameInput, '新建批次卡片里没有名称输入框')
+  nameInput.props.onChange({ target: { value: '界面建的批' } })
+
+  const batchBefore = countCalls('/trade-lead/batch')
+  const opsBefore = countCalls('/trade-lead/operations')
+  const ovBefore = countCalls('/trade-lead/overview')
+  findCardButton('新建批次', '执行').props.onClick()
+  await new Promise((r) => setTimeout(r, 150))
+
+  assert.ok(countCalls('/trade-lead/batch') > batchBefore, '没有发出新建批次请求')
   assert.ok(countCalls('/trade-lead/operations') > opsBefore, '执行后没有重拉操作清单')
   assert.ok(countCalls('/trade-lead/overview') > ovBefore, '执行后没有重拉总览')
 })
@@ -424,6 +623,91 @@ await test('点恢复会真的调后端，恢复后不再归档', async () => {
 await test('归档不改统计：看板总数仍是 1', async () => {
   const board = await service.dashboard()
   assert.equal(board.total, 1)
+})
+
+// ---------- 产品线下拉与自动刷新 ----------
+
+const barSelect = (label) => {
+  let hit = null
+  walkWithComponents((node) => {
+    if (hit) return
+    if (node.type === 'select' && node.props && node.props['aria-label'] === label) hit = node
+  })
+  return hit
+}
+
+await test('产品线下拉的选项来自后端，当前线选中', async () => {
+  const picker = barSelect('产品线')
+  assert.ok(picker, '顶栏没有产品线下拉')
+  const values = (picker.children || []).map((opt) => opt.props.value).filter((v) => v !== '')
+  assert.deepEqual(values, ['SATA-SSD', 'RDIMM', 'eMMC'], `产品线选项不对：${values.join(' / ')}`)
+  assert.equal(picker.props.value, 'SATA-SSD', '当前产品线没选中')
+})
+
+await test('切产品线会写回配置并重拉总览', async () => {
+  lineCtl.mode = 'ok'
+  const before = countCalls('/trade-lead/active-product-line')
+  const ovBefore = countCalls('/trade-lead/overview')
+  barSelect('产品线').props.onChange({ target: { value: 'RDIMM' } })
+  await settle()
+  assert.equal(countCalls('/trade-lead/active-product-line'), before + 1, '没有发出切换请求')
+  const posted = calls.filter((c) => c.url === '/trade-lead/active-product-line').pop()
+  assert.equal(bodyOf(posted).productLine, 'RDIMM', '请求体里的产品线不对')
+  assert.equal(barSelect('产品线').props.value, 'RDIMM', '切完之后下拉没跟着走')
+  assert.ok(countCalls('/trade-lead/overview') > ovBefore, '切完之后没有重拉总览')
+})
+
+await test('切换失败会把原因显示在顶栏，下拉不动', async () => {
+  lineCtl.mode = 'fail'
+  barSelect('产品线').props.onChange({ target: { value: 'eMMC' } })
+  await settle()
+  const text = renderHtmlNow()
+  assert.ok(text.includes('切换产品线失败'), '失败时顶栏没有提示')
+  assert.ok(text.includes('未接入 configEditor'), '失败提示没带后端原因')
+  assert.equal(barSelect('产品线').props.value, 'RDIMM', '失败后下拉不该跳走')
+  lineCtl.mode = 'ok'
+})
+
+await test('自动刷新默认关闭，选了间隔才挂计时器', async () => {
+  intervals.clear()
+  const picker = barSelect('自动刷新')
+  assert.ok(picker, '顶栏没有自动刷新选择器')
+  assert.equal(picker.props.value, '0', '自动刷新默认不是关')
+  const options = (picker.children || []).map((opt) => opt.props.value)
+  assert.deepEqual(options, ['0', '5000', '10000', '30000', '60000'], `间隔选项不对：${options.join(' / ')}`)
+  await settle()
+  assert.equal(intervals.size, 0, '关着的时候就挂了计时器')
+
+  picker.props.onChange({ target: { value: '5000' } })
+  await settle()
+  assert.equal(intervals.size, 1, `选了间隔却没挂计时器（现有 ${intervals.size} 个）`)
+  const [timer] = [...intervals.values()]
+  assert.equal(timer.ms, 5000, '计时器间隔不对')
+})
+
+await test('到点自动重拉总览', async () => {
+  const before = countCalls('/trade-lead/overview')
+  fireIntervals()
+  await settle()
+  assert.ok(countCalls('/trade-lead/overview') > before, '到点没有重拉总览')
+})
+
+await test('手上开着确认框时暂停自动刷新，关掉再恢复', async () => {
+  html = await clickLabel('数据')
+  findCardButton('清洗', '执行').props.onClick()
+  await settle()
+  assert.ok(findButton('确认'), '清洗没弹确认框')
+  const during = intervals.size
+  assert.equal(during, 0, `确认框开着时还挂着 ${during} 个计时器`)
+
+  findButton('取消').props.onClick()
+  await settle()
+  assert.equal(intervals.size, 1, '关掉确认框后没有恢复自动刷新')
+
+  // 收尾：把自动刷新关回关闭，免得影响后面的用例
+  barSelect('自动刷新').props.onChange({ target: { value: '0' } })
+  await settle()
+  assert.equal(intervals.size, 0, '关掉自动刷新后计时器还在')
 })
 
 await rm(home, { recursive: true, force: true })

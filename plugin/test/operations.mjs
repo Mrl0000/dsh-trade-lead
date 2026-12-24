@@ -88,6 +88,20 @@ await test('清单有 15 条操作，5 个分组，分组顺序为 batch/data/ac
   )
 })
 
+await test('async 标记只出现在四条耗时操作上', () => {
+  // 标了 async 的操作，前端提交后拿任务 id 再轮询 /jobs，不再同步等结果。
+  // 标错会让快操作多绕一圈轮询，漏标则长操作继续堵住请求。
+  for (const op of operations) {
+    assert.equal(typeof op.async, 'boolean', `${op.id} 的 async 不是布尔值`)
+  }
+  const asyncIds = operations.filter((op) => op.async).map((op) => op.id)
+  assert.deepEqual(
+    asyncIds.sort(),
+    ['clean', 'import-rows', 'production', 'score'],
+    `标了 async 的操作不是预期这四条：${asyncIds.join('、')}`,
+  )
+})
+
 await test('操作 id 不重复', () => {
   const ids = operations.map((op) => op.id)
   const dup = ids.filter((id, i) => ids.indexOf(id) !== i)
@@ -399,6 +413,33 @@ function methodRegion(source, name, keyword = 'async') {
   return source.slice(open, close + 1)
 }
 
+// 耗时操作的执行体不在路由分支里，抽到了 index.js 的 heavyRunners 表。
+// 路由分支只剩一行委托，读 body 字段、调 service 的代码都在表里那一项。
+// 只看分支会误判成「没读字段」「没调 service」，所以把表里对应的一项拼回来看。
+function heavyRunnerRegion(source, endpoint) {
+  const tableAt = source.indexOf('const heavyRunners = {')
+  if (tableAt < 0) return ''
+  const open = source.indexOf('{', tableAt)
+  const close = balancedEnd(source, open, '{', '}')
+  if (close < 0) return ''
+  const table = source.slice(open, close + 1)
+  const marker = `'${endpoint}':`
+  const keyAt = table.indexOf(marker)
+  if (keyAt < 0) return ''
+  // 每一项的键顶格 4 个空格，下一项开始处就是本项结束处；最后一项到表的右花括号为止。
+  const after = keyAt + marker.length
+  const nextMatch = table.slice(after).match(/\n {4}'[/]/)
+  const end = nextMatch ? after + nextMatch.index : table.length
+  return table.slice(keyAt, end)
+}
+
+// 一个 endpoint 在 Host 里的完整实现：路由分支 + 可能被委托到的执行体。
+function implementationSegment(source, endpoint) {
+  const segment = handlerSegment(source, endpoint)
+  if (!segment) return null
+  return `${segment}\n${heavyRunnerRegion(source, endpoint)}`
+}
+
 // 键名匹配要带词边界，否则 to 会命中 toStage，page 会命中 pageSize。
 function tokenPattern(key) {
   const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -466,7 +507,7 @@ await test('每条操作分支的请求方法与声明一致', () => {
 
 await test('每条操作的分支都调用了真实存在的 service 方法', () => {
   for (const op of operations) {
-    const segment = handlerSegment(indexSource, op.endpoint)
+    const segment = implementationSegment(indexSource, op.endpoint)
     assert.ok(segment, `${op.id} 的 endpoint ${op.endpoint} 找不到分支`)
     const call = segment.match(/service\.(\w+)\(/)
     assert.ok(call, `${op.id} 的分支没有调用 service 方法`)
@@ -481,7 +522,7 @@ await test('每条操作的分支都调用了真实存在的 service 方法', ()
 await test('每个字段键在 handler 或它转交的 service 方法体里被读过', () => {
   const bad = []
   for (const op of operations) {
-    const segment = handlerSegment(indexSource, op.endpoint)
+    const segment = implementationSegment(indexSource, op.endpoint)
     if (!segment) {
       bad.push(`${op.id}（找不到 ${op.endpoint} 分支）`)
       continue
@@ -500,7 +541,7 @@ await test('每个字段键在 handler 或它转交的 service 方法体里被�
 await test('handler 读的 body 字段名都在清单里（没有改名）', () => {
   const bad = []
   for (const op of operations) {
-    const segment = handlerSegment(indexSource, op.endpoint)
+    const segment = implementationSegment(indexSource, op.endpoint)
     if (!segment) continue
     const declared = new Set(op.fields.map((field) => field.key))
     const allowedExtra = new Set(KNOWN_EXTRA_READS[op.id] || [])

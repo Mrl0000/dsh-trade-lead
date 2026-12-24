@@ -4,13 +4,16 @@
 
 ## 面板在哪
 
-左侧栏「外贸客户开发」图标。三个页签：
+左侧栏「外贸客户开发」图标。四个页签：
 
 | 页签 | 内容 |
 |---|---|
 | 流水线看板 | S1–S6 各阶段数量、平均停留天数、停滞数；每条账户的所在阶段、停留天数、画像分、层级、人名/角色邮箱数；指标与目标告警 |
 | 画像评分卡 | A/B/C/D 四池分栏，按画像分排序，可点进账户看逐项得分与依据；多条产品线时按线分组统计 |
 | 关键人档案 | 按职能标签分区（拍板管钱 / 采购经办 / 技术把关 / 使用部门 / 前台窗口 / 未打标签），另标已确认与待确认的拍板人；每人显示可信度档位与能否发信两个标签、所有已找到的通道（邮箱、电话、WhatsApp、Zalo、Telegram、LINE、KakaoTalk、微信、LinkedIn）；每个邮箱带类型（人名/角色/公司/全收）与验证状态；带证据链与阶段历史 |
+| 操作台 | 15 条写操作按 `lib/operations.js` 的清单渲染成表单，分 5 组。导入原始行、清洗、打分分层、生产属性核验四条走后台任务，卡片上显示任务号与进度 |
+
+顶栏三个下拉：产品线（切换写回 profile 配置，不重打分）、批次筛选（过滤归档批次）、自动刷新间隔（关闭 / 5 / 10 / 30 / 60 秒，操作在跑或确认框开着时挂起）。
 
 ## 数据模型
 
@@ -117,7 +120,7 @@ G3 用**精确到 8 位的白名单**匹配，不用 4 位前缀黑名单。原�
 
 ## Agent 工具
 
-同一套 service 方法同时供面板和 Agent 调用，共 18 个：
+同一套 service 方法同时供面板和 Agent 调用，共 23 个：
 
 | 分组 | 工具 |
 |---|---|
@@ -126,6 +129,7 @@ G3 用**精确到 8 位的白名单**匹配，不用 4 位前缀黑名单。原�
 | 评分 | `trade_lead_product_lines` `trade_lead_tune_scorecard` |
 | 账户 | `trade_lead_account_detail` `trade_lead_advance_stage` |
 | 联系人 | `trade_lead_upsert_contact` `trade_lead_contact_quality` `trade_lead_contact_channels` `trade_lead_verify_email` |
+| 深挖 | `trade_lead_research_domain` `trade_lead_harvest_site` `trade_lead_harvest_qhs` `trade_lead_verify_account_emails` `trade_lead_verify_production` |
 | 规则 | `trade_lead_rulebook` |
 
 ## 数据存在哪

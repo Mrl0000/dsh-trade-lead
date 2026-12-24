@@ -52,6 +52,10 @@ const json = (key, label, extra = {}) => makeField('json', key, label, extra)
 // 批次下拉在五个操作里都要用，键和必填一致，单独收一个函数。
 const batchSelect = () => select('batchId', '批次', { from: 'batches', required: true })
 
+// async: true 的操作走后台任务：前端 POST /jobs 拿任务 id，再轮询 /jobs?id= 取结果。
+// 为什么只给这几条：它们的耗时随数据量或网络增长（导入几百行、整批清洗、全部账户重算、
+// 抓官网最多四页），同步请求会卡住界面且中途失败看不出做到哪一步。其余操作毫秒级返回，
+// 包成任务只是多一次轮询往返。
 const OPERATIONS = [
   // ---------- 批次 ----------
   {
@@ -117,6 +121,7 @@ const OPERATIONS = [
     method: 'POST',
     endpoint: '/import-rows',
     submit: 'fields',
+    async: true,
     fields: [
       batchSelect(),
       json('rows', '原始行', { required: true, hint: 'JSON 数组，每行至少要有 name' }),
@@ -132,6 +137,7 @@ const OPERATIONS = [
     method: 'POST',
     endpoint: '/clean',
     submit: 'fields',
+    async: true,
     fields: [
       batchSelect(),
       checkbox('dryRun', '只预览不写入', { default: true }),
@@ -157,6 +163,7 @@ const OPERATIONS = [
     method: 'POST',
     endpoint: '/score',
     submit: 'fields',
+    async: true,
     fields: [
       select('batchId', '批次', { from: 'batches', hint: '不选则对全部账户打分' }),
     ],
@@ -194,6 +201,7 @@ const OPERATIONS = [
     method: 'POST',
     endpoint: '/production',
     submit: 'fields',
+    async: true,
     fields: [
       select('accountId', '账户', { from: 'accounts', required: true }),
       text('url', '起始网址', { placeholder: '留空则用账户官网' }),
@@ -389,6 +397,8 @@ export function buildOperations(context = {}) {
     method: operation.method,
     endpoint: operation.endpoint,
     submit: operation.submit,
+    // 前端据此决定走「同步等结果」还是「提交后轮询 /jobs」。
+    async: operation.async === true,
     fields: resolveFields(operation.fields, context || {}),
     confirm: resolveConfirm(operation.confirm),
     result: { ...operation.result },

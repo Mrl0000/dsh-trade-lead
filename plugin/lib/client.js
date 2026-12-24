@@ -3,11 +3,13 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useState, useEffect, useMemo, useCallback } = React
+    const { useState, useEffect, useMemo, useCallback, useRef } = React
 
     const NS = 'dsh-trade-lead'
     const PANEL_ID = 'trade-lead'
     const API = '/trade-lead'
+    /** 后台任务轮询间隔。清单里标了 async 的操作走 /jobs，前端按这个间隔问状态。 */
+    const JOB_POLL_MS = 600
 
     // ---------- 文案 ----------
     const DICT = {
@@ -159,6 +161,17 @@ window.__ModuleLoader__.load({
         opsArchived: '已归档批次',
         opsArchiveNote: '归档说明',
         opsAccountsUnder: '该批次下有 {n} 个账户',
+        // 长任务走后台：提交后拿任务号，前端按固定间隔问一次状态
+        opsJobQueued: '该操作已转为后台任务',
+        opsJobRunning: '后台执行中',
+        opsJobDone: '已完成',
+        opsJobFailed: '后台执行失败',
+        opsJobPollError: '查询任务状态失败',
+        lineSwitching: '切换中',
+        lineSwitchFailed: '切换产品线失败',
+        autoRefresh: '自动刷新',
+        autoRefreshOff: '关闭',
+        autoRefreshSeconds: '{n} 秒',
         byProductLine: '按产品线分组',
         tuneOpen: '调整评分卡权重…',
         tuneTitle: '评分卡微调',
@@ -377,6 +390,16 @@ window.__ModuleLoader__.load({
         opsArchived: 'Archived batches',
         opsArchiveNote: 'Archive note',
         opsAccountsUnder: 'This batch has {n} accounts',
+        opsJobQueued: 'Queued as a background job',
+        opsJobRunning: 'Running in background',
+        opsJobDone: 'Done',
+        opsJobFailed: 'Background run failed',
+        opsJobPollError: 'Failed to read job status',
+        lineSwitching: 'Switching',
+        lineSwitchFailed: 'Switching product line failed',
+        autoRefresh: 'Auto refresh',
+        autoRefreshOff: 'Off',
+        autoRefreshSeconds: '{n}s',
         byProductLine: 'By product line',
         tuneOpen: 'Adjust scorecard weights…',
         tuneTitle: 'Scorecard tuning',
@@ -582,6 +605,10 @@ window.__ModuleLoader__.load({
 .tl-ops-result { margin-top:10px; border-top:1px solid var(--dsw-alias-border-l1); padding-top:10px; }
 .tl-ops-result pre { margin:0; font-size:11px; white-space:pre-wrap; word-break:break-all; max-height:320px; overflow:auto; }
 .tl-ops-err { margin-top:8px; color:var(--dsw-alias-state-error-primary); font-size:12px; }
+.tl-ops-job { margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--dsw-alias-label-secondary); }
+.tl-ops-job-id { font-family:monospace; }
+.tl-ops-job-dot { width:7px; height:7px; border-radius:50%; background:var(--dsw-alias-brand-primary); animation:tl-pulse 1.1s ease-in-out infinite; }
+@keyframes tl-pulse { 0%,100% { opacity:.35; } 50% { opacity:1; } }
 .tl-ops-arch { margin-top:18px; border-top:1px solid var(--dsw-alias-border-l1); padding-top:12px; }
 .tl-ops-arch-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); font-size:12px; }
 .tl-ops-arch-row:last-child { border-bottom:none; }
@@ -1883,7 +1910,7 @@ window.__ModuleLoader__.load({
      * 操作台页签。操作清单由后端给，前端只按字段声明渲染控件。
      * 每条操作自己持有表单值、执行中状态、结果与错误，互不影响。
      */
-    function OpsTab({ t, onChanged }) {
+    function OpsTab({ t, onChanged, onBusyChange }) {
       const [data, setData] = useState(null)
       const [overview, setOverview] = useState(null)
       const [error, setError] = useState(null)
@@ -1891,12 +1918,17 @@ window.__ModuleLoader__.load({
       const [group, setGroup] = useState('')
       const [values, setValues] = useState({})
       const [busy, setBusy] = useState({})
+      const [jobs, setJobs] = useState({})
       const [results, setResults] = useState({})
       const [errors, setErrors] = useState({})
       const [dialog, setDialog] = useState(null)
       const [archOpen, setArchOpen] = useState(false)
       const [restoring, setRestoring] = useState('')
       const [archError, setArchError] = useState(null)
+      // 每条后台任务的轮询计时器。放 ref 是因为它不属于渲染结果，
+      // 放进 state 每次轮询都会引发一次无意义的重渲染。
+      const pollTimers = useRef({})
+      const pollFails = useRef({})
 
       // 批次列表和归档区都来自 overview。任何一条操作跑完都可能改批次状态
       // （归档、导入、打分），所以要能单独再拉一次，不能等页面刷新。
@@ -1932,9 +1964,18 @@ window.__ModuleLoader__.load({
       }
 
       const runRequest = (op, body) => {
+        // 同一张卡片重新提交前先停掉上一次的轮询，否则两个计时器会同时写结果。
+        stopPoll(op.id)
         setOne(setBusy, op.id, true)
         setOne(setErrors, op.id, null)
         setOne(setResults, op.id, null)
+        setOne(setJobs, op.id, null)
+        // 清单里标了 async 的操作耗时不确定，走后台任务：先拿任务号，再按间隔问状态。
+        // 直接同步等响应会把页面卡在「执行中」，也没法中途看到进度。
+        if (op.async === true) {
+          runJob(op, body)
+          return
+        }
         postJSON(op.endpoint, body)
           .then((payload) => {
             setOne(setResults, op.id, payload)
@@ -1946,6 +1987,96 @@ window.__ModuleLoader__.load({
           .catch((e) => setOne(setErrors, op.id, e.message))
           .finally(() => setOne(setBusy, op.id, false))
       }
+
+      const settle = (op, job) => {
+        setOne(setBusy, op.id, false)
+        if (job && job.status === 'failed') {
+          const message = job.error && job.error.message ? job.error.message : t('opsJobFailed')
+          setOne(setErrors, op.id, message)
+        }
+        load()
+        if (onChanged) onChanged()
+      }
+
+      /**
+       * 提交后台任务并轮询到结束。任务结果整份放在 job.result 里，
+       * 外层没有 ok 字段，所以结果解包要看 op.result 而不是最后响应本身。
+       */
+      const runJob = (op, body) => {
+        postJSON('/jobs', { endpoint: op.endpoint, body })
+          .then((payload) => {
+            const job = payload.job
+            setOne(setJobs, op.id, job)
+            pollJob(op.id, job.id, op)
+          })
+          .catch((e) => {
+            setOne(setErrors, op.id, e.message)
+            setOne(setBusy, op.id, false)
+          })
+      }
+
+      const stopPoll = (opId) => {
+        const timer = pollTimers.current[opId]
+        if (timer) clearTimeout(timer)
+        delete pollTimers.current[opId]
+        delete pollFails.current[opId]
+      }
+
+      const pollJob = (opId, jobId, op) => {
+        get(`/jobs?id=${encodeURIComponent(jobId)}`)
+          .then((payload) => {
+            const job = payload.job
+            delete pollFails.current[opId]
+            setOne(setJobs, opId, job)
+            if (job.status === 'done' || job.status === 'failed') {
+              stopPoll(opId)
+              // 后台结果只带执行体自己的返回值（report / summary / result），
+              // 同步接口的外层还有个 ok。补上它，两种走法的结果渲染才是同一个形状。
+              if (job.status === 'done') {
+                setOne(setResults, opId, { ok: true, ...(job.result || {}) })
+              }
+              settle(op, job)
+              return
+            }
+            pollTimers.current[opId] = setTimeout(
+              () => pollJob(opId, jobId, op),
+              JOB_POLL_MS,
+            )
+          })
+          .catch((e) => {
+            // 单次读状态失败不等于任务失败：任务在 Host 里照跑，网络抖一下不该把
+            // 界面判成出错。连续失败三次才停，并把原因显示出来。
+            const fails = (pollFails.current[opId] || 0) + 1
+            pollFails.current[opId] = fails
+            if (fails >= 3) {
+              stopPoll(opId)
+              setOne(setErrors, opId, `${t('opsJobPollError')}：${e.message}`)
+              setOne(setBusy, opId, false)
+              return
+            }
+            pollTimers.current[opId] = setTimeout(
+              () => pollJob(opId, jobId, op),
+              JOB_POLL_MS,
+            )
+          })
+      }
+
+      // 页面切走时把还在排队的轮询停掉，否则计时器会继续往已卸载的组件里写状态。
+      useEffect(() => () => {
+        Object.keys(pollTimers.current).forEach((id) => {
+          const timer = pollTimers.current[id]
+          if (timer) clearTimeout(timer)
+        })
+        pollTimers.current = {}
+        pollFails.current = {}
+      }, [])
+
+      // 自动刷新要避开手上正在做的事：有操作在跑或确认框开着时暂停，
+      // 否则定时重拉会在用户填表填到一半时替换掉整份清单。
+      const anyBusy = Object.keys(busy).some((id) => busy[id] === true) || dialog !== null
+      useEffect(() => {
+        if (typeof onBusyChange === 'function') onBusyChange(anyBusy)
+      }, [anyBusy, onBusyChange])
 
       const startRun = (op, opValues) => {
         const built = buildOpsBody(op, opValues)
@@ -2028,6 +2159,29 @@ window.__ModuleLoader__.load({
         return h('div', { className: 'tl-ops-result' },
           h('div', { className: 'tl-ops-lbl', style: { marginBottom: 6 } }, t('opsResult')),
           content)
+      }
+
+      /** 后台任务状态条：有任务号才画。运行中显示脉冲点和任务号，结束就只剩结果。 */
+      const renderJob = (job) => {
+        if (!job) return null
+        const running = job.status === 'queued' || job.status === 'running'
+        const text = {
+          queued: t('opsJobQueued'),
+          running: t('opsJobRunning'),
+          failed: t('opsJobFailed'),
+          done: t('opsJobDone'),
+        }[job.status] || job.status
+        // 一秒以内按毫秒显示，否则 54 个账户的打分会显示成 0s，看着像没跑。
+        const duration = job.durationMs === null || job.durationMs === undefined
+          ? null
+          : job.durationMs < 1000
+            ? `${job.durationMs}ms`
+            : `${Math.round(job.durationMs / 100) / 10}s`
+        return h('div', { className: 'tl-ops-job' },
+          running ? h('span', { className: 'tl-ops-job-dot' }) : null,
+          h('span', { className: 'tl-ops-job-id' }, job.id),
+          h('span', null, text),
+          duration === null ? null : h('span', { className: 'tl-mono' }, duration))
       }
 
       const renderControl = (op, field, value) => {
@@ -2131,10 +2285,12 @@ window.__ModuleLoader__.load({
             const running = busy[op.id] === true
             const cardError = errors[op.id]
             const result = results[op.id]
+            const job = jobs[op.id]
             return h('div', { key: op.id, className: 'tl-ops-card' },
               h('div', { className: 'tl-ops-card-h' },
                 h('span', { className: 'tl-ops-card-t' }, op.title),
                 h(Tag, { tone: 'idle' }, op.endpoint),
+                op.async === true ? h(Tag, { tone: 'warn' }, 'async') : null,
                 op.method ? h(Tag, { tone: 'idle' }, op.method) : null),
               op.note ? h('div', { className: 'tl-ops-note' }, op.note) : null,
               h('div', { className: 'tl-ops-hint', style: { marginBottom: 6 } },
@@ -2146,6 +2302,7 @@ window.__ModuleLoader__.load({
                   disabled: running,
                   onClick: () => startRun(op, opValues),
                 }, running ? t('opsRunning') : t('opsSubmit'))),
+              renderJob(job),
               cardError ? h('div', { className: 'tl-ops-err' }, cardError) : null,
               result ? renderResult(op, result) : null)
           })),
@@ -2204,6 +2361,14 @@ window.__ModuleLoader__.load({
       const [tick, setTick] = useState(0)
       const [refreshedAt, setRefreshedAt] = useState(null)
       const [refreshing, setRefreshing] = useState(false)
+      // 产品线下拉的选项来自后端，改动要落盘回 profile 配置，所以不写死在前端
+      const [lines, setLines] = useState(null)
+      const [lineBusy, setLineBusy] = useState(false)
+      const [lineError, setLineError] = useState(null)
+      // 自动刷新间隔，0 表示关。放 state 而不是 ref：选了之后要让选择器自己动
+      const [autoMs, setAutoMs] = useState(0)
+      // 操作台有后台任务在跑或确认框开着时暂停自动刷新，否则定时重拉会打断手上这步
+      const [opsBusy, setOpsBusy] = useState(false)
 
       const t = useCallback((key) => {
         const lang = (typeof navigator !== 'undefined' && navigator.language || 'zh').toLowerCase()
@@ -2226,6 +2391,36 @@ window.__ModuleLoader__.load({
 
       useEffect(() => { load() }, [load])
 
+      const loadLines = useCallback(() => get('/product-lines')
+        .then((body) => {
+          setLines(body.lines || [])
+          // 总览里的当前线以后端为准，切完线顺手对齐一次
+          setLineError(null)
+        })
+        .catch((e) => setLineError(e.message)), [])
+
+      useEffect(() => { loadLines() }, [loadLines])
+
+      const switchLine = useCallback((key) => {
+        if (!key) return
+        setLineBusy(true)
+        setLineError(null)
+        postJSON('/active-product-line', { productLine: key })
+          .then((body) => {
+            setLines(body.lines || [])
+            setTick((n) => n + 1)
+          })
+          .catch((e) => setLineError(`${t('lineSwitchFailed')}：${e.message}`))
+          .finally(() => setLineBusy(false))
+      }, [t])
+
+      // 自动刷新：定时把 tick 加一，load 的依赖里有 tick，重拉逻辑只写一份
+      useEffect(() => {
+        if (!autoMs || opsBusy) return undefined
+        const timer = setInterval(() => setTick((n) => n + 1), autoMs)
+        return () => clearInterval(timer)
+      }, [autoMs, opsBusy])
+
       const openAccount = useCallback((id) => {
         setOpenAccountId(id)
         setTab('people')
@@ -2246,8 +2441,20 @@ window.__ModuleLoader__.load({
           h('p', { className: 'tl-sub' }, t('subtitle'))),
 
         h('div', { className: 'tl-bar' },
-          overview ? h('span', { className: 'tl-sub', style: { margin: 0 } },
-            `${t('productLine')}：${overview.config.activeProductLine}`) : null,
+          // 产品线改成下拉：切换要落盘回 profile 配置，选完重新拉总览与操作清单
+          lines && lines.length > 0
+            ? h('select', {
+              className: 'tl-select',
+              value: overview ? overview.config.activeProductLine : '',
+              disabled: lineBusy,
+              onChange: (event) => switchLine(event.target.value),
+              'aria-label': t('productLine'),
+            },
+              lineBusy ? h('option', { value: '' }, t('lineSwitching')) : null,
+              lines.map((line) => h('option', { key: line.key, value: line.key },
+                `${t('productLine')}：${line.label}`)))
+            : (overview ? h('span', { className: 'tl-sub', style: { margin: 0 } },
+              `${t('productLine')}：${overview.config.activeProductLine}`) : null),
           h('select', {
             className: 'tl-select',
             value: batchId,
@@ -2261,6 +2468,16 @@ window.__ModuleLoader__.load({
               .filter((batch) => batch.archived !== true)
               .map((batch) => h('option', { key: batch.id, value: batch.id },
                 `${batch.id} · ${batch.name}`))),
+          h('select', {
+            className: 'tl-select',
+            value: String(autoMs),
+            onChange: (event) => setAutoMs(Number(event.target.value)),
+            'aria-label': t('autoRefresh'),
+            title: t('autoRefresh'),
+          },
+            h('option', { value: '0' }, `${t('autoRefresh')}：${t('autoRefreshOff')}`),
+            [5000, 10000, 30000, 60000].map((ms) => h('option', { key: ms, value: String(ms) },
+              `${t('autoRefresh')}：${t('autoRefreshSeconds').replace('{n}', ms / 1000)}`))),
           h('button', {
             className: 'tl-btn',
             onClick: () => setTick((n) => n + 1),
@@ -2269,7 +2486,8 @@ window.__ModuleLoader__.load({
           refreshedAt
             ? h('span', { className: 'tl-card-x', style: { margin: 0 } },
               `${t('updatedAt')} ${clockTime(refreshedAt)}`)
-            : null),
+            : null,
+          lineError ? h('span', { className: 'tl-ops-err', style: { margin: 0 } }, lineError) : null),
 
         h('div', { className: 'tl-tabs' },
           [['pipeline', 'tabPipeline'], ['score', 'tabScore'], ['people', 'tabPeople'], ['ops', 'tabOps']]
@@ -2298,7 +2516,11 @@ window.__ModuleLoader__.load({
               t, batchId, openAccountId, onConsumeOpen: consumeOpen, onOpenAccount: openAccount, tick,
             }) : null,
           !error && tab === 'ops'
-            ? h(OpsTab, { t, onChanged: () => setTick((n) => n + 1) }) : null))
+            ? h(OpsTab, {
+              t,
+              onChanged: () => setTick((n) => n + 1),
+              onBusyChange: setOpsBusy,
+            }) : null))
     }
 
     // ---------- 图标 ----------
