@@ -41,7 +41,7 @@ function makeService() {
   return service
 }
 
-const ALLOWED_FIELD_TYPES = new Set(['text', 'number', 'checkbox', 'select', 'list', 'json'])
+const ALLOWED_FIELD_TYPES = new Set(['text', 'number', 'checkbox', 'select', 'list', 'json', 'file'])
 const ALLOWED_RESULT_KINDS = new Set(['object', 'json', 'text'])
 // 静态枚举：来源是代码里的常量表，空表就是声明坏了。
 const STATIC_SOURCES = [
@@ -79,8 +79,8 @@ await test('清单能构建：operationContext 与 buildOperations 都不抛错'
   operations = built.operations
 })
 
-await test('清单有 15 条操作，5 个分组，分组顺序为 batch/data/account/contact/crawl', () => {
-  assert.equal(operations.length, 15, `操作条数不是 15，实际 ${operations.length}`)
+await test('清单有 16 条操作，5 个分组，分组顺序为 batch/data/account/contact/crawl', () => {
+  assert.equal(operations.length, 16, `操作条数不是 16，实际 ${operations.length}`)
   assert.equal(groups.length, 5, `分组数不是 5，实际 ${groups.length}`)
   assert.deepEqual(
     groups.map((group) => group.id),
@@ -88,7 +88,7 @@ await test('清单有 15 条操作，5 个分组，分组顺序为 batch/data/ac
   )
 })
 
-await test('async 标记只出现在四条耗时操作上', () => {
+await test('async 标记只出现在五条耗时操作上', () => {
   // 标了 async 的操作，前端提交后拿任务 id 再轮询 /jobs，不再同步等结果。
   // 标错会让快操作多绕一圈轮询，漏标则长操作继续堵住请求。
   for (const op of operations) {
@@ -97,8 +97,8 @@ await test('async 标记只出现在四条耗时操作上', () => {
   const asyncIds = operations.filter((op) => op.async).map((op) => op.id)
   assert.deepEqual(
     asyncIds.sort(),
-    ['clean', 'import-rows', 'production', 'score'],
-    `标了 async 的操作不是预期这四条：${asyncIds.join('、')}`,
+    ['clean', 'import-file', 'import-rows', 'production', 'score'],
+    `标了 async 的操作不是预期这五条：${asyncIds.join('、')}`,
   )
 })
 
@@ -159,7 +159,7 @@ await test('字段上没有残留 optionsFrom', () => {
   }
 })
 
-await test('字段 type 只允许 text/number/checkbox/select/list/json', () => {
+await test('字段 type 只允许 text/number/checkbox/select/list/json/file', () => {
   for (const op of operations) {
     for (const field of op.fields) {
       assert.ok(

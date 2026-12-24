@@ -80,11 +80,12 @@ await test('操作台三条归档路由仍在 /trade-lead 下注册', async () =
   }
 })
 
-await test('注册了 23 个 Agent 工具', () => {
+await test('注册了 24 个 Agent 工具', () => {
   const names = tools.map((t) => t.name)
   assert.deepEqual(names, [
     'trade_lead_create_batch',
     'trade_lead_import_rows',
+    'trade_lead_import_file',
     'trade_lead_score',
     'trade_lead_clean',
     'trade_lead_product_lines',
@@ -176,6 +177,58 @@ await test('工具端到端：批次→导入→打分→看板', async () => {
   assert.equal(summary.A + summary.B + summary.C, 2)
   // 这两家未确认生产属性（G7 待核），所以不可能是 A 池
   assert.equal(summary.A, 0, 'G7 未核的账户不应进 A 池')
+})
+
+await test('工具端到端：表格文件导入走同一套落盘与去重', async () => {
+  const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
+  const batch = await byName.trade_lead_create_batch.execute({
+    name: '表格导入批', productLine: 'SATA-SSD', country: '马来西亚', hsCodes: ['85235111'],
+  }, {})
+
+  const csv = '采购商名称,国家,网址,交易次数\n'
+    + 'Acme Storage,马来西亚,https://acme.com,5\n'
+    + 'Gamma SSD Sdn Bhd,马来西亚,https://gamma.my,2\n'
+  const result = await byName.trade_lead_import_file.execute({
+    batchId: batch.id,
+    filename: 'buyers.csv',
+    contentBase64: Buffer.from(csv, 'utf8').toString('base64'),
+  }, {})
+
+  assert.equal(result.file.format, 'csv')
+  assert.equal(result.file.name, 'buyers.csv')
+  assert.equal(result.rowsReady, 2)
+  assert.equal(result.report.created, 2)
+  assert.equal(result.mapping.name, '采购商名称')
+
+  // 同一份表格再导一次：域名相同就是同一家，只合并不新建
+  const again = await byName.trade_lead_import_file.execute({
+    batchId: batch.id,
+    filename: 'buyers.csv',
+    contentBase64: Buffer.from(csv, 'utf8').toString('base64'),
+  }, {})
+  assert.equal(again.report.created, 0)
+  assert.equal(again.report.merged, 2)
+
+  const board = await byName.trade_lead_dashboard.execute({ batchId: batch.id }, {})
+  assert.equal(board.dashboard.total, 2)
+})
+
+await test('表格导入参数不全时回 400，不是崩', async () => {
+  const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
+  const batch = await byName.trade_lead_create_batch.execute({
+    name: '缺参批', productLine: 'SATA-SSD', country: '马来西亚', hsCodes: ['85235111'],
+  }, {})
+  let caught = null
+  try {
+    await byName.trade_lead_import_file.execute({
+      batchId: batch.id, filename: 'buyers.csv', contentBase64: '',
+    }, {})
+  } catch (error) {
+    caught = error
+  }
+  assert.ok(caught, '缺文件内容时应抛错')
+  assert.equal(caught.status, 400, `预期 400，实际 ${caught.status}`)
+  assert.ok(String(caught.message).includes('文件内容'), `预期信息含「文件内容」，实际「${caught.message}」`)
 })
 
 await rm(process.env.DSH_HOME, { recursive: true, force: true })

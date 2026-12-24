@@ -28,6 +28,7 @@ import { fetchPage as fetchPageNetwork } from './research/http.js'
 import { extractContacts, extractSerpEmails, parseSerp, rankContactPages, listSameSiteLinks } from './research/site.js'
 import { judgeProduction, judgeEntityNature, rankProductionPages } from './research/production.js'
 import { createQhsClient, mapToContactInputs } from './research/qhs.js'
+import { parseTabularFile } from './importer.js'
 import { resolveMx as dnsResolveMx } from 'node:dns/promises'
 import { createConnection } from 'node:net'
 
@@ -47,6 +48,14 @@ const EMAIL_TYPE_TO_REACH = {
   role: 'email_role',
   company: 'email_company',
   unknown: 'email_company',
+}
+
+// 请求参数不合法统一按 400 回。Host 路由与 Agent 工具都调同一批方法，
+// 状态码只能靠 error.status 让路由层区分「用户填错」和「程序出错」。
+function badRequest(message) {
+  const error = new Error(message)
+  error.status = 400
+  return error
 }
 
 /**
@@ -531,6 +540,44 @@ export class TradeLeadService {
 
       return report
     })
+  }
+
+  /**
+   * 手工导出的表格 → 原始行 → 账户。
+   *
+   * 为什么复用 importRows 而不另开写入通道：表格里的行和采集接口的行是同一种形状，
+   * 落盘只要一套实现，去重、合并、证据来源才不会有第二份逻辑。
+   * importer.js 只做「字节 → 原始行」的纯解析，不碰存储。
+   *
+   * 为什么先查批次再解析：批次号填错时没必要解析几千行，而且解析报错会把真因盖住。
+   */
+  async importFile(batchId, input = {}) {
+    const id = String(batchId || '').trim()
+    if (!id) throw badRequest('缺少 batchId')
+    const filename = String((input && input.filename) || '').trim()
+    if (!filename) throw badRequest('缺少文件名；要带扩展名才能判断是 CSV 还是 XLSX')
+    // 前端可能递 FileReader 的 data URL，前缀统一剥掉，只留 base64 正文。
+    const raw = String((input && input.contentBase64) || '').trim()
+    const base64 = raw.startsWith('data:') ? raw.slice(raw.indexOf(',') + 1) : raw
+    if (!base64) throw badRequest('缺少文件内容')
+
+    const state = await this.store.read()
+    if (!state.batches[id]) throw badRequest(`批次不存在：${id}`)
+
+    const parsed = parseTabularFile({ filename, buffer: Buffer.from(base64, 'base64') })
+    const report = await this.importRows(id, parsed.rows)
+    return {
+      file: parsed.file,
+      // 表头认成哪些字段、哪些列没用上，都回给操作台：认错了用户当场就能看出来。
+      headers: parsed.headers,
+      mapping: parsed.mapping,
+      unmappedColumns: parsed.unmappedColumns,
+      rowsReady: parsed.rows.length,
+      // parsed.skipped 是文件解析阶段丢的行（行号是文件里的行号），
+      // report.skipped 是写入阶段丢的行，两者来源不同，分开报。
+      fileSkipped: parsed.skipped,
+      report,
+    }
   }
 
   // ---------- 阶段机 ----------

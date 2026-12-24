@@ -150,6 +150,15 @@ const jobResult = (endpoint) => {
   if (endpoint === '/score') return { summary: { scored: 1, tiers: { A: 1 } } }
   if (endpoint === '/clean') return { report: { scanned: 1, excluded: [], kept: 1 } }
   if (endpoint === '/production') return { result: { verdict: 'verified' } }
+  if (endpoint === '/import-file') {
+    return {
+      file: { name: 'buyers.csv', format: 'csv', dataRowCount: 1, rowCount: 2 },
+      rowsReady: 1,
+      mapping: { name: '采购商名称', country: '国家' },
+      unmappedColumns: ['备注'],
+      report: { created: 1, merged: 0, accounts: [{ id: 'A00001', name: 'ACME', domain: '' }] },
+    }
+  }
   return { result: {} }
 }
 
@@ -415,6 +424,10 @@ const renderHtmlNow = () => {
 
 const countCalls = (prefix) => calls.filter((c) => c.url.startsWith(prefix)).length
 
+/** 只数真正提交后台任务的 POST：/jobs 还有轮询用的 GET，混在一起数会算错。 */
+const countJobPosts = () => calls.filter((c) => c.url === '/trade-lead/jobs'
+  && c.init && c.init.method === 'POST').length
+
 const bodyOf = (call) => {
   try {
     return JSON.parse(call.init && call.init.body ? call.init.body : '{}')
@@ -508,6 +521,51 @@ await test('必填下拉没写默认值时落到第一个选项，不能空着',
   assert.ok(values.includes(picker.props.value), `下拉当前值 ${picker.props.value} 不在选项里：${values.join(' / ')}`)
 })
 
+await test('表格导入选完文件就把文件名显示出来，提交体里带 filename 与 base64', async () => {
+  const card = findCard('从 Excel/CSV 导入')
+  assert.ok(card, `找不到导入卡片（现有卡片：${currentCards().map(cardTitle).join(' / ')}）`)
+
+  const fileInput = findHost(card, (node) => node.type === 'input' && node.props.type === 'file')
+  assert.ok(fileInput, '导入卡片里没有文件选择框')
+  // 必须限定扩展名，否则用户能选 .xls（旧格式）进来，后端解不了
+  for (const ext of ['.csv', '.tsv', '.xlsx']) {
+    assert.ok(String(fileInput.props.accept).includes(ext), `文件选择框没限定 ${ext}`)
+  }
+  assert.ok(renderHtmlNow().includes('未选择文件'), '没选文件时没提示')
+
+  const text = '采购商名称,国家\nOMEGA SSD,越南\n'
+  const bytes = new Uint8Array(Buffer.from(text, 'utf8'))
+  fileInput.props.onChange({
+    target: { files: [{ name: 'buyers.csv', size: bytes.length, arrayBuffer: async () => bytes.buffer }] },
+  })
+  await settle()
+
+  // 文件名要给用户看见，不然选错了也不知道
+  const cardAfter = findCard('从 Excel/CSV 导入')
+  const nameSpan = findHost(cardAfter, (node) => node.props && node.props.className === 'tl-ops-file-name')
+  assert.ok(nameSpan, '没渲染文件名区')
+  assert.equal(nameSpan.children.map(String).join(''), 'buyers.csv', '文件名没显示出来')
+
+  const before = countJobPosts()
+  findCardButton('从 Excel/CSV 导入', '执行').props.onClick()
+  await new Promise((r) => setTimeout(r, 150))
+  assert.ok(countJobPosts() > before, '执行没有提交后台任务')
+
+  const posted = bodyOf(calls.filter((c) => c.url === '/trade-lead/jobs').pop())
+  assert.equal(posted.endpoint, '/import-file', '任务 endpoint 不对')
+  assert.equal(posted.body.file.filename, 'buyers.csv', '请求体缺文件名')
+  // base64 解回来要跟原文件一模一样，二进制文件（xlsx）就靠这一步不变形
+  const decoded = Buffer.from(posted.body.file.contentBase64, 'base64').toString('utf8')
+  assert.equal(decoded, text, 'base64 解回来的内容跟原文件不一致')
+})
+
+await test('导入结果把认领的字段与没用的列都摊开', async () => {
+  await new Promise((r) => setTimeout(r, 300))
+  const text = renderHtmlNow()
+  assert.ok(text.includes('采购商名称'), '结果里没显示认领的字段名')
+  assert.ok(text.includes('备注'), '结果里没显示没用上的列')
+})
+
 await test('清洗点执行弹确认框，里面有服务端预览数字', async () => {
   const before = countCalls('/trade-lead/clean')
   findCardButton('清洗', '执行').props.onClick()
@@ -528,7 +586,7 @@ await test('打分走后台任务：发任务号、回来才出结果、结果�
   // 再轮询 /jobs?id=。任务结束后结果按 op.result 解包，形状与同步接口一致。
   jobCtl.plan = ['running', 'done']
   jobCtl.polls = new Map()
-  const jobBefore = countCalls('/trade-lead/jobs')
+  const jobBefore = countJobPosts()
   const scoreBefore = countCalls('/trade-lead/score')
   const opsBefore = countCalls('/trade-lead/operations')
   findCardButton('打分分层', '执行').props.onClick()

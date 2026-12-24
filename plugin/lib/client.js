@@ -167,6 +167,8 @@ window.__ModuleLoader__.load({
         opsJobDone: '已完成',
         opsJobFailed: '后台执行失败',
         opsJobPollError: '查询任务状态失败',
+        opsFileNone: '未选择文件',
+        opsFileReadFailed: '读取文件失败',
         lineSwitching: '切换中',
         lineSwitchFailed: '切换产品线失败',
         autoRefresh: '自动刷新',
@@ -395,6 +397,8 @@ window.__ModuleLoader__.load({
         opsJobDone: 'Done',
         opsJobFailed: 'Background run failed',
         opsJobPollError: 'Failed to read job status',
+        opsFileNone: 'No file chosen',
+        opsFileReadFailed: 'Failed to read the file',
         lineSwitching: 'Switching',
         lineSwitchFailed: 'Switching product line failed',
         autoRefresh: 'Auto refresh',
@@ -1716,11 +1720,54 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 本地文件 → base64（不带 data: 前缀）。
+     * 优先 FileReader：老一些的嵌入式浏览器里 File.arrayBuffer 没有。
+     * 失败原因不带文案：这个函数在模块作用域，取不到当前语言的 t()，
+     * 由调用方翻成提示。
+     */
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const failed = () => reject(new Error('file-read-failed'))
+        if (typeof FileReader === 'function') {
+          const reader = new FileReader()
+          reader.onerror = failed
+          reader.onabort = failed
+          reader.onload = () => {
+            const result = String(reader.result || '')
+            const comma = result.indexOf(',')
+            resolve(comma >= 0 ? result.slice(comma + 1) : result)
+          }
+          reader.readAsDataURL(file)
+          return
+        }
+        if (typeof file.arrayBuffer === 'function') {
+          file.arrayBuffer().then((buffer) => {
+            const bytes = new Uint8Array(buffer)
+            let binary = ''
+            // 一次拼 0x8000 字节：整个文件塞进 apply 会爆栈。
+            for (let i = 0; i < bytes.length; i += 0x8000) {
+              binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
+            }
+            resolve(btoa(binary))
+          }).catch(failed)
+          return
+        }
+        failed()
+      })
+    }
+
+    /**
      * 表单值 → 请求体里的值。
      * skip 表示该字段不写进请求体；error 表示值不合法（json 解析失败、number 不是数）。
      */
     function coerceField(field, raw) {
       if (field.type === 'checkbox') return { value: raw === true }
+      if (field.type === 'file') {
+        // 选完文件就把 { filename, contentBase64 } 存进表单，这里只判断有没有选。
+        // 把它当字符串处理会被 String(raw) 变成 '[object Object]' 发上去。
+        if (!raw || typeof raw !== 'object' || !raw.contentBase64) return { skip: true }
+        return { value: { filename: raw.filename, contentBase64: raw.contentBase64 } }
+      }
       if (field.type === 'number') {
         if (raw === '' || raw === undefined || raw === null) return { skip: true }
         const num = Number(raw)
@@ -2203,6 +2250,36 @@ window.__ModuleLoader__.load({
               key: option.value,
               value: option.value,
             }, option.label)))
+        }
+        if (field.type === 'file') {
+          // 文件当场读成 base64 存进表单：提交体是纯 JSON，不搞 multipart，
+          // Host 那边 readBody 只管读一段 JSON，不额外解析表单。
+          const picked = value && typeof value === 'object' ? value : null
+          return h('div', { className: 'tl-ops-file' },
+            h('input', {
+              type: 'file',
+              className: 'tl-ops-file-input',
+              accept: '.csv,.tsv,.txt,.xlsx',
+              onChange: (event) => {
+                const chosen = event.target.files && event.target.files[0]
+                if (!chosen) {
+                  setFieldValue(op, field.key, '')
+                  return
+                }
+                // 读失败留在字段上说不清是哪一步，直接进这条操作的错误区。
+                readFileAsBase64(chosen)
+                  .then((contentBase64) => setFieldValue(op, field.key, {
+                    filename: chosen.name,
+                    contentBase64,
+                  }))
+                  .catch(() => {
+                    setFieldValue(op, field.key, '')
+                    setOne(setErrors, op.id, `${t('opsFileReadFailed')}：${chosen.name}`)
+                  })
+              },
+            }),
+            h('span', { className: 'tl-ops-file-name' },
+              picked && picked.filename ? picked.filename : t('opsFileNone')))
         }
         if (field.type === 'json') {
           return h('textarea', {

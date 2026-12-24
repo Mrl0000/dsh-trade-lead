@@ -736,6 +736,25 @@ export const RULES = [
     obsoleteIf: '领英搜索支持姓名加公司名的组合检索时',
     evidence: ['2026-12-23 实测：20 人逐个站内搜，命中 16 个有效主页'],
   },
+  {
+    id: 'TOOL-10',
+    title: '插件不许带第三方依赖：xlsx 只能用 node:zlib 手解 ZIP',
+    category: 'environment',
+    detail:
+      'DSH 插件跑在宿主进程里，装依赖等于改宿主的 node_modules，升级宿主时会冲突。'
+      + '所以 exceljs / xlsx / cheerio 这类库一个都不能引。读 xlsx 的做法：'
+      + 'EOCD 回扫 66KB 找中央目录 → 逐条读压缩方法 → method 0 直接切片、method 8 用 inflateRawSync，'
+      + '然后只解 xl/workbook.xml、xl/_rels/workbook.xml.rels、xl/worksheets/sheetN.xml、xl/sharedStrings.xml 四个文件。'
+      + 'zip64 与加密文件直接报 400，不尝试支持。',
+    why: '插件与宿主共用一套 node_modules，加依赖会在宿主升级时炸掉',
+    enforcedBy: 'code',
+    obsoleteIf: 'DSH 提供插件级依赖隔离（per-plugin node_modules）时',
+    verifyBy:
+      '看 plugin/package.json 的 dependencies 是否为空；'
+      + '宿主升级后跑 plugin/run-tests.mjs，看 importer.mjs 是否仍全过。',
+    suspect: false,
+    evidence: ['2026-12-24 手写 ZIP + inflateRawSync，39 项解析测试全过，package.json 无 dependencies'],
+  },
 ]
 
 /** 按类别分组，便于阅读。 */

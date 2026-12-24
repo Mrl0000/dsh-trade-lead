@@ -96,6 +96,37 @@ export function buildToolDefinitions(service) {
     },
 
     {
+      name: 'trade_lead_import_file',
+      description:
+        'Import buyer rows from a hand-exported spreadsheet (.csv, .tsv or .xlsx) into a batch. '
+        + 'This is the fallback when scraping fails: read the file, base64-encode the bytes and pass '
+        + 'them here; headers are matched against a built-in alias table (采购商名称, 采购商, Company Name, '
+        + 'Buyer and similar), so a Chinese export works as-is. Rows merge into accounts by domain exactly '
+        + 'like trade_lead_import_rows. Returns the file summary, which columns were recognised, which were '
+        + 'ignored, and the created/merged counts. Size limit 5MB, which is about 50000 rows of CSV.',
+      parameters: {
+        type: 'object',
+        properties: {
+          batchId: { type: 'string', description: 'Target batch id.' },
+          filename: {
+            type: 'string',
+            description: 'Original file name with its extension; the extension decides the parser.',
+          },
+          contentBase64: {
+            type: 'string',
+            description: 'Base64 of the raw file bytes. Do not decode to text yourself: xlsx is binary.',
+          },
+        },
+        required: ['batchId', 'filename', 'contentBase64'],
+      },
+      output: textOutput(),
+      execute: async (args) => service.importFile(args.batchId, {
+        filename: args.filename,
+        contentBase64: args.contentBase64,
+      }),
+    },
+
+    {
       name: 'trade_lead_score',
       description:
         'Run fit scoring over a batch. Each account is scored with the scorecard of ITS OWN product line, so a '

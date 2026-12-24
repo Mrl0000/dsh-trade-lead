@@ -90,6 +90,14 @@ export function apply(ctx, rawConfig) {
     '/import-rows': async (body) => ({
       report: await service.importRows(body.batchId, body.rows || []),
     }),
+    // 文件解析放在 service 里而不是这里：解析和落盘要能被 Agent 工具复用同一份。
+    '/import-file': async (body) => {
+      const file = body.file || {}
+      return await service.importFile(body.batchId, {
+        filename: file.filename,
+        contentBase64: file.contentBase64,
+      })
+    },
     '/production': async (body) => {
       if (!body.accountId) {
         const error = new Error('缺少 accountId')
@@ -252,6 +260,12 @@ export function apply(ctx, rawConfig) {
       if (method === 'POST' && path === '/import-rows') {
         const body = await readBody(req)
         json(res, 200, { ok: true, ...(await heavyRunners['/import-rows'](body)) })
+        return
+      }
+
+      if (method === 'POST' && path === '/import-file') {
+        const body = await readBody(req)
+        json(res, 200, { ok: true, ...(await heavyRunners['/import-file'](body)) })
         return
       }
 

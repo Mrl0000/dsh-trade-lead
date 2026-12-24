@@ -48,6 +48,9 @@ const checkbox = (key, label, extra = {}) => makeField('checkbox', key, label, e
 const select = (key, label, extra = {}) => makeField('select', key, label, extra)
 const list = (key, label, extra = {}) => makeField('list', key, label, extra)
 const json = (key, label, extra = {}) => makeField('json', key, label, extra)
+// 文件字段的值是 { filename, contentBase64 }，不是字符串。前端选完文件就地读成 base64，
+// 表单状态里存的已经是能直接提交的请求体片段。
+const file = (key, label, extra = {}) => makeField('file', key, label, extra)
 
 // 批次下拉在五个操作里都要用，键和必填一致，单独收一个函数。
 const batchSelect = () => select('batchId', '批次', { from: 'batches', required: true })
@@ -125,6 +128,22 @@ const OPERATIONS = [
     fields: [
       batchSelect(),
       json('rows', '原始行', { required: true, hint: 'JSON 数组，每行至少要有 name' }),
+    ],
+    confirm: null,
+    result: { kind: 'json' },
+  },
+  {
+    id: 'import-file',
+    title: '从 Excel/CSV 导入',
+    group: 'data',
+    note: '手工导出的表格，表头自动认字段，同样按域名去重合成账户',
+    method: 'POST',
+    endpoint: '/import-file',
+    submit: 'fields',
+    async: true,
+    fields: [
+      batchSelect(),
+      file('file', '表格文件', { required: true, hint: 'CSV / TSV / XLSX，最大 5MB；表头要有采购商名称' }),
     ],
     confirm: null,
     result: { kind: 'json' },
