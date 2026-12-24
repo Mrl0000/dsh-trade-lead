@@ -789,6 +789,39 @@ function collectContactPageLinks(html, domain, pageUrl) {
   return list
 }
 
+/**
+ * 列出页面上的同域链接，按原文顺序去重。
+ *
+ * 只做解析，不打分。找联系页（collectContactPageLinks）和找工作区页用的词表完全不同，
+ * 用一套打分混着挑会让两种页面互相挤掉名额，所以打分交给调用方。
+ * max 是上限，只截不排序；默认 400 足够覆盖导航栏加页脚。
+ */
+export function listSameSiteLinks(html, domain, pageUrl, options) {
+  const target = asText(domain).trim().toLowerCase().replace(/^www\./, '')
+  if (!target) return []
+  const opts = options !== null && typeof options === 'object' ? options : {}
+  const max = Number.isFinite(opts.max) ? opts.max : 400
+  const seen = new Set()
+  const list = []
+  const re = /<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi
+  let match
+  while ((match = re.exec(html))) {
+    const attrs = parseAttributes(match[1])
+    const href = attrs.href || ''
+    if (!href) continue
+    // 锚点、javascript:、mailto: 都不是可抓页面。
+    if (/^(#|javascript:|mailto:|tel:)/i.test(href.trim())) continue
+    const url = absoluteUrl(href, pageUrl)
+    if (!url) continue
+    if (!sameSite(url, target)) continue
+    if (seen.has(url)) continue
+    seen.add(url)
+    list.push({ url, text: stripHtml(match[2]).trim() })
+    if (list.length >= max) break
+  }
+  return list
+}
+
 // ---------------------------------------------------------------------------
 // 十、extractContacts
 // ---------------------------------------------------------------------------

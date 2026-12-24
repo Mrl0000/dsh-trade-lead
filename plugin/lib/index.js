@@ -248,6 +248,28 @@ export function apply(ctx, rawConfig) {
         return
       }
 
+      if (method === 'POST' && path === '/production') {
+        const body = await readBody(req)
+        if (!body.accountId) {
+          json(res, 400, { ok: false, error: '缺少 accountId' })
+          return
+        }
+        const result = await service.verifyProduction(body.accountId, {
+          url: body.url,
+          maxPages: body.maxPages,
+          timeoutMs: body.timeoutMs,
+          dryRun: body.dryRun !== false,
+        })
+        // 核验会改 productionVerified 与 entityNature，两个字段都进评分。
+        // 面板上手动核验完期待立刻看到分层变化，所以写盘后重算一次。
+        if (result.dryRun !== true && result.written && (result.written.productionVerified === true
+          || result.written.entityNature)) {
+          result.summary = await service.scoreBatch()
+        }
+        json(res, 200, { ok: true, result })
+        return
+      }
+
       json(res, 404, { ok: false, error: `未知接口：${method} ${path}` })
     } catch (error) {
       json(res, error.status || 500, { ok: false, error: error.message })

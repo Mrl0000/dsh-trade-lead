@@ -23,7 +23,8 @@ import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
 import { generateDomainCandidates, judgeDomainIdentity } from './research/domain.js'
 import { verifyAddress as verifyAddressNetwork } from './research/mailverify.js'
 import { fetchPage as fetchPageNetwork } from './research/http.js'
-import { extractContacts, extractSerpEmails, parseSerp, rankContactPages } from './research/site.js'
+import { extractContacts, extractSerpEmails, parseSerp, rankContactPages, listSameSiteLinks } from './research/site.js'
+import { judgeProduction, judgeEntityNature, rankProductionPages } from './research/production.js'
 import { createQhsClient, mapToContactInputs } from './research/qhs.js'
 import { resolveMx as dnsResolveMx } from 'node:dns/promises'
 import { createConnection } from 'node:net'
@@ -993,6 +994,183 @@ export class TradeLeadService {
         placeWords: plan.placeWords,
         candidates: attempts,
       }
+    })
+  }
+
+  /**
+   * G7 生产属性核验：读官网页面判这家公司自己有没有生产，同时判主体性质。
+   *
+   * 落盘分三档，依据是「判错时哪一边的代价大」。
+   * - verified 自动写 productionVerified = true。有产线、工厂、认证这类硬证据时
+   *   判错只是 A 池多一个错客户，能回滚，不需要人工再拦一道。
+   * - rejected 只写 productionCheck，不动 productionVerified。判错会把真客户
+   *   永久封在 A 之下，而且没人会回头复查，所以留给人确认。
+   * - pending 不写。抓不到页面不等于没有生产。
+   *
+   * entityNature 同理，只写 terminal / channel_a / channel_b。
+   * trader 和 unknown 不写：trader 只有 4/20 分，判错等于把一个制造企业按贸易商算。
+   *
+   * dryRun 默认 true。只返回判定，不落盘。
+   */
+  async verifyProduction(accountId, options = {}) {
+    const snapshot = await this.store.read()
+    const account = snapshot.accounts[accountId]
+    if (!account) throw new Error(`账户不存在：${accountId}`)
+
+    const name = String(account.name || '')
+    const startUrl = toHttpUrl(options.url || account.website || account.domain || '')
+    const dryRun = options.dryRun !== false
+    if (startUrl === '') {
+      return {
+        accountId,
+        name,
+        skipped: true,
+        reason: '账户没有官网也没有域名，无法抓取',
+        verdict: 'pending',
+        entityNature: 'unknown',
+        dryRun,
+      }
+    }
+
+    const domain = account.domain || normalizeDomain(startUrl)
+    const fetchPage = typeof options.fetchPage === 'function' ? options.fetchPage : fetchPageNetwork
+    const maxSubPages = Number.isFinite(options.maxPages) ? Math.max(0, options.maxPages) : 3
+    const pages = []
+    const visited = []
+
+    const visit = async (url) => {
+      let page
+      let usedUrl = url
+      try {
+        page = await fetchPage(url, { timeoutMs: options.timeoutMs })
+        // 裸域打不开时补一次 www，和 researchDomain、harvestFromSite 同一套处理。
+        // 实测 liteon.com、fct.vn、mabuchi-motor.com 的裸域都打不开，加了 www 全部 200。
+        if ((!page || page.fetched === false) && /^https?:\/\/[^/]+\/?$/i.test(url)) {
+          const withWww = url.replace(/^(https?:\/\/)(?!www\.)/i, '$1www.')
+          if (withWww !== url) {
+            const retry = await fetchPage(withWww, { timeoutMs: options.timeoutMs })
+            if (retry && retry.fetched === true) {
+              page = retry
+              usedUrl = withWww
+            }
+          }
+        }
+      } catch (error) {
+        visited.push({ url, ok: false, error: error.message })
+        return null
+      }
+      if (!page || page.fetched === false) {
+        visited.push({ url, ok: false, error: page?.error || '页面抓取失败' })
+        return null
+      }
+      const bodyText = typeof page.bodyText === 'string' ? page.bodyText : ''
+      const record = {
+        url: page.finalUrl || usedUrl,
+        title: page.title || '',
+        status: page.status ?? null,
+        bodyLength: bodyText.length,
+      }
+      visited.push({ url, ok: true, ...record })
+      // 正文太短的页面不进判定，但仍留着 visited 记录，便于看出抓到的不是真页面。
+      if (bodyText.length > 0) pages.push({ url: record.url, title: record.title, bodyText })
+      return { page, record }
+    }
+
+    const first = await visit(startUrl)
+    if (first && maxSubPages > 0) {
+      // 同域判断用首页实际落在的域名，不用账户上的 domain。
+      // 两者常常不是一个：A00019 的 domain 是 luxshareict.com.vn，
+      // 首页落在 www.luxshare-ict.com，按账户 domain 判断会得到 0 条同域链接。
+      const siteDomain = normalizeDomain(first.page.finalUrl || '') || domain
+      const links = listSameSiteLinks(first.page.html, siteDomain, first.page.finalUrl || startUrl)
+      for (const link of rankProductionPages(links, { maxPages: maxSubPages })) {
+        if (visited.length >= maxSubPages + 1) break
+        if (visited.some((v) => v.url === link.url)) continue
+        await visit(link.url)
+      }
+    }
+
+    let production
+    try {
+      production = judgeProduction({ companyName: name, pages })
+    } catch (error) {
+      // signals 置空，交给 judgeEntityNature 自己按页面重算，不再依赖生产属性那一步。
+      production = { verdict: 'pending', basis: `生产属性判定失败：${error.message}`, signals: null }
+    }
+    let entity
+    try {
+      entity = judgeEntityNature({ companyName: name, pages, production })
+    } catch (error) {
+      entity = { entityNature: 'unknown', basis: `主体性质判定失败：${error.message}`, signals: production.signals }
+    }
+
+    const now = isoNow()
+    const check = {
+      verdict: production.verdict,
+      basis: production.basis,
+      entityNature: entity.entityNature,
+      entityBasis: entity.basis,
+      signals: {
+        production: (production.signals?.production || []).map((h) => h.word),
+        certification: (production.signals?.certification || []).map((h) => h.word),
+        trade: (production.signals?.trade || []).map((h) => h.word),
+        channelA: (production.signals?.channelA || []).map((h) => h.word),
+        channelB: (production.signals?.channelB || []).map((h) => h.word),
+      },
+      pages: pages.map((p) => ({ url: p.url, title: p.title, bodyLength: p.bodyText.length })),
+      fetched: visited,
+      checkedAt: now,
+    }
+
+    const result = {
+      accountId,
+      name,
+      verdict: check.verdict,
+      basis: check.basis,
+      entityNature: check.entityNature,
+      entityBasis: check.entityBasis,
+      signals: check.signals,
+      pages: check.pages,
+      fetched: visited,
+      dryRun,
+      written: { productionVerified: null, entityNature: '', evidence: false },
+    }
+
+    if (dryRun) return result
+
+    return this.store.mutate((state) => {
+      const target = state.accounts[accountId]
+      if (!target) throw new Error(`账户不存在：${accountId}`)
+
+      target.productionCheck = check
+
+      // verified 才自动写 true。rejected 和 pending 都保持原值：
+      // rejected 已经判出「不像制造商」，写 false 会把 A 级永久封死，留给人确认。
+      if (check.verdict === 'verified') {
+        target.productionVerified = true
+        result.written.productionVerified = true
+      }
+      // 只写三个能加分的取值。trader 是扣分项，unknown 是中性值，判出来也不写。
+      if (['terminal', 'channel_a', 'channel_b'].includes(check.entityNature)) {
+        target.entityNature = check.entityNature
+        result.written.entityNature = check.entityNature
+      }
+
+      const evidence = {
+        source: check.pages[0]?.url || startUrl,
+        at: now,
+        method: 'official_site',
+        strength: check.verdict === 'verified' ? 'strong' : 'weak',
+        note: `生产属性 ${check.verdict}：${check.basis}；主体性质 ${check.entityNature}：${check.entityBasis}`,
+      }
+      target.evidence = Array.isArray(target.evidence) ? target.evidence : []
+      const dup = target.evidence.some((e) => e && e.source === evidence.source
+        && e.method === evidence.method && e.note === evidence.note)
+      if (!dup) {
+        target.evidence.push(evidence)
+        result.written.evidence = true
+      }
+      return result
     })
   }
 

@@ -194,6 +194,23 @@ window.__ModuleLoader__.load({
         gatesOf: '本线门槛',
         dimsOf: '本线维度',
         pending_: '待核',
+        productionTitle: '生产属性与主体性质',
+        productionVerified: '核验通过',
+        productionRejected: '核验未通过',
+        productionPending: '核验中',
+        productionUnchecked: '未核验',
+        productionNoCheck: '这家还没有生产属性核验记录，G7 按未通过计分，结论要等核验跑完。',
+        verdictLabel: '核验结论',
+        signalsLabel: '命中词',
+        signalProduction: '生产信号',
+        signalCertification: '认证',
+        signalTrade: '贸易迹象',
+        pagesLabel: '抓取页面',
+        pageTitle: '标题',
+        bodyLength: '正文长度',
+        pageLimit: '只显示前 4 条',
+        entityNatureLabel: '主体性质',
+        natureScoreLabel: '得分',
       },
       en: {
         nav: 'Trade lead',
@@ -376,6 +393,23 @@ window.__ModuleLoader__.load({
         gatesOf: 'Gates for this line',
         dimsOf: 'Dimensions for this line',
         pending_: 'pending',
+        productionTitle: 'Production property and entity nature',
+        productionVerified: 'production verified',
+        productionRejected: 'production rejected',
+        productionPending: 'check pending',
+        productionUnchecked: 'not checked',
+        productionNoCheck: 'No production check has been recorded yet; G7 counts as failed until it runs.',
+        verdictLabel: 'Verdict',
+        signalsLabel: 'Signals',
+        signalProduction: 'Production',
+        signalCertification: 'Certification',
+        signalTrade: 'Trade',
+        pagesLabel: 'Pages fetched',
+        pageTitle: 'Title',
+        bodyLength: 'Body length',
+        pageLimit: 'first 4 only',
+        entityNatureLabel: 'Entity nature',
+        natureScoreLabel: 'Score',
       },
     }
 
@@ -450,6 +484,17 @@ window.__ModuleLoader__.load({
 .tl-gates { display:flex; flex-wrap:wrap; gap:6px; }
 .tl-part { display:grid; grid-template-columns:1fr 60px 70px; gap:8px; align-items:center; padding:6px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); font-size:12px; }
 .tl-part-basis { grid-column:1/-1; font-size:11px; color:var(--dsw-alias-label-secondary); padding-bottom:4px; }
+.tl-check { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-1); padding:10px 12px; }
+.tl-check-h { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.tl-check-row { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; font-size:12px; margin-bottom:5px; }
+.tl-check-k { font-size:11px; color:var(--dsw-alias-label-secondary); }
+.tl-check-sigs { display:flex; flex-direction:column; gap:4px; }
+.tl-check-sig-group { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.tl-check-sig { display:inline-block; padding:1px 7px; border-radius:4px; font-size:11px; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l1); }
+.tl-check-pages { font-size:11px; color:var(--dsw-alias-label-secondary); margin-top:6px; }
+.tl-check-page { padding:4px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); }
+.tl-check-page:last-child { border-bottom:none; }
+.tl-check-page-url { word-break:break-all; color:var(--dsw-alias-label-secondary); }
 .tl-bar-track { height:6px; border-radius:3px; background:var(--dsw-alias-bg-layer-2); overflow:hidden; }
 .tl-bar-fill { height:100%; background:var(--dsw-alias-brand-primary); }
 .tl-dmu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
@@ -503,6 +548,11 @@ window.__ModuleLoader__.load({
     const NATURE_KEY = {
       terminal: 'natureTerminal', channel_a: 'natureChannelA',
       channel_b: 'natureChannelB', trader: 'natureTrader', unknown: 'natureUnknown',
+    }
+    // 核验结论用三态色：通过/未通过/待定，和 Tag 的 tone 约定一致
+    const VERDICT_TONE = { verified: 'ok', rejected: 'err', pending: 'warn' }
+    const VERDICT_KEY = {
+      verified: 'productionVerified', rejected: 'productionRejected', pending: 'productionPending',
     }
 
     /** ISO 时间 → 本地时间字符串。直接切 ISO 字符串会显示 UTC，比本地少 8 小时。 */
@@ -1179,6 +1229,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'tl-basis' },
             account.fitDetail.gates.filter((g) => !g.pass).map((g) => `${g.id}: ${g.detail}`).join('；') || '—')) : null,
 
+        h(ProductionCheckPanel, { t, account }),
+
         account.fitDetail ? h('div', { className: 'tl-section' },
           h('div', { className: 'tl-section-t' }, t('scoreTitle')),
           account.fitDetail.parts.map((part) => h('div', { key: part.key },
@@ -1253,6 +1305,86 @@ window.__ModuleLoader__.load({
             h('td', { className: 'tl-mono' }, localTime(touch.sentAt)),
             h('td', { className: 'tl-mono' }, touch.sequenceStep),
             h('td', null, h(Tag, { tone: toneOf(touch.deliveryStatus) }, touch.deliveryStatus)))))))
+    }
+
+    /**
+     * 生产属性与主体性质的核验底稿。
+     * G7 只看结论，但结论对不对要看依据和抓过哪些页面，所以把命中词和页面一起摊开。
+     * 没有核验记录时不能说「未通过」——那是没跑过，不是判过了。
+     */
+    function ProductionCheckPanel({ t, account }) {
+      const check = account.productionCheck
+      const naturePart = (account.fitDetail?.parts || []).find((p) => p.key === 'entityNature')
+      const nature = check?.entityNature || account.entityNature
+      const natureText = nature ? t(NATURE_KEY[nature] || 'natureUnknown') : t('natureUnknown')
+      // 得分来自评分卡维度，核验只给主体性质标签，两者不一致时以评分卡为准
+      const natureScore = naturePart ? `${naturePart.score}/${naturePart.max}` : '—'
+
+      if (!check) {
+        // 没有核验记录就是没跑过，不能拿账户级三态去猜依据：这块本来就是给人看判定从哪来的
+        return h('div', { className: 'tl-section' },
+          h('div', { className: 'tl-section-t' }, t('productionTitle')),
+          h('div', { className: 'tl-check' },
+            h('div', { className: 'tl-check-h' },
+              h(Tag, { tone: 'idle' }, t('productionUnchecked')),
+              h('span', { className: 'tl-check-k' }, `${t('entityNatureLabel')}：${natureText}`),
+              h('span', { className: 'tl-check-k tl-mono' }, `${t('natureScoreLabel')} ${natureScore}`)),
+            h('div', { className: 'tl-basis', style: { marginTop: 0 } }, t('productionNoCheck'))))
+      }
+
+      const signals = check.signals || {}
+      const sigRows = [
+        ['signalProduction', signals.production],
+        ['signalCertification', signals.certification],
+        ['signalTrade', signals.trade],
+      ].filter(([, list]) => Array.isArray(list) && list.length > 0)
+      const pages = Array.isArray(check.pages) ? check.pages : []
+      const shownPages = pages.slice(0, 4)
+
+      return h('div', { className: 'tl-section' },
+        h('div', { className: 'tl-section-t' }, t('productionTitle')),
+        h('div', { className: 'tl-check' },
+          h('div', { className: 'tl-check-h' },
+            h(Tag, { tone: VERDICT_TONE[check.verdict] || 'idle' },
+              t(VERDICT_KEY[check.verdict] || 'productionUnchecked')),
+            h('span', { className: 'tl-check-k' }, `${t('entityNatureLabel')}：${natureText}`),
+            h('span', { className: 'tl-check-k tl-mono' }, `${t('natureScoreLabel')} ${natureScore}`),
+            check.checkedAt
+              ? h('span', { className: 'tl-check-k' }, `${t('at')} ${localTime(check.checkedAt)}`)
+              : null),
+
+          check.basis
+            ? h('div', { className: 'tl-check-row' },
+              h('span', { className: 'tl-check-k' }, `${t('verdictLabel')}：`),
+              h('span', null, check.basis))
+            : null,
+
+          check.entityBasis
+            ? h('div', { className: 'tl-check-row' },
+              h('span', { className: 'tl-check-k' }, `${t('basis')}：`),
+              h('span', null, check.entityBasis))
+            : null,
+
+          sigRows.length > 0
+            ? h('div', { className: 'tl-check-row' },
+              h('span', { className: 'tl-check-k' }, `${t('signalsLabel')}：`),
+              h('span', { className: 'tl-check-sigs' },
+                sigRows.map(([key, list]) => h('span', { key, className: 'tl-check-sig-group' },
+                  h(Tag, { tone: 'idle' }, t(key)),
+                  list.map((word, i) => h('span', { key: i, className: 'tl-check-sig' }, word))))))
+            : null,
+
+          // 页面列表是判定的可回溯证据，超过 4 条只列前 4 条并说明还有多少
+          h('div', { className: 'tl-check-pages' },
+            `${t('pagesLabel')}：${pages.length}`
+            + (pages.length > shownPages.length ? `（${t('pageLimit')}）` : ''),
+            shownPages.length === 0
+              ? h('div', { className: 'tl-basis' }, '—')
+              : shownPages.map((page, i) => h('div', { key: i, className: 'tl-check-page' },
+                h('div', { className: 'tl-check-page-url' }, page.url || '—'),
+                h('div', { className: 'tl-check-k' },
+                  `${t('pageTitle')}：${page.title || '—'}　${t('bodyLength')}：${page.bodyLength ?? '—'}`))))
+        ))
     }
 
     /**

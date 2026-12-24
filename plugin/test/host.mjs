@@ -73,7 +73,7 @@ await test('注册了 /trade-lead 前缀路由', () => {
   assert.equal(typeof routes[0].handler, 'function')
 })
 
-await test('注册了 22 个 Agent 工具', () => {
+await test('注册了 23 个 Agent 工具', () => {
   const names = tools.map((t) => t.name)
   assert.deepEqual(names, [
     'trade_lead_create_batch',
@@ -98,6 +98,7 @@ await test('注册了 22 个 Agent 工具', () => {
     'trade_lead_verify_account_emails',
     'trade_lead_harvest_qhs',
     'trade_lead_harvest_site',
+    'trade_lead_verify_production',
   ])
 })
 

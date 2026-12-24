@@ -161,10 +161,17 @@ export const DIMENSION_RULES = {
   entityNature(account, dicts, params, max) {
     const map = { terminal: 1, channel_a: 0.9, channel_b: 0.7, trader: 0.2, unknown: 0.5 }
     const key = account.entityNature || 'unknown'
-    const ratio = map[key] ?? 0.5
+    // 表外取值按中性算，不按第一条兜底。手填 'Terminal'、'terminal ' 这类写法
+    // 会静默落到中性 10 分，看不出是写错了，所以 basis 里点名。
+    const known = Object.hasOwn(map, key)
+    const ratio = known ? map[key] : map.unknown
     return {
       score: Math.round(max * ratio),
-      basis: key === 'unknown' ? '主体性质未判定，按中性计分' : `主体性质：${key}`,
+      basis: key === 'unknown'
+        ? '主体性质未判定，按中性计分'
+        : known
+          ? `主体性质：${key}`
+          : `主体性质取值无效（${key}），按中性计分`,
     }
   },
 

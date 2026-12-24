@@ -676,5 +676,39 @@ export function buildToolDefinitions(service) {
         dryRun: args.dryRun === true,
       }),
     },
+
+    {
+      name: 'trade_lead_verify_production',
+      description:
+        'Judge the G7 production gate and the entity-nature dimension from the account\'s own website text. '
+        + 'Fetches the home page, then at most three same-site pages picked by factory, production, capacity, '
+        + 'certification and about path words, and counts three kinds of signals: production (factory, plant, '
+        + 'manufacturing, production line, nha may, san xuat, 工厂, 产线), certification (ISO 9001, IATF 16949) and '
+        + 'trade (trading, distributor, importer, thuong mai, phan phoi). A verdict of verified needs two different '
+        + 'production words across two pages, or hard production evidence with no trade signal; rejected needs two '
+        + 'trade words with no production and no certification; everything else, including a fetch failure, stays '
+        + 'pending. Only verified writes productionVerified true. Rejected is recorded in productionCheck but never '
+        + 'writes false, so a wrong call cannot permanently cap a real buyer below A. Entity nature terminal / '
+        + 'channel_a / channel_b is written when judged; trader and unknown are recorded but not written. '
+        + 'dryRun defaults to true: pass dryRun false to persist.',
+      parameters: {
+        type: 'object',
+        properties: {
+          accountId: { type: 'string', description: 'Account id.' },
+          url: { type: 'string', description: 'Start URL; defaults to the account website or domain.' },
+          maxPages: { type: 'number', description: 'Same-site pages to follow after the home page; default 3.' },
+          timeoutMs: { type: 'number', description: 'Per-page fetch timeout in ms.' },
+          dryRun: { type: 'boolean', description: 'Judge but do not write; defaults to true.' },
+        },
+        required: ['accountId'],
+      },
+      output: textOutput(),
+      execute: async (args) => service.verifyProduction(args.accountId, {
+        url: args.url,
+        maxPages: args.maxPages,
+        timeoutMs: args.timeoutMs,
+        dryRun: args.dryRun !== false,
+      }),
+    },
   ]
 }
