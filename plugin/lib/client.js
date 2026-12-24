@@ -18,6 +18,7 @@ window.__ModuleLoader__.load({
         tabPipeline: '流水线看板',
         tabScore: '画像评分卡',
         tabPeople: '关键人档案',
+        tabOps: '操作台',
         refresh: '刷新',
         loading: '加载中…',
         empty: '暂无数据',
@@ -140,6 +141,24 @@ window.__ModuleLoader__.load({
         docSub2: '每条产品线用自己的评分卡：门槛与权重按品类定义，G6 在不同线上考的不是同一件事',
         docTitle3: '关键人档案',
         docSub3: '职能标签、拍板三态、每个邮箱的类型与验证状态、证据链与可信度',
+        docTitle4: '操作台',
+        docSub4: '按清单渲染的表单，提交后直接调用后端既有接口',
+        // 操作台：清单里每条操作自带确认与结果形状，前端只做渲染
+        opsGroupEmpty: '该分组暂无操作',
+        opsSubmit: '执行',
+        opsRunning: '执行中',
+        opsConfirm: '确认',
+        opsCancel: '取消',
+        opsReason: '原因',
+        opsReasonRequired: '退回或排除必须填写原因',
+        opsPreviewTitle: '预览结果',
+        opsPreviewLoading: '正在预览',
+        opsResult: '执行结果',
+        opsHintFields: '该操作需要填写的字段',
+        opsHintRaw: '该操作接收完整 JSON 请求体',
+        opsArchived: '已归档批次',
+        opsArchiveNote: '归档说明',
+        opsAccountsUnder: '该批次下有 {n} 个账户',
         byProductLine: '按产品线分组',
         tuneOpen: '调整评分卡权重…',
         tuneTitle: '评分卡微调',
@@ -219,6 +238,7 @@ window.__ModuleLoader__.load({
         tabPipeline: 'Pipeline',
         tabScore: 'Fit scorecard',
         tabPeople: 'Decision makers',
+        tabOps: 'Operations',
         refresh: 'Refresh',
         loading: 'Loading…',
         empty: 'No data',
@@ -340,6 +360,23 @@ window.__ModuleLoader__.load({
         docSub2: 'Each product line has its own scorecard; the sixth gate checks a different thing per line',
         docTitle3: 'Decision makers',
         docSub3: 'Function tags, decision-maker state, each email type, verification state, evidence chain and trust score',
+        docTitle4: 'Operations',
+        docSub4: 'Forms rendered from a manifest; submit calls the existing backend routes',
+        opsGroupEmpty: 'No operation in this group',
+        opsSubmit: 'Run',
+        opsRunning: 'Running',
+        opsConfirm: 'Confirm',
+        opsCancel: 'Cancel',
+        opsReason: 'Reason',
+        opsReasonRequired: 'Moving back or excluding needs a reason',
+        opsPreviewTitle: 'Preview',
+        opsPreviewLoading: 'Loading preview',
+        opsResult: 'Result',
+        opsHintFields: 'Fields this operation takes',
+        opsHintRaw: 'This operation takes a full JSON body',
+        opsArchived: 'Archived batches',
+        opsArchiveNote: 'Archive note',
+        opsAccountsUnder: 'This batch has {n} accounts',
         byProductLine: 'By product line',
         tuneOpen: 'Adjust scorecard weights…',
         tuneTitle: 'Scorecard tuning',
@@ -517,6 +554,37 @@ window.__ModuleLoader__.load({
 .tl-kpi-k { font-size:11px; color:var(--dsw-alias-label-secondary); margin-bottom:5px; }
 .tl-kpi-v { font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }
 .tl-kpi-g { font-size:11px; color:var(--dsw-alias-label-secondary); margin-top:3px; }
+.tl-ops-grps { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+.tl-ops-grp { appearance:none; font-family:inherit; font-size:12px; padding:5px 12px; border-radius:14px; cursor:pointer; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-secondary); }
+.tl-ops-grp:hover { color:var(--dsw-alias-label-primary); }
+.tl-ops-grp[data-active="true"] { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); font-weight:500; }
+.tl-ops-list { display:flex; flex-direction:column; gap:12px; }
+.tl-ops-card { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-1); padding:12px; }
+.tl-ops-card-h { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.tl-ops-card-t { font-size:13px; font-weight:600; }
+.tl-ops-note { font-size:11px; color:var(--dsw-alias-label-secondary); margin-bottom:8px; line-height:1.5; }
+.tl-ops-form { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+.tl-ops-field { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.tl-ops-lbl { font-size:11px; color:var(--dsw-alias-label-secondary); }
+.tl-ops-field .tl-input, .tl-ops-field .tl-select { width:100%; box-sizing:border-box; }
+.tl-ops-hint { font-size:10px; color:var(--dsw-alias-label-secondary); line-height:1.4; }
+.tl-ops-json { font-family:monospace; min-height:96px; width:100%; box-sizing:border-box; resize:vertical; }
+.tl-ops-foot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
+.tl-ops-modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; z-index:50; }
+.tl-ops-dialog { background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1); border-radius:10px; max-width:520px; width:calc(100% - 40px); padding:16px 18px; box-shadow:0 8px 28px rgba(0,0,0,.28); }
+.tl-ops-dialog-t { font-size:14px; font-weight:600; margin-bottom:6px; }
+.tl-ops-dialog .tl-ops-field { margin-bottom:10px; }
+.tl-ops-preview { border:1px solid var(--dsw-alias-border-l1); border-radius:6px; padding:8px 10px; margin:10px 0; font-size:12px; }
+.tl-ops-kv { display:grid; grid-template-columns:max-content 1fr; gap:4px 12px; }
+.tl-ops-kv-k { font-size:11px; color:var(--dsw-alias-label-secondary); }
+.tl-ops-kv-v { font-size:12px; word-break:break-all; }
+.tl-ops-kv-v pre { margin:0; font-size:11px; white-space:pre-wrap; }
+.tl-ops-result { margin-top:10px; border-top:1px solid var(--dsw-alias-border-l1); padding-top:10px; }
+.tl-ops-result pre { margin:0; font-size:11px; white-space:pre-wrap; word-break:break-all; max-height:320px; overflow:auto; }
+.tl-ops-err { margin-top:8px; color:var(--dsw-alias-state-error-primary); font-size:12px; }
+.tl-ops-arch { margin-top:18px; border-top:1px solid var(--dsw-alias-border-l1); padding-top:12px; }
+.tl-ops-arch-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); font-size:12px; }
+.tl-ops-arch-row:last-child { border-bottom:none; }
 `
 
     function useStyles() {
@@ -572,6 +640,19 @@ window.__ModuleLoader__.load({
 
     function get(path) {
       return fetch(`${API}${path}`, { headers: { accept: 'application/json' } }).then(async (res) => {
+        const body = await res.json().catch(() => ({}))
+        if (!res.ok || body.ok === false) throw new Error(body.error || `HTTP ${res.status}`)
+        return body
+      })
+    }
+
+    /** POST JSON。错误信息优先用 body.error，没有就报状态码。 */
+    function postJSON(path, payload) {
+      return fetch(`${API}${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(payload === undefined ? {} : payload),
+      }).then(async (res) => {
         const body = await res.json().catch(() => ({}))
         if (!res.ok || body.ok === false) throw new Error(body.error || `HTTP ${res.status}`)
         return body
@@ -1550,6 +1631,539 @@ window.__ModuleLoader__.load({
           : null)
     }
 
+    // ---------- Tab 4：操作台 ----------
+
+    /**
+     * 字段初始值。checkbox 存 boolean，其余统一存字符串，提交前再按 type 转。
+     * select 必填且没给 default 时取第一个选项，否则下拉看着有值、实际提交被拦。
+     */
+    function opsDefaults(op) {
+      const out = {}
+      for (const field of op.fields || []) {
+        if (field.type === 'checkbox') {
+          out[field.key] = field.default === true
+        } else if (field.default !== undefined && field.default !== null) {
+          out[field.key] = String(field.default)
+        } else if (field.type === 'select' && field.required && (field.options || []).length > 0) {
+          out[field.key] = field.options[0].value
+        } else {
+          out[field.key] = ''
+        }
+      }
+      return out
+    }
+
+    /** list 字段用逗号或换行分隔。 */
+    function splitList(text) {
+      return String(text || '')
+        .split(/[,，\n]/)
+        .map((item) => item.trim())
+        .filter(Boolean)
+    }
+
+    /**
+     * 表单值 → 请求体里的值。
+     * skip 表示该字段不写进请求体；error 表示值不合法（json 解析失败、number 不是数）。
+     */
+    function coerceField(field, raw) {
+      if (field.type === 'checkbox') return { value: raw === true }
+      if (field.type === 'number') {
+        if (raw === '' || raw === undefined || raw === null) return { skip: true }
+        const num = Number(raw)
+        if (!Number.isFinite(num)) return { error: String(raw) }
+        return { value: num }
+      }
+      if (field.type === 'list') {
+        const list = splitList(raw)
+        if (list.length === 0) return { skip: true }
+        return { value: list }
+      }
+      if (field.type === 'json') {
+        const text = String(raw === undefined || raw === null ? '' : raw).trim()
+        if (text === '') return { skip: true }
+        try {
+          return { value: JSON.parse(text) }
+        } catch (e) {
+          return { error: e.message }
+        }
+      }
+      const text = raw === undefined || raw === null ? '' : String(raw)
+      if (text === '') return { skip: true }
+      return { value: text }
+    }
+
+    /**
+     * 按契约 2.5 组装请求体。
+     * 返回 { body } / { missing }（必填未填）/ { error }（值不合法）。
+     */
+    function buildOpsBody(op, values) {
+      const fields = op.fields || []
+      if (op.submit === 'raw') {
+        const field = fields[0] || { key: 'body' }
+        const raw = values[field.key]
+        const text = raw === undefined || raw === null ? '' : String(raw).trim()
+        if (text === '') return { missing: [field.label || field.key] }
+        try {
+          return { body: JSON.parse(text) }
+        } catch (e) {
+          return { error: e.message }
+        }
+      }
+      const body = {}
+      const missing = []
+      for (const field of fields) {
+        const raw = values[field.key]
+        const blank = raw === undefined || raw === null || raw === ''
+          || (field.type === 'checkbox' && raw !== true)
+        if (field.required && blank) {
+          missing.push(field.label || field.key)
+          continue
+        }
+        const converted = coerceField(field, raw)
+        if (converted.error) return { error: `${field.label || field.key}：${converted.error}` }
+        if (converted.skip) continue
+        body[field.key] = converted.value
+      }
+      if (missing.length > 0) return { missing }
+      return { body }
+    }
+
+    /** 预览请求体里的 $fieldKey 占位换成当前表单值，未填的字段换成空串。 */
+    function fillPreviewBody(previewBody, op, values) {
+      const out = {}
+      for (const key of Object.keys(previewBody || {})) {
+        const value = previewBody[key]
+        if (typeof value === 'string' && value.charAt(0) === '$') {
+          const fieldKey = value.slice(1)
+          const field = (op.fields || []).find((item) => item.key === fieldKey)
+          // 占位指向的字段不认识就发空串，发 undefined 会被 JSON.stringify 整条丢掉
+          const converted = field
+            ? coerceField(field, values[fieldKey])
+            : { skip: true }
+          out[key] = converted.skip || converted.error || converted.value === undefined
+            ? '' : converted.value
+        } else {
+          out[key] = value
+        }
+      }
+      return out
+    }
+
+    /** 按点分路径取预览响应里的对象，如 showPath: 'report'。 */
+    function pickPath(source, path) {
+      if (!path) return source
+      let node = source
+      for (const part of String(path).split('.')) {
+        if (node === null || typeof node !== 'object') return undefined
+        node = node[part]
+      }
+      return node
+    }
+
+    /** 标量显示：空显示破折号，对象和数组给 JSON。 */
+    function opsScalar(value) {
+      if (value === undefined || value === null || value === '') return '—'
+      if (typeof value === 'object') return JSON.stringify(value, null, 2)
+      return String(value)
+    }
+
+    /**
+     * 确认弹窗。confirm.preview 存在时先发预览请求，把数字摊开再让人确认。
+     * 不做键盘焦点陷阱，Esc 与点遮罩都能关。
+     */
+    function OpsConfirmDialog({ t, op, confirm, values, onCancel, onConfirm }) {
+      const [reason, setReason] = useState('')
+      // 有预览就先当加载中，避免首帧按钮可点、预览数字还没到就确认
+      const [preview, setPreview] = useState(() => (confirm.preview ? { loading: true } : null))
+      const needReason = confirm.requireReason === true
+      const previewLoading = Boolean(preview && preview.loading)
+      const canConfirm = (!needReason || reason.trim() !== '') && !previewLoading
+
+      useEffect(() => {
+        const onKey = (event) => {
+          if (event.key === 'Escape') onCancel()
+        }
+        document.addEventListener('keydown', onKey)
+        return () => document.removeEventListener('keydown', onKey)
+      }, [onCancel])
+
+      useEffect(() => {
+        const spec = confirm.preview
+        if (!spec) return undefined
+        let abandoned = false
+        setPreview({ loading: true })
+        postJSON(spec.endpoint, fillPreviewBody(spec.body, op, values))
+          .then((payload) => {
+            if (abandoned) return
+            const source = pickPath(payload, spec.showPath)
+            const rows = (spec.show || []).map((key) => ({
+              key,
+              value: source && typeof source === 'object' ? source[key] : undefined,
+            }))
+            setPreview({ rows })
+          })
+          .catch((e) => {
+            if (!abandoned) setPreview({ error: e.message })
+          })
+        return () => { abandoned = true }
+      }, [confirm, op, values])
+
+      return h('div', {
+        className: 'tl-ops-modal',
+        onClick: (event) => {
+          if (event.target === event.currentTarget) onCancel()
+        },
+      },
+        h('div', { className: 'tl-ops-dialog', role: 'dialog', 'aria-modal': 'true' },
+          h('div', { className: 'tl-ops-dialog-t' }, confirm.title || t('opsConfirm')),
+          confirm.hint ? h('div', { className: 'tl-ops-note' }, confirm.hint) : null,
+
+          preview
+            ? h('div', { className: 'tl-ops-preview' },
+              h('div', { className: 'tl-ops-lbl' }, t('opsPreviewTitle')),
+              preview.loading
+                ? h('div', { className: 'tl-ops-hint' }, t('opsPreviewLoading'))
+                : preview.error
+                  ? h('div', { className: 'tl-ops-err', style: { marginTop: 4 } }, preview.error)
+                  : h('div', { className: 'tl-ops-kv' }, preview.rows.map((row) => [
+                    h('div', { key: `k-${row.key}`, className: 'tl-ops-kv-k' }, row.key),
+                    h('div', { key: `v-${row.key}`, className: 'tl-ops-kv-v' }, opsScalar(row.value)),
+                  ])))
+            : null,
+
+          needReason
+            ? h('label', { className: 'tl-ops-field' },
+              h('span', { className: 'tl-ops-lbl' }, t('opsReason')),
+              h('input', {
+                className: 'tl-input',
+                value: reason,
+                placeholder: t('opsReasonRequired'),
+                onChange: (event) => setReason(event.target.value),
+              }),
+              h('span', { className: 'tl-ops-hint' }, t('opsReasonRequired')))
+            : null,
+
+          h('div', { className: 'tl-ops-foot' },
+            h('button', {
+              className: 'tl-btn',
+              disabled: !canConfirm,
+              onClick: () => onConfirm(reason.trim()),
+            }, t('opsConfirm')),
+            h('button', { className: 'tl-btn', onClick: onCancel }, t('opsCancel')))))
+    }
+
+    /**
+     * 操作台页签。操作清单由后端给，前端只按字段声明渲染控件。
+     * 每条操作自己持有表单值、执行中状态、结果与错误，互不影响。
+     */
+    function OpsTab({ t, onChanged }) {
+      const [data, setData] = useState(null)
+      const [overview, setOverview] = useState(null)
+      const [error, setError] = useState(null)
+      const [loading, setLoading] = useState(true)
+      const [group, setGroup] = useState('')
+      const [values, setValues] = useState({})
+      const [busy, setBusy] = useState({})
+      const [results, setResults] = useState({})
+      const [errors, setErrors] = useState({})
+      const [dialog, setDialog] = useState(null)
+      const [archOpen, setArchOpen] = useState(false)
+      const [restoring, setRestoring] = useState('')
+      const [archError, setArchError] = useState(null)
+
+      const load = useCallback(() => {
+        setError(null)
+        setLoading(true)
+        get('/operations')
+          .then((payload) => {
+            setData(payload)
+            // 只给没见过的操作铺初值，已有输入在刷新后保留
+            setValues((prev) => {
+              const next = {}
+              for (const op of payload.operations || []) {
+                next[op.id] = prev[op.id] || opsDefaults(op)
+              }
+              return next
+            })
+          })
+          .catch((e) => setError(e.message))
+          .finally(() => setLoading(false))
+        get('/overview')
+          .then(setOverview)
+          .catch(() => setOverview(null))
+      }, [])
+
+      useEffect(() => { load() }, [load])
+
+      const setOne = (setter, id, value) => {
+        setter((prev) => ({ ...prev, [id]: value }))
+      }
+
+      const setFieldValue = (op, key, value) => {
+        setValues((prev) => {
+          const current = prev[op.id] || opsDefaults(op)
+          return { ...prev, [op.id]: { ...current, [key]: value } }
+        })
+      }
+
+      const runRequest = (op, body) => {
+        setOne(setBusy, op.id, true)
+        setOne(setErrors, op.id, null)
+        setOne(setResults, op.id, null)
+        postJSON(op.endpoint, body)
+          .then((payload) => {
+            setOne(setResults, op.id, payload)
+            if (onChanged) onChanged()
+          })
+          .catch((e) => setOne(setErrors, op.id, e.message))
+          .finally(() => setOne(setBusy, op.id, false))
+      }
+
+      const startRun = (op, opValues) => {
+        const built = buildOpsBody(op, opValues)
+        if (built.missing) {
+          setOne(setErrors, op.id, `${t('opsHintFields')}：${built.missing.join(' / ')}`)
+          return
+        }
+        if (built.error) {
+          setOne(setErrors, op.id, built.error)
+          return
+        }
+        setOne(setErrors, op.id, null)
+        // 生产属性核验在预览模式（dryRun 为 true）下不写数据，不用确认
+        const skipConfirm = !op.confirm || (op.id === 'production' && opValues.dryRun === true)
+        if (skipConfirm) {
+          runRequest(op, built.body)
+          return
+        }
+        setDialog({ op, confirm: op.confirm, values: { ...opValues } })
+      }
+
+      const confirmRun = (reason) => {
+        if (!dialog) return
+        const built = buildOpsBody(dialog.op, dialog.values)
+        const target = dialog.op
+        setDialog(null)
+        if (!built.body) {
+          setOne(setErrors, target.id, built.error || t('error'))
+          return
+        }
+        const body = { ...built.body }
+        if (dialog.confirm.requireReason === true) body.reason = reason
+        runRequest(target, body)
+      }
+
+      const restore = (batchId) => {
+        setRestoring(batchId)
+        setArchError(null)
+        postJSON('/batch-unarchive', { batchId })
+          .then(() => {
+            load()
+            if (onChanged) onChanged()
+          })
+          .catch((e) => setArchError(e.message))
+          .finally(() => setRestoring(''))
+      }
+
+      const renderKv = (value) => {
+        if (value === null || value === undefined) {
+          return h('div', { className: 'tl-ops-kv-v' }, '—')
+        }
+        if (typeof value !== 'object') {
+          return h('div', { className: 'tl-ops-kv' },
+            h('div', { className: 'tl-ops-kv-k' }, 'value'),
+            h('div', { className: 'tl-ops-kv-v' }, String(value)))
+        }
+        const entries = Array.isArray(value)
+          ? value.map((item, index) => [String(index), item])
+          : Object.keys(value).map((key) => [key, value[key]])
+        return h('div', { className: 'tl-ops-kv' }, entries.map(([key, item]) => [
+          h('div', { key: `k-${key}`, className: 'tl-ops-kv-k' }, key),
+          h('div', { key: `v-${key}`, className: 'tl-ops-kv-v' },
+            item !== null && typeof item === 'object'
+              ? h('pre', null, JSON.stringify(item, null, 2))
+              : opsScalar(item)),
+        ]))
+      }
+
+      const renderResult = (op, payload) => {
+        const spec = op.result || { kind: 'json' }
+        let content
+        if (spec.kind === 'text') {
+          content = h('div', { className: 'tl-ops-kv-v' },
+            opsScalar(spec.key ? payload[spec.key] : payload))
+        } else if (spec.kind === 'object') {
+          content = renderKv(spec.key ? payload[spec.key] : payload)
+        } else {
+          content = h('pre', null, JSON.stringify(payload, null, 2))
+        }
+        return h('div', { className: 'tl-ops-result' },
+          h('div', { className: 'tl-ops-lbl', style: { marginBottom: 6 } }, t('opsResult')),
+          content)
+      }
+
+      const renderControl = (op, field, value) => {
+        if (field.type === 'checkbox') {
+          return h('input', {
+            type: 'checkbox',
+            checked: value === true,
+            onChange: (event) => setFieldValue(op, field.key, event.target.checked),
+          })
+        }
+        if (field.type === 'select') {
+          return h('select', {
+            className: 'tl-select',
+            value,
+            onChange: (event) => setFieldValue(op, field.key, event.target.value),
+          },
+            field.required ? null : h('option', { value: '' }, '—'),
+            (field.options || []).map((option) => h('option', {
+              key: option.value,
+              value: option.value,
+            }, option.label)))
+        }
+        if (field.type === 'json') {
+          return h('textarea', {
+            className: 'tl-input tl-ops-json',
+            value,
+            placeholder: field.placeholder || '',
+            spellCheck: false,
+            onChange: (event) => setFieldValue(op, field.key, event.target.value),
+          })
+        }
+        if (field.type === 'number') {
+          return h('input', {
+            className: 'tl-input',
+            type: 'number',
+            value,
+            placeholder: field.placeholder || '',
+            min: field.min === undefined ? undefined : field.min,
+            max: field.max === undefined ? undefined : field.max,
+            onChange: (event) => setFieldValue(op, field.key, event.target.value),
+          })
+        }
+        return h('input', {
+          className: 'tl-input',
+          type: 'text',
+          value,
+          placeholder: field.placeholder || '',
+          onChange: (event) => setFieldValue(op, field.key, event.target.value),
+        })
+      }
+
+      const renderForm = (op, opValues) => {
+        const fields = op.fields || []
+        if (op.submit === 'raw') {
+          const field = fields[0] || { key: 'body', label: 'body' }
+          return h('div', { className: 'tl-ops-form' },
+            h('label', { className: 'tl-ops-field', style: { gridColumn: '1/-1' } },
+              h('span', { className: 'tl-ops-lbl' }, field.label || field.key),
+              renderControl(op, field, opValues[field.key] === undefined ? '' : opValues[field.key]),
+              field.hint ? h('span', { className: 'tl-ops-hint' }, field.hint) : null))
+        }
+        return h('div', { className: 'tl-ops-form' }, fields.map((field) =>
+          h('label', { key: field.key, className: 'tl-ops-field' },
+            h('span', { className: 'tl-ops-lbl' }, field.required ? `${field.label} *` : field.label),
+            renderControl(op, field, opValues[field.key] === undefined ? '' : opValues[field.key]),
+            field.hint ? h('span', { className: 'tl-ops-hint' }, field.hint) : null)))
+      }
+
+      if (error) {
+        return h('div', null,
+          h('div', { className: 'tl-err' }, `${t('error')}：${error}`),
+          h('div', { style: { marginTop: 10 } },
+            h('button', { className: 'tl-btn', onClick: load }, t('retry'))))
+      }
+      if (loading && !data) return h(Empty, { t: t('loading') })
+      if (!data) return h(Empty, { t: t('loading') })
+
+      const groups = data.groups || []
+      const operations = data.operations || []
+      const activeGroup = group || (groups[0] ? groups[0].id : '')
+      const visible = operations.filter((op) => op.group === activeGroup)
+      const batches = (overview && overview.batches) || []
+      // 后端还没给 archived 字段时不显示归档区，免得显示一个永远空的分组
+      const hasArchiveField = batches.some((batch) => batch && Object.prototype.hasOwnProperty.call(batch, 'archived'))
+      const archived = hasArchiveField ? batches.filter((batch) => batch.archived === true) : null
+      // 「恢复」这个动作本身也是清单里的一条操作，按钮文字直接取它的标题
+      const restoreLabel = (operations.find((op) => op.id === 'batch-unarchive') || {}).title || t('opsSubmit')
+
+      return h('div', null,
+        h('div', { className: 'tl-ops-grps' }, groups.map((item) => h('button', {
+          key: item.id,
+          className: 'tl-ops-grp',
+          'data-active': activeGroup === item.id ? 'true' : 'false',
+          onClick: () => setGroup(item.id),
+        }, item.label))),
+
+        visible.length === 0
+          ? h(Empty, { t: t('opsGroupEmpty') })
+          : h('div', { className: 'tl-ops-list' }, visible.map((op) => {
+            const opValues = values[op.id] || opsDefaults(op)
+            const running = busy[op.id] === true
+            const cardError = errors[op.id]
+            const result = results[op.id]
+            return h('div', { key: op.id, className: 'tl-ops-card' },
+              h('div', { className: 'tl-ops-card-h' },
+                h('span', { className: 'tl-ops-card-t' }, op.title),
+                h(Tag, { tone: 'idle' }, op.endpoint),
+                op.method ? h(Tag, { tone: 'idle' }, op.method) : null),
+              op.note ? h('div', { className: 'tl-ops-note' }, op.note) : null,
+              h('div', { className: 'tl-ops-hint', style: { marginBottom: 6 } },
+                op.submit === 'raw' ? t('opsHintRaw') : t('opsHintFields')),
+              renderForm(op, opValues),
+              h('div', { className: 'tl-ops-foot' },
+                h('button', {
+                  className: 'tl-btn',
+                  disabled: running,
+                  onClick: () => startRun(op, opValues),
+                }, running ? t('opsRunning') : t('opsSubmit'))),
+              cardError ? h('div', { className: 'tl-ops-err' }, cardError) : null,
+              result ? renderResult(op, result) : null)
+          })),
+
+        archived
+          ? h('div', { className: 'tl-ops-arch' },
+            h('button', { className: 'tl-btn', onClick: () => setArchOpen((open) => !open) },
+              `${t('opsArchived')}（${archived.length}）`),
+            archError ? h('div', { className: 'tl-ops-err' }, archError) : null,
+            archOpen
+              ? h('div', { style: { marginTop: 10 } },
+                archived.length === 0
+                  ? h('div', { className: 'tl-ops-hint' }, t('empty'))
+                  : archived.map((batch) => h('div', { key: batch.id, className: 'tl-ops-arch-row' },
+                    h('span', { className: 'tl-mono' }, batch.id),
+                    h('span', null, batch.name || '—'),
+                    batch.archiveNote
+                      ? h('span', { className: 'tl-ops-hint' },
+                        `${t('opsArchiveNote')}：${batch.archiveNote}`)
+                      : null,
+                    // 批次记录里目前不带账户数，后端补了 accountCount 才显示这一格
+                    Number.isFinite(batch.accountCount)
+                      ? h('span', { className: 'tl-ops-hint' },
+                        t('opsAccountsUnder').replace('{n}', batch.accountCount))
+                      : null,
+                    h('span', { className: 'tl-spacer' }),
+                    h('button', {
+                      className: 'tl-btn',
+                      disabled: restoring === batch.id,
+                      onClick: () => restore(batch.id),
+                    }, restoreLabel))))
+              : null)
+          : null,
+
+        dialog
+          ? h(OpsConfirmDialog, {
+            t,
+            op: dialog.op,
+            confirm: dialog.confirm,
+            values: dialog.values,
+            onCancel: () => setDialog(null),
+            onConfirm: confirmRun,
+          })
+          : null)
+    }
+
     // ---------- 主面板 ----------
 
     function Panel() {
@@ -1595,6 +2209,7 @@ window.__ModuleLoader__.load({
         pipeline: ['docTitle', 'docSub'],
         score: ['docTitle2', 'docSub2'],
         people: ['docTitle3', 'docSub3'],
+        ops: ['docTitle4', 'docSub4'],
       }[tab] || ['docTitle', 'docSub']
 
       return h('div', { className: 'tl-root' },
@@ -1612,8 +2227,12 @@ window.__ModuleLoader__.load({
             'aria-label': t('batch'),
           },
             h('option', { value: '' }, t('allBatches')),
-            (overview?.batches || []).map((batch) => h('option', { key: batch.id, value: batch.id },
-              `${batch.id} · ${batch.name}`))),
+            // 归档批次不进顶部筛选：归档就是让列表清净，要看它们去操作台的已归档区。
+            // 账户本身没被藏起来，选「全部批次」仍然看得到，统计也不变。
+            (overview?.batches || [])
+              .filter((batch) => batch.archived !== true)
+              .map((batch) => h('option', { key: batch.id, value: batch.id },
+                `${batch.id} · ${batch.name}`))),
           h('button', {
             className: 'tl-btn',
             onClick: () => setTick((n) => n + 1),
@@ -1625,7 +2244,7 @@ window.__ModuleLoader__.load({
             : null),
 
         h('div', { className: 'tl-tabs' },
-          [['pipeline', 'tabPipeline'], ['score', 'tabScore'], ['people', 'tabPeople']]
+          [['pipeline', 'tabPipeline'], ['score', 'tabScore'], ['people', 'tabPeople'], ['ops', 'tabOps']]
             .map(([key, labelKey]) => h('button', {
               key,
               className: 'tl-tab',
@@ -1649,7 +2268,9 @@ window.__ModuleLoader__.load({
           !error && tab === 'people'
             ? h(PeopleTab, {
               t, batchId, openAccountId, onConsumeOpen: consumeOpen, onOpenAccount: openAccount, tick,
-            }) : null))
+            }) : null,
+          !error && tab === 'ops'
+            ? h(OpsTab, { t, onChanged: () => setTick((n) => n + 1) }) : null))
     }
 
     // ---------- 图标 ----------

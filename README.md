@@ -18,6 +18,7 @@ DSH（DeepSeek Harness）插件，把外贸客户开发从「按 HS 编码批量
     ├── cordis.patch.yml        插入点
     ├── lib/                    Host 与 Client 代码
     ├── scripts/                采集脚本、数据播种、迁移脚本
+    ├── run-tests.mjs           跑全部套件（cwd 须为 plugin/）
     └── test/                   测试套件
 ```
 
@@ -58,7 +59,9 @@ plugin_manager install_bundle target=<本仓库>/plugin
 ```powershell
 $node = $env:DSH_NODE_EXECUTABLE
 $env:ELECTRON_RUN_AS_NODE = '1'
-& $node plugin/test/smoke.mjs
+cd plugin
+& $node run-tests.mjs        # 跑全部套件
+& $node test/smoke.mjs       # 只跑一个
 ```
 
 套件清单与项数见 `14-开发文档.md` §七。

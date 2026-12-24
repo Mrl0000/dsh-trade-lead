@@ -1,6 +1,6 @@
 // Host 插件加载测试：用假的 ctx 调用 apply，验证路由与工具都注册上了。
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -71,6 +71,13 @@ await test('注册了 /trade-lead 前缀路由', () => {
   assert.equal(routes[0].kind, 'prefix')
   assert.equal(routes[0].path, '/trade-lead')
   assert.equal(typeof routes[0].handler, 'function')
+})
+
+await test('操作台三条归档路由仍在 /trade-lead 下注册', async () => {
+  const source = await readFile(new URL('../lib/index.js', import.meta.url), 'utf8')
+  for (const path of ['/operations', '/batch-archive', '/batch-unarchive']) {
+    assert.ok(source.includes(`'${path}'`), `index.js 里找不到路由 ${path}`)
+  }
 })
 
 await test('注册了 23 个 Agent 工具', () => {

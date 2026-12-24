@@ -2,6 +2,7 @@
 import { resolveConfig } from './config.js'
 import { TradeLeadService } from './service.js'
 import { buildToolDefinitions } from './tools.js'
+import { buildOperations } from './operations.js'
 import { DEFAULT_SCORING } from './scoring.js'
 
 export const name = 'dsh-trade-lead'
@@ -267,6 +268,32 @@ export function apply(ctx, rawConfig) {
           result.summary = await service.scoreBatch()
         }
         json(res, 200, { ok: true, result })
+        return
+      }
+
+      if (method === 'GET' && path === '/operations') {
+        const context = await service.operationContext()
+        json(res, 200, { ok: true, ...buildOperations(context) })
+        return
+      }
+
+      if (method === 'POST' && path === '/batch-archive') {
+        const body = await readBody(req)
+        if (!body.batchId) {
+          json(res, 400, { ok: false, error: '缺少 batchId' })
+          return
+        }
+        json(res, 200, { ok: true, result: await service.archiveBatch(body.batchId, body.note) })
+        return
+      }
+
+      if (method === 'POST' && path === '/batch-unarchive') {
+        const body = await readBody(req)
+        if (!body.batchId) {
+          json(res, 400, { ok: false, error: '缺少 batchId' })
+          return
+        }
+        json(res, 200, { ok: true, result: await service.unarchiveBatch(body.batchId) })
         return
       }
 

@@ -1,3 +1,5 @@
+// 跑全部测试套件。cwd 必须是 plugin 目录：
+//   $env:ELECTRON_RUN_AS_NODE='1'; & $env:DSH_NODE_EXECUTABLE run-tests.mjs
 import { readdirSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 

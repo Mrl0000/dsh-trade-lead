@@ -4,7 +4,9 @@ import { Store } from './store.js'
 import {
   STAGE_INFO, STAGES, STAGE_EXCLUDED,
   classifyEmailType, classifyFunctionTags, suggestDecisionMaker, hasTag,
-  FUNCTION_TAGS, RELATIONSHIPS,
+  FUNCTION_TAGS, FUNCTION_TAG_INFO,
+  RELATIONSHIPS, RELATIONSHIP_INFO,
+  EMAIL_TYPES, VERIFY_STATUSES, CHANNELS, DELIVERY_STATUSES,
   normalizeHsCode, normalizeDomain,
   isoNow, daysBetween, isStale, channelTrust, CONTACT_CHANNELS,
   REACH_CHANNELS, reachValue,
@@ -374,6 +376,10 @@ export class TradeLeadService {
         windowTo: input.windowTo || '',
         createdAt: now,
         note: input.note || '',
+        // 归档位一开始就写上，读的地方不用再判 undefined。
+        // 老批次没有这两个字段，按「未归档」处理（Boolean(undefined) 为 false）。
+        archivedAt: null,
+        archiveNote: '',
         provenance: prov
           ? {
             site: String(prov.site || 'huisi'),
@@ -390,7 +396,11 @@ export class TradeLeadService {
 
   async listBatches() {
     const state = await this.store.read()
-    return Object.values(state.batches).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    return Object.values(state.batches)
+      // 展开一层再补 archived：直接返回 state 里的对象会让调用方拿到内部引用，
+      // 前端顺手改了这个字段写盘就带上去了。
+      .map((batch) => ({ ...batch, archived: Boolean(batch.archivedAt) }))
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
   }
 
   // ---------- 导入原始行 → 账户（S1 → S2） ----------
@@ -2333,6 +2343,109 @@ export class TradeLeadService {
       rules: categories,
       suspicious: suspectRules(),
     }
+  }
+
+  // ---------- 操作台 ----------
+  //
+  // 归档只给批次打一个时间戳，不动账户、不动 account.batchId、不动任何统计。
+  //
+  // 归档不变量：dashboard / kpi / scoreBatch / scorecard / crawlStatus / importRows /
+  // cleanBatch / createCrawlPlan 一律不加归档过滤。归档是整理动作，不是权限控制；
+  // 账户已有 excluded 状态，再叠一层"看不见"的机制，排查数据时两套隐藏规则会混在一起，
+  // 说不清一条账户到底是被排除还是被归档盖住了。已归档批次仍可被 batchId 显式查询，
+  // 仍计入全量统计。
+
+  /** 操作台下拉选项：一次读全，值统一是 [{value,label}]。 */
+  async operationContext() {
+    const state = await this.store.read()
+    const batches = Object.values(state.batches || {})
+    const lineOptions = Object.entries(this.config.productLines || {})
+      .map(([key, line]) => ({ value: key, label: line?.label || key }))
+
+    const toBatchOption = (batch) => ({
+      value: batch.id,
+      label: `${batch.id} · ${batch.name || ''}`,
+    })
+
+    // 已排除的账户也进下拉，并在标签上标出来。
+    // 早先这里把 excluded 过滤掉了，可是 advanceStage 允许 excluded → S2 复活，
+    // 一过滤就等于界面上把复活这条路堵死，只能靠工具端或手改 state。
+    // 排除是打标记不删数据，那就得留一个能把它捞回来的入口。
+    const accounts = Object.values(state.accounts || {})
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .map((account) => ({
+        value: account.id,
+        label: account.stage === STAGE_EXCLUDED
+          ? `${account.id} · ${account.name || ''}（${STAGE_INFO[STAGE_EXCLUDED]?.label || '已排除'}）`
+          : `${account.id} · ${account.name || ''}`,
+      }))
+
+    return {
+      productLines: lineOptions,
+      batches: batches.filter((batch) => !batch.archivedAt).map(toBatchOption),
+      archivedBatches: batches.filter((batch) => Boolean(batch.archivedAt)).map(toBatchOption),
+      accounts,
+      stages: [...STAGES, STAGE_EXCLUDED].map((key) => ({
+        value: key,
+        label: STAGE_INFO[key]?.label || key,
+      })),
+      verifyStatuses: VERIFY_STATUSES.map((key) => ({ value: key, label: key })),
+      functionTags: FUNCTION_TAGS.map((key) => ({
+        value: key,
+        label: FUNCTION_TAG_INFO[key]?.label || key,
+      })),
+      relationships: RELATIONSHIPS.map((key) => ({
+        value: key,
+        label: RELATIONSHIP_INFO[key]?.label || key,
+      })),
+      deliveryStatuses: DELIVERY_STATUSES.map((key) => ({ value: key, label: key })),
+      channels: CHANNELS.map((key) => ({ value: key, label: key })),
+      emailTypes: EMAIL_TYPES.map((key) => ({ value: key, label: key })),
+    }
+  }
+
+  /** 归档批次。已归档的再归档不改时间戳，返回 changed:false。 */
+  async archiveBatch(batchId, note) {
+    return this.store.mutate((state) => {
+      const batch = state.batches[batchId]
+      if (!batch) throw new Error(`批次不存在：${batchId}`)
+      const accounts = Object.values(state.accounts)
+        .filter((account) => account.batchId === batchId).length
+      const changed = !batch.archivedAt
+      if (changed) {
+        batch.archivedAt = isoNow()
+        batch.archiveNote = String(note || '')
+      }
+      return {
+        batchId,
+        archivedAt: batch.archivedAt,
+        note: batch.archiveNote || '',
+        accounts,
+        changed,
+      }
+    })
+  }
+
+  /** 恢复批次。未归档的再恢复不写盘，返回 changed:false。 */
+  async unarchiveBatch(batchId) {
+    return this.store.mutate((state) => {
+      const batch = state.batches[batchId]
+      if (!batch) throw new Error(`批次不存在：${batchId}`)
+      const accounts = Object.values(state.accounts)
+        .filter((account) => account.batchId === batchId).length
+      const changed = Boolean(batch.archivedAt)
+      if (changed) {
+        batch.archivedAt = null
+        batch.archiveNote = ''
+      }
+      return {
+        batchId,
+        archivedAt: batch.archivedAt || null,
+        note: batch.archiveNote || '',
+        accounts,
+        changed,
+      }
+    })
   }
 
   /** 产品线清单与评分卡摘要：回答"换产品线评分标准会怎么变"。 */
