@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外贸客户开发 · 界面调整原型</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --line:#e4e6eb; --line-soft:#eef0f3;
+  --ink:#1d2129; --ink-2:#4e5969; --ink-3:#86909c;
+  --accent:#2b5cff; --accent-soft:#eef2ff;
+  --a:#00b42a; --b:#2b5cff; --c:#ff7d00; --d:#86909c;
+  --warn:#ff7d00; --ok:#00b42a;
+  --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+
+/* ── 头部 ── */
+.top{background:var(--card);border-bottom:1px solid var(--line);padding:18px 28px 0}
+.title{font-size:16px;font-weight:600;letter-spacing:.2px}
+.sub{color:var(--ink-3);font-size:12px;margin-top:4px}
+.bar{display:flex;align-items:center;gap:10px;margin:14px 0 0;flex-wrap:wrap}
+.lbl{font-size:12px;color:var(--ink-3)}
+.ro{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;
+  border:1px solid var(--line);border-radius:6px;background:#fafbfc;color:var(--ink-2);font-size:13px}
+.ro .dot{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+select{height:30px;padding:0 26px 0 10px;border:1px solid var(--line);border-radius:6px;
+  background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%2386909c'/></svg>") no-repeat right 9px center;
+  font-size:13px;appearance:none;cursor:pointer;min-width:180px;color:var(--ink)}
+select:focus{outline:none;border-color:var(--accent)}
+.ghost{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:6px;
+  background:#fff;font-size:13px;cursor:pointer;color:var(--ink-2)}
+.ghost:hover{border-color:#c9cdd4;color:var(--ink)}
+.stamp{font-size:12px;color:var(--ink-3);margin-left:auto}
+
+/* ── 页签 ── */
+.tabs{display:flex;gap:2px;margin-top:14px}
+.tab{padding:9px 16px 11px;border:none;background:none;cursor:pointer;font-size:14px;
+  color:var(--ink-2);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.tab .pin{display:inline-block;margin-left:6px;font-size:10px;padding:1px 5px;border-radius:3px;
+  background:var(--accent-soft);color:var(--accent);vertical-align:2px;font-weight:500}
+
+main{padding:20px 28px 40px}
+
+/* ── 通用卡片 ── */
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.pad{padding:16px 18px}
+.h{font-size:13px;font-weight:600;margin:0 0 2px}
+.hint{font-size:12px;color:var(--ink-3)}
+
+/* ── 流水线看板 ── */
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  display:flex;flex-direction:column;min-height:150px}
+.col-h{padding:11px 13px 9px;border-bottom:1px solid var(--line-soft);
+  display:flex;align-items:baseline;gap:7px}
+.col-h b{font-size:13px;font-weight:600}
+.col-h em{font-style:normal;font-size:11px;color:var(--ink-3)}
+.col-h .n{margin-left:auto;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.col-b{padding:9px;display:flex;flex-direction:column;gap:6px;flex:1}
+.mini{background:#fafbfc;border:1px solid var(--line-soft);border-radius:6px;padding:7px 9px;
+  font-size:12px;line-height:1.4;cursor:pointer}
+.mini:hover{border-color:#c9cdd4;background:#fff}
+.mini .nm{display:block;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .mt{display:flex;gap:6px;margin-top:3px;color:var(--ink-3);font-size:11px}
+.empty{padding:16px 10px;text-align:center;color:#c2c7cf;font-size:12px}
+
+/* ── 画像评分卡 ── */
+.pools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.pool{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:15px 16px}
+.pool-top{display:flex;align-items:flex-start;gap:10px}
+.badge{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;
+  font-weight:700;font-size:15px;flex:none}
+.badge.A{background:#e8ffea;color:var(--a)}
+.badge.B{background:#eef2ff;color:var(--b)}
+.badge.C{background:#fff7e8;color:var(--c)}
+.badge.D{background:#f2f3f5;color:var(--d)}
+.pool-n{font-size:24px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.pool-t{font-size:12px;color:var(--ink-3);margin-top:1px}
+.pool-bar{height:5px;background:var(--line-soft);border-radius:3px;margin:12px 0 10px;overflow:hidden}
+.pool-bar i{display:block;height:100%;border-radius:3px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:11px;padding:2px 7px;border-radius:4px;background:#f2f3f5;color:var(--ink-2);
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.chip:hover{background:#e8eaed}
+
+/* ── 关键人档案 ── */
+.lead-wrap{display:flex;gap:14px;align-items:flex-start}
+.lead-main{flex:1;min-width:0}
+.filters{display:flex;gap:9px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:200px;max-width:320px}
+.search input{width:100%;height:32px;padding:0 10px 0 30px;border:1px solid var(--line);
+  border-radius:6px;font-size:13px;background:#fff}
+.search input:focus{outline:none;border-color:var(--accent)}
+.search svg{position:absolute;left:9px;top:9px;opacity:.45}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#fafbfc;border-bottom:1px solid var(--line);padding:9px 12px;
+  text-align:left;font-weight:500;font-size:12px;color:var(--ink-2);white-space:nowrap}
+tbody td{padding:11px 12px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#fafbff}
+tbody tr.on td{background:var(--accent-soft)}
+tbody tr:last-child td{border-bottom:none}
+.co{font-weight:500;color:var(--ink)}
+.co small{display:block;font-weight:400;color:var(--ink-3);font-size:11px;margin-top:1px}
+.cap{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 8px;border-radius:4px}
+.cap.mail{background:#e8ffea;color:#0d7a1f}
+.cap.social{background:#eef2ff;color:#1d4ed8}
+.cap.li{background:#e8f3ff;color:#0b62c4}
+.cap.none{background:#f2f3f5;color:var(--ink-3)}
+.src{display:flex;gap:4px;flex-wrap:wrap}
+.src span{font-size:11px;padding:1px 6px;border-radius:3px;background:#f2f3f5;color:var(--ink-2)}
+.mono{font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+.st{font-size:12px;color:var(--warn);background:#fff7e8;padding:2px 8px;border-radius:4px;white-space:nowrap}
+
+/* ── 右侧抽屉 ── */
+.drawer{width:0;overflow:hidden;transition:width .18s ease;flex:none}
+.drawer.open{width:430px}
+.drawer-in{width:430px;background:var(--card);border:1px solid var(--line);
+  border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.dr-top{padding:14px 16px;border-bottom:1px solid var(--line-soft);position:relative}
+.dr-close{position:absolute;right:10px;top:10px;width:26px;height:26px;border:none;
+  background:none;cursor:pointer;color:var(--ink-3);font-size:17px;line-height:1;border-radius:5px}
+.dr-close:hover{background:#f2f3f5;color:var(--ink)}
+.dr-name{font-size:14px;font-weight:600;line-height:1.35;padding-right:26px}
+.dr-meta{font-size:12px;color:var(--ink-3);margin-top:5px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dr-acts{display:flex;gap:7px;margin-top:11px}
+.primary{height:28px;padding:0 12px;border:1px solid var(--accent);border-radius:6px;
+  background:var(--accent);color:#fff;font-size:12px;cursor:pointer}
+.primary:hover{filter:brightness(1.06)}
+.dr-tabs{display:flex;border-bottom:1px solid var(--line-soft);padding:0 8px}
+.dr-tab{padding:9px 12px;border:none;background:none;cursor:pointer;font-size:13px;
+  color:var(--ink-2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.dr-tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.dr-body{padding:14px 16px;max-height:calc(100vh - 250px);overflow:auto}
+
+/* 概况模块 */
+.kv{display:grid;grid-template-columns:76px 1fr;gap:8px 12px;font-size:13px}
+.kv dt{color:var(--ink-3);font-size:12px;padding-top:1px}
+.kv dd{margin:0;color:var(--ink);word-break:break-all}
+.sect{margin:16px 0 8px;font-size:12px;font-weight:600;color:var(--ink-2);
+  display:flex;align-items:center;gap:7px}
+.sect:first-child{margin-top:0}
+.sect:after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.dots{display:flex;gap:3px}
+.dots i{width:13px;height:4px;border-radius:2px;background:var(--line)}
+.dots i.f{background:var(--ok)}
+
+/* 联系人模块 */
+.ct{border:1px solid var(--line-soft);border-radius:8px;padding:11px 12px;margin-bottom:9px}
+.ct-h{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.ct-n{font-size:13px;font-weight:600}
+.ct-t{font-size:12px;color:var(--ink-3);flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.ct-sc{font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink-2);flex:none}
+.tag{font-size:10px;padding:1px 5px;border-radius:3px;font-weight:500}
+.tag.purchasing{background:#eef2ff;color:#1d4ed8}
+.tag.decision{background:#e8ffea;color:#0d7a1f}
+.tag.technical{background:#f5e8ff;color:#7a1fc4}
+.tag.user_dept{background:#e8f7ff;color:#0469ad}
+.tag.company_window{background:#fff7e8;color:#a25a00}
+.ct-row{display:flex;gap:6px;align-items:center;margin-top:7px;font-size:12px;
+  color:var(--ink-2);flex-wrap:wrap}
+.mail-pill{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border-radius:4px;
+  background:#fafbfc;border:1px solid var(--line-soft);font-size:11px;word-break:break-all}
+.vd{font-size:10px;padding:0 4px;border-radius:3px}
+.vd.smtp_valid,.vd.mx_ok{background:#e8ffea;color:#0d7a1f}
+.vd.catchall{background:#eef2ff;color:#1d4ed8}
+.vd.timeout{background:#fff7e8;color:#a25a00}
+.vd.smtp_invalid,.vd.hard_bounce{background:#ffece8;color:#cb2634}
+.vd.unverified{background:#f2f3f5;color:var(--ink-3)}
+.dm{font-size:11px;padding:1px 6px;border-radius:3px}
+.dm.yes{background:#e8ffea;color:#0d7a1f}
+.dm.no{background:#ffece8;color:#cb2634}
+.dm.mid{background:#fff7e8;color:#a25a00}
+
+/* 跟进模块 */
+.tl{position:relative;padding-left:16px}
+.tl:before{content:"";position:absolute;left:3px;top:4px;bottom:4px;width:1px;background:var(--line)}
+.tl-i{position:relative;margin-bottom:14px}
+.tl-i:before{content:"";position:absolute;left:-16px;top:5px;width:7px;height:7px;
+  border-radius:50%;background:#fff;border:2px solid var(--line)}
+.tl-i.done:before{border-color:var(--ok)}
+.tl-d{font-size:12px;color:var(--ink);font-weight:500}
+.tl-m{font-size:11px;color:var(--ink-3);margin-top:2px}
+.note{background:#fafbfc;border:1px dashed var(--line);border-radius:8px;
+  padding:20px 16px;text-align:center;color:var(--ink-3);font-size:12px;line-height:1.7}
+
+/* 来源模块 */
+.ev{border-left:2px solid var(--line);padding:0 0 14px 12px;position:relative}
+.ev:last-child{padding-bottom:0}
+.ev:before{content:"";position:absolute;left:-4px;top:4px;width:6px;height:6px;
+  border-radius:50%;background:var(--line)}
+.ev.strong:before{background:var(--ok)}
+.ev.medium:before{background:var(--accent)}
+.ev-h{display:flex;align-items:center;gap:7px;font-size:12px;flex-wrap:wrap}
+.ev-h b{font-weight:600}
+.ev-h em{font-style:normal;font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ev-u{font-size:11px;color:var(--accent);word-break:break-all;margin-top:3px}
+.ev-n{font-size:11px;color:var(--ink-3);margin-top:3px;line-height:1.6}
+
+/* 说明条 */
+.callout{display:flex;gap:9px;align-items:flex-start;background:#fffdf5;border:1px solid #ffe4ba;
+  border-radius:8px;padding:10px 13px;font-size:12px;color:#8a5a00;line-height:1.6;margin-bottom:14px}
+.callout b{font-weight:600}
+.callout .ic{flex:none;font-weight:700}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="title">外贸客户开发</div>
+  <div class="sub">批次 → 账户 → 决策人 → 触达</div>
+
+  <div class="bar">
+    <span class="lbl">产品线</span>
+    <div class="ro"><i class="dot"></i><span id="lineName">SATA 固态硬盘</span></div>
+    <span class="lbl" style="margin-left:8px">批次</span>
+    <select id="batchSel"></select>
+    <span class="lbl" style="margin-left:8px">自动刷新</span>
+    <select id="refreshSel"><option>关闭</option><option>30 秒</option><option>60 秒</option></select>
+    <button class="ghost" id="refreshBtn">刷新</button>
+    <span class="stamp" id="stamp"></span>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-tab="flow">流水线看板</button>
+    <button class="tab" data-tab="score">画像评分卡</button>
+    <button class="tab on" data-tab="leads">关键人档案<span class="pin">改版</span></button>
+    <button class="tab" data-tab="ops" title="本轮不动">操作台</button>
+  </nav>
+</header>
+
+<main id="main"></main>
+
+<script id="data" type="application/json">/*__DATA__*/</script>
+<script>
+(function(){
+'use strict';
+
+var D = JSON.parse(document.getElementById('data').textContent);
+// 默认选中账户最多的批次，避免打开就是空表
+function heaviestBatch(){
+  var best = D.batches[0], n = -1;
+  D.batches.forEach(function(b){
+    var c = D.accounts.filter(function(a){ return a.batchId === b.id; }).length;
+    if (c > n) { n = c; best = b; }
+  });
+  return best;
+}
+var state = { tab:'leads', batchId:heaviestBatch().id, leadId:null, drawerTab:'summary', q:'', capFilter:'all' };
+
+var STAGE_LABEL = {S1:'采集', S2:'清洗', S3:'打分', S4:'深挖', S5:'验证', S6:'入池'};
+var CAP_LABEL = {mail:'邮箱', social:'社交', li:'LinkedIn', none:'无'};
+var TIER_ORDER = ['A','B','C','D'];
+
+function el(tag, cls, kids){
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (kids != null) {
+    (Array.isArray(kids) ? kids : [kids]).forEach(function(k){
+      if (k == null || k === false) return;
+      n.appendChild(typeof k === 'string' ? document.createTextNode(k) : k);
+    });
+  }
+  return n;
+}
+function esc(s){ return String(s == null ? '' : s); }
+
+function batchAccounts(){
+  return D.accounts.filter(function(a){ return a.batchId === state.batchId; });
+}
+
+/* ───────── 头部 ───────── */
+function renderHeader(){
+  var sel = document.getElementById('batchSel');
+  sel.textContent = '';
+  D.batches.forEach(function(b){
+    var o = el('option', null, b.id + ' · ' + b.name);
+    o.value = b.id;
+    if (b.id === state.batchId) o.selected = true;
+    sel.appendChild(o);
+  });
+  var cur = D.batches.filter(function(b){ return b.id === state.batchId; })[0];
+  document.getElementById('lineName').textContent = cur.lineLabel;
+  var n = batchAccounts().length;
+  document.getElementById('stamp').textContent = '更新于 ' + D.updatedAt + ' · 本批 ' + n + ' 户';
+}
+
+/* ───────── 流水线看板 ───────── */
+function renderFlow(){
+  var accs = batchAccounts();
+  var wrap = el('div');
+
+  wrap.appendChild(el('div', 'callout', [
+    el('span', 'ic', '!'),
+    el('div', null, [
+      el('b', null, '产品线不再单独选。'),
+      document.createTextNode(' 一个批次只对应一条产品线，选定批次后产品线变为显示值；切换批次，看板只显示该批次在各阶段的状态。')
+    ])
+  ]));
+
+  var grid = el('div', 'flow');
+  ['S1','S2','S3','S4','S5','S6'].forEach(function(st){
+    var list = accs.filter(function(a){ return a.stage === st; });
+    var col = el('div', 'col');
+    col.appendChild(el('div', 'col-h', [
+      el('b', null, STAGE_LABEL[st]),
+      el('em', null, st),
+      el('span', 'n', String(list.length))
+    ]));
+    var body = el('div', 'col-b');
+    if (!list.length) {
+      body.appendChild(el('div', 'empty', '空'));
+    } else {
+      list.slice(0, 8).forEach(function(a){
+        var m = el('div', 'mini', [
+          el('span', 'nm', a.name),
+          el('span', 'mt', [
+            el('span', null, 'T' + a.tier),
+            el('span', null, '·'),
+            el('span', null, a.fitScore + ' 分'),
+            el('span', null, '·'),
+            el('span', null, a.contacts.length + ' 人')
+          ])
+        ]);
+        m.title = a.name;
+        m.onclick = function(){ state.leadId = a.id; state.tab = 'leads'; render(); };
+        body.appendChild(m);
+      });
+      if (list.length > 8) body.appendChild(el('div', 'empty', '另有 ' + (list.length - 8) + ' 户'));
+    }
+    col.appendChild(body);
+    grid.appendChild(col);
+  });
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+/* ───────── 画像评分卡 ───────── */
+function renderScore(){
+  var accs = batchAccounts();
+  var maxN = Math.max.apply(null, TIER_ORDER.map(function(t){
+    return accs.filter(function(a){ return a.tier === t; }).length;
+  }).concat([1]));
+
+  var wrap = el('div');
+  wrap.appendChild(el('div', 'callout', [
+    el('span', 'ic', '!'),
+    el('div', null, [
+      el('b', null, '切换逻辑与流水线看板一致。'),
+      document.createTextNode(' 顶部选定批次，这里只显示该批次四个池子的分布，不再单独选产品线。')
+    ])
+  ]));
+
+  var pools = el('div', 'pools');
+  TIER_ORDER.forEach(function(t){
+    var list = accs.filter(function(a){ return a.tier === t; });
+    var pool = el('div', 'pool');
+    pool.appendChild(el('div', 'pool-top', [
+      el('div', 'badge ' + t, t),
+      el('div', null, [
+        el('div', 'pool-n', String(list.length)),
+        el('div', 'pool-t', '户 · 占本批 ' + (accs.length ? Math.round(list.length / accs.length * 100) : 0) + '%')
+      ])
+    ]));
+    var bar = el('div', 'pool-bar');
+    var fill = el('i');
+    fill.style.width = (list.length / maxN * 100) + '%';
+    fill.style.background = 'var(--' + t.toLowerCase() + ')';
+    bar.appendChild(fill);
+    pool.appendChild(bar);
+    var chips = el('div', 'chips');
+    if (!list.length) chips.appendChild(el('span', 'chip', '空'));
+    list.slice(0, 6).forEach(function(a){
+      var c = el('span', 'chip', a.name);
+      c.title = a.name;
+      c.onclick = function(){ state.leadId = a.id; state.tab = 'leads'; render(); };
+      chips.appendChild(c);
+    });
+    if (list.length > 6) chips.appendChild(el('span', 'chip', '+' + (list.length - 6)));
+    pool.appendChild(chips);
+    pools.appendChild(pool);
+  });
+  wrap.appendChild(pools);
+  return wrap;
+}
+
+/* ───────── 关键人档案 ───────── */
+function capOf(a){
+  var cs = a.contacts;
+  var mail = cs.some(function(c){ return c.emailReady; }) ||
+             cs.some(function(c){ return c.emails.some(function(e){ return e[1] !== 'smtp_invalid'; }); });
+  var social = cs.some(function(c){ return c.whatsapp || c.zalo || c.telegram || c.line || c.kakao || c.wechat; });
+  var li = cs.some(function(c){ return c.linkedin; });
+  return mail ? 'mail' : (social ? 'social' : (li ? 'li' : 'none'));
+}
+
+function leadList(){
+  var q = state.q.trim().toLowerCase();
+  return batchAccounts().filter(function(a){
+    if (state.capFilter !== 'all' && capOf(a) !== state.capFilter) return false;
+    if (!q) return true;
+    if (a.name.toLowerCase().indexOf(q) >= 0) return true;
+    return a.contacts.some(function(c){
+      return (c.name || '').toLowerCase().indexOf(q) >= 0 ||
+             (c.title || '').toLowerCase().indexOf(q) >= 0;
+    });
+  });
+}
+
+function fmtDate(iso){
+  if (!iso) return '—';
+  var d = new Date(iso);
+  function p(n){ return n < 10 ? '0' + n : String(n); }
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function renderLeads(){
+  var wrap = el('div', 'lead-wrap');
+  var main = el('div', 'lead-main');
+
+  wrap.appendChild(main);
+  var drawerHost = el('div', 'drawer');
+  wrap.appendChild(drawerHost);
+
+  // 筛选条
+  var filters = el('div', 'filters');
+  var searchBox = el('div', 'search');
+  searchBox.innerHTML = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#4e5969" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="#4e5969" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  var input = el('input');
+  input.type = 'search';
+  input.placeholder = '搜客户名 / 联系人名 / 职位';
+  input.value = state.q;
+  input.oninput = function(){ state.q = input.value; render(); setTimeout(function(){
+    var again = document.querySelector('.search input');
+    if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+  }, 0); };
+  searchBox.appendChild(input);
+  filters.appendChild(searchBox);
+
+  var capSel = el('select');
+  [['all','全部联系方式'],['mail','有可发邮箱'],['social','仅社交通道'],['li','仅 LinkedIn'],['none','暂无联系方式']]
+    .forEach(function(p){
+      var o = el('option', null, p[1]); o.value = p[0];
+      if (p[0] === state.capFilter) o.selected = true;
+      capSel.appendChild(o);
+    });
+  capSel.onchange = function(){ state.capFilter = capSel.value; render(); };
+  filters.appendChild(capSel);
+
+  var list = leadList();
+  var counter = el('span', 'hint');
+  counter.style.marginLeft = '2px';
+  counter.textContent = '共 ' + list.length + ' 户';
+  filters.appendChild(counter);
+
+  main.appendChild(filters);
+
+  // 表格
+  var tbl = el('div', 'tbl');
+  var t = el('table');
+  var thead = el('thead');
+  var hr = el('tr');
+  ['客户','国家 / 城市','联系能力','线索来源','发现时间','客户状态'].forEach(function(h){
+    hr.appendChild(el('th', null, h));
+  });
+  thead.appendChild(hr);
+  t.appendChild(thead);
+
+  var tbody = el('tbody');
+  if (!list.length) {
+    var er = el('tr');
+    var ec = el('td');
+    ec.colSpan = 6;
+    ec.style.textAlign = 'center';
+    ec.style.color = '#86909c';
+    ec.style.padding = '32px 0';
+    ec.textContent = '没有符合条件的客户';
+    er.appendChild(ec); tbody.appendChild(er);
+  }
+  list.forEach(function(a){
+    var tr = el('tr');
+    if (a.id === state.leadId) tr.className = 'on';
+
+    var c1 = el('td');
+    c1.appendChild(el('div', 'co', [
+      a.name,
+      el('small', null, a.id + ' · ' + (a.domain || '域名未确认'))
+    ]));
+    tr.appendChild(c1);
+
+    var c2 = el('td');
+    c2.appendChild(el('div', null, a.country || '—'));
+    c2.appendChild(el('div', 'hint', a.city || '城市未采集'));
+    tr.appendChild(c2);
+
+    var cap = capOf(a);
+    var c3 = el('td');
+    c3.appendChild(el('span', 'cap ' + cap, CAP_LABEL[cap] + (a.contacts.length ? ' · ' + a.contacts.length + ' 人' : '')));
+    tr.appendChild(c3);
+
+    var c4 = el('td');
+    var src = el('div', 'src');
+    a.sources.forEach(function(s){ src.appendChild(el('span', null, s)); });
+    c4.appendChild(src);
+    tr.appendChild(c4);
+
+    var c5 = el('td');
+    c5.className = 'mono';
+    c5.textContent = fmtDate(a.firstSeen);
+    tr.appendChild(c5);
+
+    var c6 = el('td');
+    c6.appendChild(el('span', 'st', '待开发'));
+    tr.appendChild(c6);
+
+    tr.onclick = function(){
+      state.leadId = a.id;
+      if (state.drawerTab !== 'summary') state.drawerTab = state.drawerTab;
+      render();
+    };
+    tbody.appendChild(tr);
+  });
+  t.appendChild(tbody);
+  tbl.appendChild(t);
+  main.appendChild(tbl);
+
+  // 抽屉
+  var cur = D.accounts.filter(function(a){ return a.id === state.leadId; })[0];
+  if (cur) {
+    drawerHost.className = 'drawer open';
+    drawerHost.appendChild(renderDrawer(cur));
+  }
+  return wrap;
+}
+
+function renderDrawer(a){
+  var box = el('div', 'drawer-in');
+
+  var top = el('div', 'dr-top');
+  var close = el('button', 'dr-close', '×');
+  close.title = '关闭';
+  close.onclick = function(){ state.leadId = null; render(); };
+  top.appendChild(close);
+  top.appendChild(el('div', 'dr-name', a.name));
+
+  var cap = capOf(a);
+  top.appendChild(el('div', 'dr-meta', [
+    el('span', 'cap ' + cap, CAP_LABEL[cap]),
+    el('span', null, 'T' + a.tier),
+    el('span', null, a.fitScore + ' / ' + a.scoreMax + ' 分'),
+    el('span', null, STAGE_LABEL[a.stage] + ' ' + a.stage)
+  ]));
+
+  top.appendChild(el('div', 'dr-acts', [
+    (function(){ var b = el('button', 'primary', '一键开发'); b.title = '接口待接，点击暂不生效'; return b; })(),
+    (function(){ var b = el('button', 'ghost', '一键补全'); b.title = '接口待接，点击暂不生效'; return b; })()
+  ]));
+  box.appendChild(top);
+
+  // 四模块页签
+  var tabs = el('div', 'dr-tabs');
+  [['summary','概况'],['contacts','联系人'],['follow','跟进'],['source','来源']].forEach(function(p){
+    var b = el('button', 'dr-tab' + (state.drawerTab === p[0] ? ' on' : ''), p[1]);
+    b.onclick = function(){ state.drawerTab = p[0]; render(); };
+    tabs.appendChild(b);
+  });
+  box.appendChild(tabs);
+
+  var body = el('div', 'dr-body');
+  if (state.drawerTab === 'summary') body.appendChild(summaryPane(a));
+  else if (state.drawerTab === 'contacts') body.appendChild(contactsPane(a));
+  else if (state.drawerTab === 'follow') body.appendChild(followPane(a));
+  else body.appendChild(sourcePane(a));
+  box.appendChild(body);
+
+  return box;
+}
+
+function summaryPane(a){
+  var f = el('div');
+  var dmCount = a.contacts.filter(function(c){ return c.dm === true; }).length;
+  var mailCount = a.contacts.filter(function(c){ return c.emailReady; }).length;
+
+  var kv = el('dl', 'kv');
+  function add(k, v){ kv.appendChild(el('dt', null, k)); kv.appendChild(el('dd', null, v)); }
+  add('账户', a.id);
+  add('国家', a.country || '—');
+  add('城市', a.city || '未采集');
+  add('域名', a.domain || '未确认');
+  add('网站', a.website || '—');
+  add('提单', a.shipmentCount + ' 单 / ' + a.supplierCount + ' 个供应商');
+  add('主体性质', a.entityNature);
+  add('生产属性', a.productionState);
+  f.appendChild(kv);
+
+  f.appendChild(el('div', 'sect', '画像与层级'));
+  var kv2 = el('dl', 'kv');
+  function add2(k, v){ kv2.appendChild(el('dt', null, k)); kv2.appendChild(el('dd', null, v)); }
+  var dots = el('span', 'dots');
+  var filled = Math.round(a.fitScore / 10);
+  for (var i = 0; i < 10; i++) dots.appendChild(el('i', i < filled ? 'f' : null));
+  add2('画像分', el('span', null, [String(a.fitScore), ' ', dots]));
+  add2('层级', 'T' + a.tier);
+  kv2.appendChild(el('dt', null, '判定依据'));
+  kv2.appendChild(el('dd', null, a.tierReason));
+  f.appendChild(kv2);
+
+  f.appendChild(el('div', 'sect', '联系能力'));
+  var kv3 = el('dl', 'kv');
+  function add3(k, v){ kv3.appendChild(el('dt', null, k)); kv3.appendChild(el('dd', null, v)); }
+  add3('联系人', a.contacts.length + ' 人');
+  add3('已确认拍板', dmCount + ' 人');
+  add3('可直接发信', mailCount + ' 人');
+  add3('触达记录', a.touches.length + ' 条');
+  f.appendChild(kv3);
+
+  return f;
+}
+
+function contactsPane(a){
+  var f = el('div');
+  if (!a.contacts.length) {
+    f.appendChild(el('div', 'note', '该客户还没有联系人。\n可用「一键补全」跑官网收割与环球搜收割。'));
+    return f;
+  }
+  a.contacts.forEach(function(c){
+    var card = el('div', 'ct');
+    var h = el('div', 'ct-h');
+    h.appendChild(el('span', 'ct-n', c.name || '（仅邮箱，无姓名）'));
+    h.appendChild(el('span', 'ct-t', c.title || ''));
+    h.appendChild(el('span', 'ct-sc', c.score ? c.score + ' 分' : '—'));
+    card.appendChild(h);
+
+    var tags = el('div', 'ct-row');
+    (c.tags || []).forEach(function(t){ tags.appendChild(el('span', 'tag ' + t, TAG_LABEL[t] || t)); });
+    var dm = el('span', 'dm ' + (c.dm === true ? 'yes' : (c.dm === false ? 'no' : 'mid')),
+      c.dm === true ? '已确认拍板' : (c.dm === false ? '不拍板' : '拍板待确认'));
+    tags.appendChild(dm);
+    if (c.dept) tags.appendChild(el('span', 'hint', c.dept));
+    card.appendChild(tags);
+
+    if (c.emails.length) {
+      var er = el('div', 'ct-row');
+      c.emails.forEach(function(e){
+        var pill = el('span', 'mail-pill', [
+          el('span', null, e[0]),
+          el('span', 'vd ' + e[1], VD_LABEL[e[1]] || e[1])
+        ]);
+        er.appendChild(pill);
+      });
+      card.appendChild(er);
+    }
+
+    var chans = [];
+    if (c.linkedin) chans.push('LinkedIn');
+    if (c.whatsapp) chans.push('WhatsApp');
+    if (c.zalo) chans.push('Zalo');
+    if (c.telegram) chans.push('Telegram');
+    if (c.line) chans.push('LINE');
+    if (c.kakao) chans.push('Kakao');
+    if (c.wechat) chans.push('微信');
+    if (chans.length) {
+      var cr = el('div', 'ct-row');
+      chans.forEach(function(x){ cr.appendChild(el('span', 'tag company_window', x)); });
+      card.appendChild(cr);
+    }
+
+    f.appendChild(card);
+  });
+  return f;
+}
+
+function followPane(a){
+  var f = el('div');
+  f.appendChild(el('div', 'sect', '阶段轨迹'));
+  var tl = el('div', 'tl');
+  a.stageLogs.forEach(function(l){
+    tl.appendChild(el('div', 'tl-i done', [
+      el('div', 'tl-d', (STAGE_LABEL[l.from] || l.from) + ' → ' + (STAGE_LABEL[l.to] || l.to)),
+      el('div', 'tl-m', fmtDate(l.at) + ' · 停留 ' + l.duration)
+    ]));
+  });
+  if (!a.stageLogs.length) tl.appendChild(el('div', 'note', '暂无阶段轨迹'));
+  f.appendChild(tl);
+
+  f.appendChild(el('div', 'sect', '发送与回复'));
+  if (a.touches.length) {
+    var tl2 = el('div', 'tl');
+    a.touches.forEach(function(t){
+      tl2.appendChild(el('div', 'tl-i done', [
+        el('div', 'tl-d', t.kind + ' · ' + t.contactName),
+        el('div', 'tl-m', fmtDate(t.at) + ' · ' + t.result)
+      ]));
+    });
+    f.appendChild(tl2);
+  } else {
+    f.appendChild(el('div', 'note', '尚未发过开发信。\n发信后这里显示每封信的时间、收件人、送达与回复。'));
+  }
+  return f;
+}
+
+function sourcePane(a){
+  var f = el('div');
+  var tl = el('div', 'tl');
+  a.evidence.forEach(function(e){
+    var i = el('div', 'tl-i' + (e.strength === 'strong' ? ' done' : ''));
+    i.appendChild(el('div', 'tl-d', e.methodLabel + ' · ' + (e.strength === 'strong' ? '强证据' : (e.strength === 'medium' ? '中等' : '弱证据'))));
+    i.appendChild(el('div', 'tl-m', fmtDate(e.at)));
+    var u = el('div', 'hint');
+    u.style.wordBreak = 'break-all';
+    u.style.marginTop = '3px';
+    u.textContent = e.source;
+    i.appendChild(u);
+    if (e.note) {
+      var n = el('div', 'hint');
+      n.style.marginTop = '3px';
+      n.style.lineHeight = '1.6';
+      n.textContent = e.note;
+      i.appendChild(n);
+    }
+    tl.appendChild(i);
+  });
+  f.appendChild(tl);
+  return f;
+}
+
+/* ───────── 操作台（不动） ───────── */
+function renderOps(){
+  return el('div', 'card pad', [
+    el('div', 'h', '操作台'),
+    el('div', 'hint', '本轮不改。仍是 16 条写操作，五条走后台任务。')
+  ]);
+}
+
+var TAG_LABEL = {decision:'决策', purchasing:'采购', technical:'技术', user_dept:'使用部门', company_window:'公司窗口'};
+var VD_LABEL = {
+  smtp_valid:'有效', mx_ok:'域名可收', catchall:'全收', timeout:'超时待重验',
+  smtp_invalid:'无效', hard_bounce:'退信', soft_bounce:'软退信', unverified:'未验'
+};
+
+/* ───────── 渲染 ───────── */
+function render(){
+  renderHeader();
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs .tab'), function(b){
+    b.className = 'tab' + (b.dataset.tab === state.tab ? ' on' : '');
+  });
+  var main = document.getElementById('main');
+  main.textContent = '';
+  if (state.tab === 'flow') main.appendChild(renderFlow());
+  else if (state.tab === 'score') main.appendChild(renderScore());
+  else if (state.tab === 'leads') main.appendChild(renderLeads());
+  else main.appendChild(renderOps());
+}
+
+document.getElementById('tabs').addEventListener('click', function(e){
+  var b = e.target.closest('.tab');
+  if (!b) return;
+  if (b.dataset.tab === 'ops') { state.tab = 'ops'; render(); return; }
+  state.tab = b.dataset.tab;
+  render();
+});
+document.getElementById('batchSel').addEventListener('change', function(e){
+  state.batchId = e.target.value;
+  state.leadId = null;
+  render();
+});
+document.getElementById('refreshBtn').addEventListener('click', render);
+
+render();
+})();
+</script>
+</body>
+</html>
