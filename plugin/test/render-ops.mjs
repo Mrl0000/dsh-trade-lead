@@ -452,7 +452,7 @@ const test = async (label, fn) => {
 let html = await settle()
 
 await test('四个页签都在', () => {
-  for (const label of ['流水线看板', '画像评分卡', '关键人档案', '操作台']) {
+  for (const label of ['流水线看板', '画像评分卡', '线索池', '操作台']) {
     assert.ok(html.includes(label), `缺页签 ${label}`)
   }
 })
@@ -741,7 +741,7 @@ await test('切换产品线的后端接口仍然可用（界面不再调用）',
   lineCtl.mode = 'ok'
 })
 
-// ---------- 关键人档案：列表 + 右侧抽屉 ----------
+// ---------- 线索池：列表 + 右侧抽屉 ----------
 
 const findInput = (label) => {
   let hit = null
@@ -764,8 +764,8 @@ const rowOf = (name) => {
   return hit
 }
 
-await test('关键人档案是列表加抽屉：六列表头齐全', async () => {
-  html = await clickLabel('关键人档案')
+await test('线索池是列表加抽屉：七列表头齐全', async () => {
+  html = await clickLabel('线索池')
   for (const head of ['客户', '国家 / 城市', '联系方式', '线索来源', '发现时间', '客户状态']) {
     assert.ok(html.includes(head), `表头缺「${head}」（现有：${html.slice(0, 0)}）`)
   }
@@ -852,6 +852,56 @@ await test('抽屉四个页签都能渲染，不崩', async () => {
 
   findButton('×').props.onClick()
   await settle()
+})
+
+await test('抽屉顶部有一键开发和一键补全，点了只留接口不报错', async () => {
+  rowOf('Aurora Storage').props.onClick()
+  html = await settle()
+  const develop = findButton('一键开发')
+  const enrich = findButton('一键补全')
+  assert.ok(develop, '抽屉里没有「一键开发」')
+  assert.ok(enrich, '抽屉里没有「一键补全」')
+  // 界面先做出来，后端未接，点击不能抛错
+  develop.props.onClick()
+  enrich.props.onClick()
+  await settle()
+  findButton('×').props.onClick()
+  await settle()
+})
+
+await test('勾选客户后底部出现批量条，取消勾选后消失', async () => {
+  const pick = findInput('选择 Aurora Storage')
+  assert.ok(pick, '行里没有勾选框')
+  // 勾选不该顺手把抽屉打开
+  pick.props.onChange({ target: { checked: true } })
+  html = await settle()
+  assert.ok(html.includes('已选 1 家'), '勾选后没出现批量条')
+  assert.ok(!html.includes('画像与层级'), '勾选把抽屉也打开了')
+  for (const label of ['一键开发', '一键补全']) {
+    assert.ok(findButton(label), `批量条缺「${label}」`)
+  }
+  const statusPicker = barSelect('更新状态')
+  assert.ok(statusPicker, '批量条缺「更新状态」选择器')
+  const stages = (statusPicker.children || []).map((opt) => opt.props.value).filter(Boolean)
+  assert.deepEqual(stages, ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'], `状态选项不对：${stages.join(' / ')}`)
+  statusPicker.props.onChange({ target: { value: 'S4' } })
+  await settle()
+
+  findInput('选择 Aurora Storage').props.onChange({ target: { checked: false } })
+  html = await settle()
+  assert.ok(!html.includes('已选 1 家'), '取消勾选后批量条还在')
+})
+
+await test('表头全选勾当前一屏，再点一次清空', async () => {
+  const all = findInput('全选')
+  assert.ok(all, '表头没有全选框')
+  all.props.onChange({ target: { checked: true } })
+  html = await settle()
+  assert.ok(html.includes('已选 1 家'), '全选没把当前行勾上')
+
+  findInput('全选').props.onChange({ target: { checked: false } })
+  html = await settle()
+  assert.ok(!html.includes('已选 1 家'), '全选再点一次没清空')
 })
 
 await test('自动刷新默认关闭，选了间隔才挂计时器', async () => {

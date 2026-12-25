@@ -19,7 +19,7 @@ window.__ModuleLoader__.load({
         subtitle: '批次 → 账户 → 决策人 → 触达，全链路进度与画像分层',
         tabPipeline: '流水线看板',
         tabScore: '画像评分卡',
-        tabPeople: '关键人档案',
+        tabPeople: '线索池',
         tabOps: '操作台',
         refresh: '刷新',
         loading: '加载中…',
@@ -141,7 +141,7 @@ window.__ModuleLoader__.load({
         docSub: '每条客户在哪一阶段、卡了多久、还缺什么',
         docTitle2: '画像评分卡',
         docSub2: '每条产品线用自己的评分卡：门槛与权重按品类定义，G6 在不同线上考的不是同一件事',
-        docTitle3: '关键人档案',
+        docTitle3: '线索池',
         docSub3: '职能标签、拍板三态、每个邮箱的类型与验证状态、证据链与可信度',
         docTitle4: '操作台',
         docSub4: '按清单渲染的表单，提交后直接调用后端既有接口',
@@ -293,6 +293,20 @@ window.__ModuleLoader__.load({
         leadEmailOnly: '（仅邮箱，无姓名）',
         leadStrengthStrong: '可回溯',
         leadStrengthWeak: '不可回溯',
+        leadActDevelop: '一键开发',
+        leadActEnrich: '一键补全',
+        leadActPending: '接口待接，点击暂不生效',
+        leadSelectAll: '全选',
+        leadSelectRow: '选择 {name}',
+        leadBulkSelected: '已选 {n} 家',
+        leadBulkClear: '取消选择',
+        leadBulkStatus: '更新状态',
+        leadStageS1: '采集',
+        leadStageS2: '清洗',
+        leadStageS3: '打分',
+        leadStageS4: '深挖',
+        leadStageS5: '验证',
+        leadStageS6: '入池',
       },
       en: {
         nav: 'Trade lead',
@@ -300,7 +314,7 @@ window.__ModuleLoader__.load({
         subtitle: 'Batch to account to decision maker to touch, with fit tiering and pipeline progress',
         tabPipeline: 'Pipeline',
         tabScore: 'Fit scorecard',
-        tabPeople: 'Decision makers',
+        tabPeople: 'Lead pool',
         tabOps: 'Operations',
         refresh: 'Refresh',
         loading: 'Loading…',
@@ -421,7 +435,7 @@ window.__ModuleLoader__.load({
         docSub: 'Where each account sits, how long it has been stuck and what it still lacks',
         docTitle2: 'Fit scorecard',
         docSub2: 'Each product line has its own scorecard; the sixth gate checks a different thing per line',
-        docTitle3: 'Decision makers',
+        docTitle3: 'Lead pool',
         docSub3: 'Function tags, decision-maker state, each email type, verification state, evidence chain and trust score',
         docTitle4: 'Operations',
         docSub4: 'Forms rendered from a manifest; submit calls the existing backend routes',
@@ -570,6 +584,20 @@ window.__ModuleLoader__.load({
         leadEmailOnly: '(mailbox only, no name)',
         leadStrengthStrong: 'traceable',
         leadStrengthWeak: 'not traceable',
+        leadActDevelop: 'Develop',
+        leadActEnrich: 'Enrich',
+        leadActPending: 'Not wired yet',
+        leadSelectAll: 'Select all',
+        leadSelectRow: 'Select {name}',
+        leadBulkSelected: '{n} selected',
+        leadBulkClear: 'Clear selection',
+        leadBulkStatus: 'Update status',
+        leadStageS1: 'Collect',
+        leadStageS2: 'Clean',
+        leadStageS3: 'Score',
+        leadStageS4: 'Deep research',
+        leadStageS5: 'Verify',
+        leadStageS6: 'CRM',
       },
     }
 
@@ -588,6 +616,14 @@ window.__ModuleLoader__.load({
 .tl-btn { appearance:none; font-family:inherit; font-size:12px; padding:5px 12px; border-radius:6px; cursor:pointer; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
 .tl-btn:hover { background:var(--dsw-alias-bg-layer-2); }
 .tl-select { font-family:inherit; font-size:12px; padding:5px 8px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+/* 下拉在选中/聚焦时边框会消失，点空白处失焦又回来。原因是宿主全局的
+   :focus 样式盖掉了这一层的 border，本样式表原先没写聚焦态，等于把边框
+   交给外层决定。这里自己把聚焦态写全，边框颜色也跟着强调色走。 */
+.tl-select:focus, .tl-select:focus-visible,
+.tl-lead-bulk-pick:focus, .tl-lead-bulk-pick:focus-visible {
+  outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-1px;
+  border-color:var(--dsw-alias-brand-primary);
+}
 .tl-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
 .tl-card { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-1); padding:10px 12px; }
 .tl-card[data-alert="true"] { border-color:var(--dsw-alias-state-warn-primary); }
@@ -658,7 +694,7 @@ window.__ModuleLoader__.load({
 .tl-bar-track { height:6px; border-radius:3px; background:var(--dsw-alias-bg-layer-2); overflow:hidden; }
 .tl-bar-fill { height:100%; background:var(--dsw-alias-brand-primary); }
 .tl-basis { font-size:11px; color:var(--dsw-alias-label-secondary); margin-top:4px; line-height:1.5; }
-/* 关键人档案：左栏列表常驻，详情走右侧抽屉 */
+/* 线索池：左栏列表常驻，详情走右侧抽屉 */
 .tl-line-ro { display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:5px 10px; border-radius:6px; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l1); white-space:nowrap; }
 .tl-line-ro-k { color:var(--dsw-alias-label-secondary); }
 .tl-line-ro-v { font-weight:600; color:var(--dsw-alias-label-primary); }
@@ -689,6 +725,11 @@ window.__ModuleLoader__.load({
 .tl-lead-dr-close:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
 .tl-lead-dr-name { font-size:14px; font-weight:600; padding-right:26px; }
 .tl-lead-dr-meta { display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; }
+.tl-lead-dr-acts { display:flex; gap:7px; margin-top:11px; }
+.tl-lead-act-primary { appearance:none; font-family:inherit; height:28px; padding:0 12px; border-radius:6px; border:1px solid var(--dsw-alias-brand-primary); background:var(--dsw-alias-brand-primary); color:#fff; font-size:12px; cursor:pointer; }
+.tl-lead-act-primary:hover { filter:brightness(1.06); }
+.tl-lead-act-ghost { appearance:none; font-family:inherit; height:28px; padding:0 12px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); font-size:12px; cursor:pointer; }
+.tl-lead-act-ghost:hover { background:var(--dsw-alias-bg-layer-2); }
 .tl-lead-dr-tabs { display:flex; gap:2px; padding:0 10px; border-bottom:1px solid var(--dsw-alias-border-l1); }
 .tl-lead-dr-tab { appearance:none; font-family:inherit; font-size:12px; padding:8px 10px; border:none; border-bottom:2px solid transparent; background:transparent; color:var(--dsw-alias-label-secondary); cursor:pointer; }
 .tl-lead-dr-tab:hover { color:var(--dsw-alias-label-primary); }
@@ -740,7 +781,27 @@ window.__ModuleLoader__.load({
 .tl-lead-ev[data-strong="true"] .tl-lead-ev-h span { color:var(--dsw-alias-state-success-primary); }
 .tl-lead-ev-u { font-size:10px; color:var(--dsw-alias-label-secondary); word-break:break-all; margin-top:3px; }
 .tl-lead-ev-n { font-size:10px; margin-top:3px; }
-.tl-table tbody tr[data-on="true"] td { background:var(--dsw-alias-bg-layer-2); }
+/* 选中行要一眼看出来。原来只上 bg-layer-2，那个灰和行底色几乎同色，
+   点完看着跟没点一样。改用品牌色淡底加左侧竖条，和原型一致。 */
+.tl-table tbody tr[data-on="true"] td { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+.tl-table tbody tr[data-on="true"] td:first-child { box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary); }
+.tl-table tbody tr[data-on="true"]:hover td { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent); }
+/* 勾选列。宽度按 18px 复选框定死，免得表头和单元格对不齐。 */
+.tl-lead-pick { width:34px; text-align:center; }
+.tl-lead-pick input { margin:0; cursor:pointer; accent-color:var(--dsw-alias-brand-primary); }
+/* 底部批量条。贴在线索池底部浮着，选了人才出现。 */
+.tl-lead-bulk { position:sticky; bottom:0; margin-top:12px; display:flex; align-items:center; gap:9px;
+  padding:9px 12px; border:1px solid var(--dsw-alias-border-l2); border-radius:8px;
+  background:var(--dsw-alias-bg-layer-1); box-shadow:0 -2px 10px rgba(0,0,0,0.08); }
+.tl-lead-bulk-n { font-size:12px; font-weight:600; white-space:nowrap; }
+.tl-lead-bulk-pick { appearance:none; font-family:inherit; font-size:12px; padding:5px 22px 5px 8px; border-radius:6px;
+  border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary);
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:calc(100% - 12px) 13px,calc(100% - 8px) 13px; background-size:4px 4px,4px 4px;
+  background-repeat:no-repeat; }
+.tl-lead-bulk-x { appearance:none; margin-left:auto; width:24px; height:24px; border:none; border-radius:5px;
+  background:transparent; color:var(--dsw-alias-label-secondary); font-size:15px; line-height:1; cursor:pointer; }
+.tl-lead-bulk-x:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
 .tl-empty { text-align:center; padding:48px 20px; color:var(--dsw-alias-label-secondary); font-size:12px; }
 .tl-empty-t { font-size:13px; color:var(--dsw-alias-label-primary); margin-bottom:6px; }
 .tl-err { padding:16px; border:1px solid var(--dsw-alias-state-error-primary); border-radius:8px; color:var(--dsw-alias-state-error-primary); font-size:12px; }
@@ -1338,7 +1399,7 @@ window.__ModuleLoader__.load({
           : null)
     }
 
-    // ---------- Tab 3：关键人档案 ----------
+    // ---------- Tab 3：线索池 ----------
 
     // 左栏常驻列表，详情走右侧抽屉。早期版本列表与详情二选一，
     // 点开一个人就看不到列表，返回时还要把列表重拉一遍。
@@ -1382,6 +1443,16 @@ window.__ModuleLoader__.load({
 
     const PERSON_TAG_ORDER = ['decision', 'purchasing', 'technical', 'user_dept', 'company_window', 'noTag']
 
+    // 批量条里的「更新状态」下拉。值就是后端 stage 代码，标签走文案表。
+    const BULK_STATUS = [
+      ['S1', 'leadStageS1'],
+      ['S2', 'leadStageS2'],
+      ['S3', 'leadStageS3'],
+      ['S4', 'leadStageS4'],
+      ['S5', 'leadStageS5'],
+      ['S6', 'leadStageS6'],
+    ]
+
     const LEAD_TABS = [
       ['summary', 'leadTabSummary'],
       ['contacts', 'leadTabContacts'],
@@ -1396,7 +1467,7 @@ window.__ModuleLoader__.load({
       return hay.some((v) => v && String(v).toLowerCase().includes(needle))
     }
 
-    function PeopleTab({ t, batchId, openAccountId, onConsumeOpen, tick }) {
+    function PeopleTab({ t, batchId, openAccountId, onConsumeOpen, tick, onBulk }) {
       const [selectedId, setSelectedId] = useState(null)
       const [drawerTab, setDrawerTab] = useState('summary')
       const [q, setQ] = useState('')
@@ -1409,6 +1480,8 @@ window.__ModuleLoader__.load({
       const [channels, setChannels] = useState(null)
       // 抽屉里点重试时加一，详情 effect 的依赖里有它
       const [detailTick, setDetailTick] = useState(0)
+      // 勾选集合只存 id。批量动作还没接后端，只用来渲染底部那条浮条。
+      const [picked, setPicked] = useState([])
 
       // 渠道清单只需拉一次，和选中哪个账户无关
       useEffect(() => {
@@ -1479,6 +1552,38 @@ window.__ModuleLoader__.load({
       const visible = accounts.filter((row) =>
         (capFilter === 'all' || row.capability === capFilter) && leadMatches(row, needle))
 
+      // 勾选只存 id，不存行对象：列表刷新后行对象是新的，id 才是稳定的。
+      const togglePick = (id) => setPicked((cur) =>
+        (cur.includes(id) ? cur.filter((x) => x !== id) : cur.concat(id)))
+      // 表头勾选框管当前可见的这一屏，不包括被筛掉的
+      const togglePage = () => setPicked((cur) => {
+        const ids = visible.map((row) => row.id)
+        const all = ids.length > 0 && ids.every((id) => cur.includes(id))
+        return all
+          ? cur.filter((id) => !ids.includes(id))
+          : cur.concat(ids.filter((id) => !cur.includes(id)))
+      })
+
+      const pickedSet = {}
+      for (const id of picked) pickedSet[id] = true
+      const visIds = visible.map((row) => row.id)
+      const pickedInView = visIds.filter((id) => pickedSet[id]).length
+      const allPicked = visIds.length > 0 && pickedInView === visIds.length
+      const somePicked = pickedInView > 0 && !allPicked
+      // 浮条按「还在列表里的勾选」算：切了批次或改了筛选，勾选里已经消失的账户
+      // 不该还挂在浮条上，否则会对着看不见的客户发动作。
+      const liveSet = {}
+      for (const row of accounts) liveSet[row.id] = true
+      const pickedLive = picked.filter((id) => liveSet[id])
+
+      /**
+       * 批量动作的出口。三个动作目前都只到这里：界面先做出来，点什么后续再定。
+       * 接后端时把 onBulk 传进来即可，不用再动这一层的结构。
+       */
+      const fireBulk = (action, ids, extra) => {
+        if (typeof onBulk === 'function') onBulk(action, ids, extra)
+      }
+
       return h('div', { className: 'tl-lead-wrap' },
         h('div', { className: 'tl-lead-main' },
           h('div', { className: 'tl-lead-filters' },
@@ -1509,6 +1614,14 @@ window.__ModuleLoader__.load({
               ? h('div', { className: 'tl-lead-empty' }, t('leadEmpty'))
               : h('table', { className: 'tl-table' },
                 h('thead', null, h('tr', null,
+                  h('th', { scope: 'col', className: 'tl-lead-pick' },
+                    h('input', {
+                      type: 'checkbox',
+                      checked: allPicked,
+                      ref: (node) => { if (node) node.indeterminate = somePicked },
+                      'aria-label': t('leadSelectAll'),
+                      onChange: togglePage,
+                    })),
                   h('th', { scope: 'col' }, t('leadColCompany')),
                   h('th', { scope: 'col' }, t('leadColCountry')),
                   h('th', { scope: 'col' }, t('leadCapLabel')),
@@ -1519,6 +1632,7 @@ window.__ModuleLoader__.load({
                   const cap = row.capability || 'none'
                   const capText = t(CAP_SHORT_KEY[cap] || 'leadCapNoneShort')
                   const sources = row.sources || []
+                  const on = pickedSet[row.id] === true
                   return h('tr', {
                     key: row.id,
                     role: 'button',
@@ -1532,6 +1646,15 @@ window.__ModuleLoader__.load({
                       }
                     },
                   },
+                    // 勾选框自己吃掉点击事件，否则勾一下顺手把抽屉也打开了
+                    h('td', { className: 'tl-lead-pick' },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: on,
+                        'aria-label': t('leadSelectRow').replace('{name}', row.name),
+                        onClick: (event) => event.stopPropagation(),
+                        onChange: () => togglePick(row.id),
+                      })),
                     h('td', null, h('div', { className: 'tl-lead-co' },
                       row.name,
                       h('small', null, `${row.id} · ${row.domain || t('leadDomainMissing')}`))),
@@ -1548,7 +1671,40 @@ window.__ModuleLoader__.load({
                         sources.map((label, i) => h('span', { key: `${label}-${i}` }, label)))),
                     h('td', { className: 'tl-mono' }, localDate(row.firstSeen)),
                     h('td', null, h('span', { className: 'tl-lead-st' }, t('leadStatusNew'))))
-                })))),
+                }))),
+
+          pickedLive.length > 0
+            ? h('div', { className: 'tl-lead-bulk' },
+              h('span', { className: 'tl-lead-bulk-n' },
+                t('leadBulkSelected').replace('{n}', pickedLive.length)),
+              h('button', {
+                className: 'tl-lead-act-primary',
+                title: t('leadActPending'),
+                onClick: () => fireBulk('develop', pickedLive),
+              }, t('leadActDevelop')),
+              h('button', {
+                className: 'tl-lead-act-ghost',
+                title: t('leadActPending'),
+                onClick: () => fireBulk('enrich', pickedLive),
+              }, t('leadActEnrich')),
+              h('select', {
+                className: 'tl-lead-bulk-pick',
+                value: '',
+                'aria-label': t('leadBulkStatus'),
+                onChange: (event) => {
+                  const next = event.target.value
+                  if (next) fireBulk('status', pickedLive, { status: next })
+                },
+              },
+                h('option', { value: '' }, t('leadBulkStatus')),
+                BULK_STATUS.map(([value, labelKey]) => h('option', { key: value, value }, t(labelKey)))),
+              h('button', {
+                className: 'tl-lead-bulk-x',
+                title: t('leadBulkClear'),
+                'aria-label': t('leadBulkClear'),
+                onClick: () => setPicked([]),
+              }, '×'))
+            : null),
 
         h('div', { className: 'tl-lead-drawer', 'data-open': selectedId ? 'true' : 'false' },
           selectedId
@@ -1561,12 +1717,16 @@ window.__ModuleLoader__.load({
               onTab: setDrawerTab,
               onClose: closeDrawer,
               onRetry: () => setDetailTick((n) => n + 1),
+              onAction: fireBulk,
             })
             : null))
     }
 
-    /** 右侧抽屉。四个页签的数据都来自同一次 /account 请求，切页签不再发请求。 */
-    function LeadDrawer({ t, detail, error, tab, channels, onTab, onClose, onRetry }) {
+    /**
+     * 右侧抽屉。四个页签的数据都来自同一次 /account 请求，切页签不再发请求。
+     * onAction 是「一键开发」「一键补全」的出口，目前只做界面，点击不落地。
+     */
+    function LeadDrawer({ t, detail, error, tab, channels, onTab, onClose, onRetry, onAction }) {
       const account = detail ? detail.account : null
       const meta = []
       if (account) {
@@ -1606,7 +1766,20 @@ window.__ModuleLoader__.load({
             'aria-label': t('leadClose'),
           }, '×'),
           h('div', { className: 'tl-lead-dr-name' }, account ? account.name : t('loading')),
-          h('div', { className: 'tl-lead-dr-meta' }, meta)),
+          h('div', { className: 'tl-lead-dr-meta' }, meta),
+          account
+            ? h('div', { className: 'tl-lead-dr-acts' },
+              h('button', {
+                className: 'tl-lead-act-primary',
+                title: t('leadActPending'),
+                onClick: () => onAction('develop', [account.id]),
+              }, t('leadActDevelop')),
+              h('button', {
+                className: 'tl-lead-act-ghost',
+                title: t('leadActPending'),
+                onClick: () => onAction('enrich', [account.id]),
+              }, t('leadActEnrich')))
+            : null),
         h('div', { className: 'tl-lead-dr-tabs' }, LEAD_TABS.map(([key, dictKey]) => h('button', {
           key,
           className: 'tl-lead-dr-tab',
@@ -2781,6 +2954,12 @@ window.__ModuleLoader__.load({
 
       const consumeOpen = useCallback(() => setOpenAccountId(null), [])
 
+      // 线索池的批量动作目前只做界面：点了不请求后端，接口留在这里等后续定。
+      // 动作名：develop 一键开发、enrich 一键补全、status 更新状态（extra.status 是目标阶段）。
+      const noopBulk = useCallback((action, ids, extra) => {
+        console.info('[trade-lead] bulk action not wired yet', action, ids, extra || null)
+      }, [])
+
       const tabDoc = {
         pipeline: ['docTitle', 'docSub'],
         score: ['docTitle2', 'docSub2'],
@@ -2863,6 +3042,7 @@ window.__ModuleLoader__.load({
           !error && tab === 'people'
             ? h(PeopleTab, {
               t, batchId, openAccountId, onConsumeOpen: consumeOpen, onOpenAccount: openAccount, tick,
+              onBulk: noopBulk,
             }) : null,
           !error && tab === 'ops'
             ? h(OpsTab, {
