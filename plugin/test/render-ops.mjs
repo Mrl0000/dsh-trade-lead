@@ -228,6 +228,14 @@ globalThis.fetch = async (url, init) => {
     } else {
       body = { ok: true, jobs: [], running: 0 }
     }
+  } else if (url.startsWith('/trade-lead/channels')) {
+    body = { ok: true, ...service.contactChannels() }
+  } else if (url.startsWith('/trade-lead/contact-quality')) {
+    const id = decodeURIComponent(url.split('id=')[1] || '')
+    body = { ok: true, ...(await service.contactQuality(id)) }
+  } else if (url.startsWith('/trade-lead/account')) {
+    const id = decodeURIComponent(url.split('id=')[1] || '')
+    body = { ok: true, ...(await service.accountDetail(id)) }
   } else if (url.startsWith('/trade-lead/clean')) {
     body = { ok: true, report: { scanned: 1, excluded: [], kept: 1 } }
   } else if (url.startsWith('/trade-lead/batch-unarchive')) {
@@ -694,36 +702,156 @@ const barSelect = (label) => {
   return hit
 }
 
-await test('产品线下拉的选项来自后端，当前线选中', async () => {
-  const picker = barSelect('产品线')
-  assert.ok(picker, '顶栏没有产品线下拉')
-  const values = (picker.children || []).map((opt) => opt.props.value).filter((v) => v !== '')
-  assert.deepEqual(values, ['SATA-SSD', 'RDIMM', 'eMMC'], `产品线选项不对：${values.join(' / ')}`)
-  assert.equal(picker.props.value, 'SATA-SSD', '当前产品线没选中')
+await test('产品线是只读显示值，不是下拉', async () => {
+  html = await settle()
+  assert.equal(barSelect('产品线'), null, '顶栏还留着产品线下拉')
+  assert.ok(html.includes('产品线'), '顶栏没有产品线这一项')
+  // 显示的是中文标签，不是 key：让人读得懂，也证明标签是查表得来的
+  assert.ok(html.includes('SATA 固态硬盘'), `产品线没显示成标签（顶栏：${html.slice(0, 0)}）`)
 })
 
-await test('切产品线会写回配置并重拉总览', async () => {
-  lineCtl.mode = 'ok'
+await test('切产品线不再是界面动作，重新渲染也不会写配置', async () => {
   const before = countCalls('/trade-lead/active-product-line')
-  const ovBefore = countCalls('/trade-lead/overview')
-  barSelect('产品线').props.onChange({ target: { value: 'RDIMM' } })
+  renderHtmlNow()
   await settle()
-  assert.equal(countCalls('/trade-lead/active-product-line'), before + 1, '没有发出切换请求')
-  const posted = calls.filter((c) => c.url === '/trade-lead/active-product-line').pop()
-  assert.equal(bodyOf(posted).productLine, 'RDIMM', '请求体里的产品线不对')
-  assert.equal(barSelect('产品线').props.value, 'RDIMM', '切完之后下拉没跟着走')
-  assert.ok(countCalls('/trade-lead/overview') > ovBefore, '切完之后没有重拉总览')
+  renderHtmlNow()
+  await settle()
+  assert.equal(countCalls('/trade-lead/active-product-line'), before, '界面上还有地方能切产品线')
 })
 
-await test('切换失败会把原因显示在顶栏，下拉不动', async () => {
-  lineCtl.mode = 'fail'
-  barSelect('产品线').props.onChange({ target: { value: 'eMMC' } })
+await test('批次下拉是唯一筛选器，切它会重拉总览', async () => {
+  const picker = barSelect('批次')
+  assert.ok(picker, '顶栏没有批次下拉')
+  const values = (picker.children || []).map((opt) => opt.props.value)
+  assert.equal(values[0], '', '第一个选项应是全部批次')
+  assert.ok(values.includes(keep.id), `批次下拉里没有保留批：${values.join(' / ')}`)
+  // 归档批在前面的用例里已经被恢复，这里不重复验「归档不进下拉」
+  const before = countCalls('/trade-lead/overview')
+  picker.props.onChange({ target: { value: keep.id } })
   await settle()
-  const text = renderHtmlNow()
-  assert.ok(text.includes('切换产品线失败'), '失败时顶栏没有提示')
-  assert.ok(text.includes('未接入 configEditor'), '失败提示没带后端原因')
-  assert.equal(barSelect('产品线').props.value, 'RDIMM', '失败后下拉不该跳走')
+  assert.ok(countCalls('/trade-lead/overview') > before, '切批次没有重拉总览')
+})
+
+await test('切换产品线的后端接口仍然可用（界面不再调用）', async () => {
+  lineCtl.mode = 'fail'
+  const res = await (await fetch('/trade-lead/active-product-line', {
+    method: 'POST', body: JSON.stringify({ productLine: 'eMMC' }),
+  })).json()
+  assert.equal(res.ok, false, '后端接口没了')
   lineCtl.mode = 'ok'
+})
+
+// ---------- 关键人档案：列表 + 右侧抽屉 ----------
+
+const findInput = (label) => {
+  let hit = null
+  walkWithComponents((node) => {
+    if (hit) return
+    if (node.type === 'input' && node.props && node.props['aria-label'] === label) hit = node
+  })
+  return hit
+}
+
+const rowOf = (name) => {
+  let hit = null
+  walkWithComponents((node) => {
+    if (hit) return
+    if (node.type === 'tr' && node.props && node.props.role === 'button') {
+      const text = JSON.stringify(node.children)
+      if (text.includes(name)) hit = node
+    }
+  })
+  return hit
+}
+
+await test('关键人档案是列表加抽屉：六列表头齐全', async () => {
+  html = await clickLabel('关键人档案')
+  for (const head of ['客户', '国家 / 城市', '联系方式', '线索来源', '发现时间', '客户状态']) {
+    assert.ok(html.includes(head), `表头缺「${head}」（现有：${html.slice(0, 0)}）`)
+  }
+  assert.ok(html.includes('待开发'), '客户状态列没有占位文案')
+  assert.ok(html.includes('Aurora Storage'), '列表里没有账户')
+  // 抽屉默认关着
+  assert.ok(!html.includes('概况'), '没选中账户时不该渲染抽屉')
+})
+
+await test('搜索按公司名筛，输入为空时全部显示', async () => {
+  const box = findInput('搜客户名 / 联系人名 / 职位')
+  assert.ok(box, '找不到搜索框')
+  box.props.onChange({ target: { value: 'aurora' } })
+  html = await settle()
+  assert.ok(html.includes('Aurora Storage'), '搜 aurora 没匹配到')
+  assert.ok(html.includes('共 1 户'), '命中数没更新')
+
+  findInput('搜客户名 / 联系人名 / 职位').props.onChange({ target: { value: 'zzz-不存在' } })
+  html = await settle()
+  assert.ok(html.includes('没有符合条件的客户'), '搜不到时应给空态')
+
+  findInput('搜客户名 / 联系人名 / 职位').props.onChange({ target: { value: '' } })
+  html = await settle()
+})
+
+await test('联系能力筛选按通道过滤', async () => {
+  const picker = barSelect('联系方式')
+  assert.ok(picker, '找不到联系能力筛选')
+  const values = (picker.children || []).map((opt) => opt.props.value)
+  assert.deepEqual(values, ['all', 'mail', 'social', 'li', 'none'], `筛选项不对：${values.join(' / ')}`)
+
+  // 这家只有一个域名，没有联系人，所以落到「暂无联系方式」
+  picker.props.onChange({ target: { value: 'none' } })
+  html = await settle()
+  assert.ok(html.includes('Aurora Storage'), '筛「暂无联系方式」应留下没有联系人的账户')
+
+  barSelect('联系方式').props.onChange({ target: { value: 'mail' } })
+  html = await settle()
+  assert.ok(html.includes('没有符合条件的客户'), '筛「有可发邮箱」不该留下没联系人的账户')
+
+  barSelect('联系方式').props.onChange({ target: { value: 'all' } })
+  html = await settle()
+})
+
+await test('点一行打开右侧抽屉，四个模块都在', async () => {
+  const row = rowOf('Aurora Storage')
+  assert.ok(row, '列表里找不到这一行')
+  row.props.onClick()
+  html = await settle()
+  for (const tabLabel of ['概况', '联系人', '跟进', '来源']) {
+    assert.ok(html.includes(tabLabel), `抽屉缺页签「${tabLabel}」`)
+  }
+  // 概况里该有画像与联系能力两块
+  assert.ok(html.includes('画像与层级'), '概况缺画像块')
+  assert.ok(html.includes('联系能力'), '概况缺联系能力块')
+  assert.ok(html.includes('aurora.example'), '概况没显示域名')
+
+  const close = findButton('×')
+  assert.ok(close, '抽屉没有关闭按钮')
+  close.props.onClick()
+  html = await settle()
+  assert.ok(!html.includes('画像与层级'), '关掉抽屉后详情还在')
+})
+
+await test('抽屉四个页签都能渲染，不崩', async () => {
+  rowOf('Aurora Storage').props.onClick()
+  html = await settle()
+  for (const tabLabel of ['联系人', '跟进', '来源']) {
+    const btn = findButton(tabLabel)
+    assert.ok(btn, `抽屉里找不到页签按钮「${tabLabel}」`)
+    btn.props.onClick()
+    html = await settle()
+    assert.ok(html.length > 0, `切到「${tabLabel}」后渲染为空`)
+  }
+  // 没有联系人时的空态，和没有触达记录时的提示
+  findButton('跟进').props.onClick()
+  html = await settle()
+  assert.ok(html.includes('阶段轨迹'), '跟进模块缺阶段轨迹')
+
+  findButton('来源').props.onClick()
+  html = await settle()
+  assert.ok(html.includes('证据链'), '来源模块缺证据链')
+  assert.ok(html.includes('慧思海关'), '证据链没把 method 翻成中文')
+
+  findButton('×').props.onClick()
+  await settle()
 })
 
 await test('自动刷新默认关闭，选了间隔才挂计时器', async () => {
@@ -751,6 +879,7 @@ await test('到点自动重拉总览', async () => {
 })
 
 await test('手上开着确认框时暂停自动刷新，关掉再恢复', async () => {
+  await clickLabel('操作台')
   html = await clickLabel('数据')
   findCardButton('清洗', '执行').props.onClick()
   await settle()

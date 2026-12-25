@@ -50,6 +50,39 @@ const EMAIL_TYPE_TO_REACH = {
   unknown: 'email_company',
 }
 
+// 线索来源的展示文案。短标签用于列表一列里并排多个来源，
+// 长文案用于抽屉里的来源明细与工具输出，两者不能混用。
+const SOURCE_LABEL = {
+  import: '慧思海关',
+  official_site: '官网',
+  qhs_api: '环球搜',
+  registry: '登记库',
+  linkedin_person: 'LinkedIn',
+  linkedin_company: 'LinkedIn',
+  google_search: 'Google',
+  pattern_guess: '推测',
+  enrichment_api: '富化',
+  trade_show: '展会',
+}
+
+const METHOD_LABEL = {
+  import: '慧思海关导入',
+  official_site: '官网核验',
+  qhs_api: '环球搜',
+  registry: '工商登记库',
+  linkedin_person: 'LinkedIn 个人页',
+  linkedin_company: 'LinkedIn 公司页',
+  google_search: 'Google 搜索',
+  pattern_guess: '邮箱规律推测',
+  enrichment_api: '富化接口',
+  trade_show: '展会',
+}
+
+// 联系能力分档：把「这一家现在能不能被触达」压成一列。
+// mail 优先于 social，social 优先于 li——开发信是主路径，社交与 LinkedIn 是备用路径。
+// 只看非死地址：smtp_invalid 与 hard_bounce 都不算能发信。
+const DEAD_EMAIL_STATUSES = ['smtp_invalid', 'hard_bounce']
+
 // 请求参数不合法统一按 400 回。Host 路由与 Agent 工具都调同一批方法，
 // 状态码只能靠 error.status 让路由层区分「用户填错」和「程序出错」。
 function badRequest(message) {
@@ -116,6 +149,27 @@ function contactSourceTrust(contact) {
 
 function reachLabel(key) {
   return REACH_CHANNELS.find((c) => c.key === key)?.label ?? key
+}
+
+/**
+ * 一个账户现在的联系能力分档，给关键人档案列表压成一列。
+ *
+ * mail 优先于 social，social 优先于 li：开发信是主路径，社交与 LinkedIn 是备用路径。
+ * 判死地址：smtp_invalid 与 hard_bounce 都不算能发信，但 catchall 与 timeout 算。
+ */
+function contactCapability(contacts) {
+  let hasSocial = false
+  let hasLinkedin = false
+  for (const contact of contacts) {
+    const sendable = (contact.emails || [])
+      .some((e) => e && e.address && !DEAD_EMAIL_STATUSES.includes(e.verifyStatus))
+    if (sendable) return 'mail'
+    if (contact.whatsapp || SOCIAL_FIELDS.some((k) => contact[k])) hasSocial = true
+    if (contact.linkedin) hasLinkedin = true
+  }
+  if (hasSocial) return 'social'
+  if (hasLinkedin) return 'li'
+  return 'none'
 }
 
 /**
@@ -2089,6 +2143,16 @@ export class TradeLeadService {
     const accounts = Object.values(state.accounts)
       .filter((a) => !batchId || a.batchId === batchId)
 
+    // 联系能力要按联系人算，账户上只有一个计数。一次扫一遍建索引，
+    // 不要每个账户再过滤一次联系人全表。
+    const accountIds = new Set(accounts.map((a) => a.id))
+    const contactsByAccount = new Map()
+    for (const contact of Object.values(state.contacts)) {
+      if (!accountIds.has(contact.accountId)) continue
+      if (!contactsByAccount.has(contact.accountId)) contactsByAccount.set(contact.accountId, [])
+      contactsByAccount.get(contact.accountId).push(contact)
+    }
+
     const stages = {}
     for (const key of [...STAGES, STAGE_EXCLUDED]) {
       stages[key] = { key, label: STAGE_INFO[key].label, count: 0, staleCount: 0, avgDays: 0, _sum: 0 }
@@ -2111,11 +2175,23 @@ export class TradeLeadService {
       const hasDecisionMaker = account.hasDecisionMaker === true
       const decisionMakerPending = account.decisionMakerPending === true
 
+      const contacts = contactsByAccount.get(account.id) || []
+      // 线索来源与发现时间都从证据链推，不另存字段：
+      // 证据链是唯一记录「这条数据从哪来、什么时候来」的地方，另存会两边不一致。
+      const evidence = (account.evidence || [])
+        .filter((e) => e && e.at)
+        .sort((a, b) => String(a.at).localeCompare(String(b.at)))
+      const methods = [...new Set(evidence.map((e) => e.method).filter(Boolean))]
+      const firstSeen = evidence[0]?.at || account.stageEnteredAt || null
+
       rows.push({
         id: account.id,
         name: account.name,
         domain: account.domain,
         country: account.country,
+        // 城市还没采集：账户只有 country 与 address，address 目前全是空串。
+        // 先返回空串让界面显示「城市未采集」，比编一个城市名可靠。
+        city: account.city || '',
         stage: account.stage,
         stageLabel: STAGE_INFO[account.stage]?.label || account.stage,
         days,
@@ -2133,6 +2209,15 @@ export class TradeLeadService {
         decisionMakerPending,
         // 缺口：既没有确认的拍板人、也没有待确认的人，才算真缺口
         gap: !hasDecisionMaker && !decisionMakerPending,
+        // 关键人档案列表用：能触达的方式、人头数、来源标签、首次出现时间，
+        // 以及搜索要匹配的联系人姓名与职位（前端只做字符串包含，不下钻请求）
+        capability: contactCapability(contacts),
+        contactCount: contacts.length,
+        contactNames: contacts
+          .flatMap((c) => [c.name, c.title])
+          .filter(Boolean),
+        sources: methods.map((m) => SOURCE_LABEL[m] || m),
+        firstSeen,
       })
     }
 

@@ -252,6 +252,13 @@ await test('看板行数据包含界面需要的全部字段', () => {
   }
   assert.equal(typeof row.nextAction, 'string', 'nextAction 应该是字符串')
   assert.ok(row.nextAction.length > 0, 'nextAction 不应为空')
+  // 关键人档案列表要用这四个字段，缺一个那张表就有一列是空的
+  for (const key of ['city', 'capability', 'contactCount', 'sources', 'firstSeen', 'contactNames']) {
+    assert.ok(key in row, `看板行缺字段 ${key}`)
+  }
+  assert.ok(['mail', 'social', 'li', 'none'].includes(row.capability), `联系能力取值不对：${row.capability}`)
+  assert.ok(Array.isArray(row.sources), 'sources 应该是数组')
+  assert.ok(Array.isArray(row.contactNames), 'contactNames 应该是数组')
 })
 
 await rm(home, { recursive: true, force: true })

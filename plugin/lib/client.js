@@ -245,6 +245,54 @@ window.__ModuleLoader__.load({
         pageLimit: '只显示前 4 条',
         entityNatureLabel: '主体性质',
         natureScoreLabel: '得分',
+        lineReadOnlyHint: '产品线在一轮里固定，改动走配置',
+        leadSearch: '搜客户名 / 联系人名 / 职位',
+        leadCapLabel: '联系方式',
+        leadCapAll: '全部联系方式',
+        leadCapMail: '有可发邮箱',
+        leadCapSocial: '仅社交通道',
+        leadCapLi: '仅 LinkedIn',
+        leadCapNone: '暂无联系方式',
+        leadCapMailShort: '邮箱',
+        leadCapSocialShort: '社交',
+        leadCapLiShort: 'LinkedIn',
+        leadCapNoneShort: '无',
+        leadCount: '共 {n} 户',
+        leadEmpty: '没有符合条件的客户',
+        leadColCompany: '客户',
+        leadColCountry: '国家 / 城市',
+        leadColSource: '线索来源',
+        leadColFirstSeen: '发现时间',
+        leadColStatus: '客户状态',
+        leadStatusNew: '待开发',
+        leadCity: '城市',
+        leadCityMissing: '城市未采集',
+        leadDomainMissing: '域名未确认',
+        leadWebsite: '网站',
+        leadShipment: '提单',
+        leadShipmentValue: '{n} 单 / {m} 个供应商',
+        leadUnitPeople: '{n} 人',
+        leadUnitTouches: '{n} 条',
+        leadClose: '关闭',
+        leadTabSummary: '概况',
+        leadTabContacts: '联系人',
+        leadTabFollow: '跟进',
+        leadTabSource: '来源',
+        leadProfile: '画像与层级',
+        leadTierBasis: '判定依据',
+        leadReach: '联系能力',
+        leadContacts: '联系人',
+        leadDmConfirmed: '已确认拍板',
+        leadEmailReady: '可直接发信',
+        leadTouchCount: '触达记录',
+        leadStageTimeline: '阶段轨迹',
+        leadSendTimeline: '发送与回复',
+        leadNoStageLog: '暂无阶段轨迹',
+        leadNoTouch: '尚未发过开发信。发信后这里显示每封信的时间、收件人、送达与回复。',
+        leadNoContacts: '该客户还没有联系人。可用「一键补全」跑官网收割与环球搜收割。',
+        leadEmailOnly: '（仅邮箱，无姓名）',
+        leadStrengthStrong: '可回溯',
+        leadStrengthWeak: '不可回溯',
       },
       en: {
         nav: 'Trade lead',
@@ -474,6 +522,54 @@ window.__ModuleLoader__.load({
         pageLimit: 'first 4 only',
         entityNatureLabel: 'Entity nature',
         natureScoreLabel: 'Score',
+        lineReadOnlyHint: 'Product line is fixed for a round; change it in config',
+        leadSearch: 'Search company / contact / title',
+        leadCapLabel: 'Contact route',
+        leadCapAll: 'Any route',
+        leadCapMail: 'Sendable email',
+        leadCapSocial: 'Social only',
+        leadCapLi: 'LinkedIn only',
+        leadCapNone: 'No route',
+        leadCapMailShort: 'email',
+        leadCapSocialShort: 'social',
+        leadCapLiShort: 'LinkedIn',
+        leadCapNoneShort: 'none',
+        leadCount: '{n} companies',
+        leadEmpty: 'No company matches',
+        leadColCompany: 'Company',
+        leadColCountry: 'Country / city',
+        leadColSource: 'Lead source',
+        leadColFirstSeen: 'First seen',
+        leadColStatus: 'Status',
+        leadStatusNew: 'To develop',
+        leadCity: 'City',
+        leadCityMissing: 'city not collected',
+        leadDomainMissing: 'domain unconfirmed',
+        leadWebsite: 'Website',
+        leadShipment: 'Shipments',
+        leadShipmentValue: '{n} shipments / {m} suppliers',
+        leadUnitPeople: '{n}',
+        leadUnitTouches: '{n}',
+        leadClose: 'Close',
+        leadTabSummary: 'Overview',
+        leadTabContacts: 'Contacts',
+        leadTabFollow: 'Follow-up',
+        leadTabSource: 'Source',
+        leadProfile: 'Fit and tier',
+        leadTierBasis: 'Basis',
+        leadReach: 'Reachability',
+        leadContacts: 'Contacts',
+        leadDmConfirmed: 'Confirmed deciders',
+        leadEmailReady: 'Mailable now',
+        leadTouchCount: 'Touches',
+        leadStageTimeline: 'Stage history',
+        leadSendTimeline: 'Sends and replies',
+        leadNoStageLog: 'No stage history yet',
+        leadNoTouch: 'No outreach yet. Once sent, each mail shows time, recipient, delivery and reply here.',
+        leadNoContacts: 'No contact yet. Run the site and global search harvest to fill them.',
+        leadEmailOnly: '(mailbox only, no name)',
+        leadStrengthStrong: 'traceable',
+        leadStrengthWeak: 'not traceable',
       },
     }
 
@@ -561,17 +657,90 @@ window.__ModuleLoader__.load({
 .tl-check-page-url { word-break:break-all; color:var(--dsw-alias-label-secondary); }
 .tl-bar-track { height:6px; border-radius:3px; background:var(--dsw-alias-bg-layer-2); overflow:hidden; }
 .tl-bar-fill { height:100%; background:var(--dsw-alias-brand-primary); }
-.tl-dmu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
-.tl-dmu { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-1); }
-.tl-dmu-h { padding:8px 12px; border-bottom:1px solid var(--dsw-alias-border-l1); font-size:12px; font-weight:600; display:flex; justify-content:space-between; }
-.tl-dmu-b { padding:10px 12px; }
-.tl-person { padding:8px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); }
-.tl-person:last-child { border-bottom:none; }
-.tl-person-name { font-size:12px; font-weight:500; }
-.tl-person-title { font-size:11px; color:var(--dsw-alias-label-secondary); margin:2px 0 5px; }
-.tl-email { display:flex; align-items:center; gap:6px; font-size:11px; font-variant-numeric:tabular-nums; padding:2px 0; }
-.tl-email-addr { word-break:break-all; }
 .tl-basis { font-size:11px; color:var(--dsw-alias-label-secondary); margin-top:4px; line-height:1.5; }
+/* 关键人档案：左栏列表常驻，详情走右侧抽屉 */
+.tl-line-ro { display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:5px 10px; border-radius:6px; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l1); white-space:nowrap; }
+.tl-line-ro-k { color:var(--dsw-alias-label-secondary); }
+.tl-line-ro-v { font-weight:600; color:var(--dsw-alias-label-primary); }
+.tl-lead-wrap { display:flex; gap:14px; align-items:flex-start; }
+.tl-lead-main { flex:1; min-width:0; }
+.tl-lead-filters { display:flex; gap:9px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+.tl-lead-search { position:relative; flex:1; min-width:200px; max-width:320px; }
+.tl-lead-search svg { position:absolute; left:9px; top:9px; opacity:.45; }
+.tl-lead-search input { width:100%; box-sizing:border-box; height:32px; padding:0 10px 0 28px; font-family:inherit; font-size:12px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); }
+.tl-lead-search input:focus { outline:none; border-color:var(--dsw-alias-brand-primary); }
+.tl-lead-hint { font-size:11px; color:var(--dsw-alias-label-secondary); }
+.tl-lead-empty { text-align:center; padding:32px 0; color:var(--dsw-alias-label-secondary); font-size:12px; }
+.tl-lead-co { font-weight:500; }
+.tl-lead-co small { display:block; font-weight:400; font-size:10px; color:var(--dsw-alias-label-secondary); margin-top:2px; }
+.tl-lead-cap { display:inline-block; padding:1px 7px; border-radius:4px; font-size:11px; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-2); white-space:nowrap; }
+.tl-lead-cap[data-cap="mail"] { color:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); }
+.tl-lead-cap[data-cap="social"] { color:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
+.tl-lead-cap[data-cap="li"] { color:var(--dsw-alias-label-primary); }
+.tl-lead-cap[data-cap="none"] { color:var(--dsw-alias-label-secondary); }
+.tl-lead-src { display:flex; gap:4px; flex-wrap:wrap; }
+.tl-lead-src span { font-size:10px; padding:1px 6px; border-radius:4px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); white-space:nowrap; }
+.tl-lead-st { display:inline-block; padding:1px 7px; border-radius:4px; font-size:11px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); white-space:nowrap; }
+.tl-lead-drawer { width:0; overflow:hidden; transition:width .18s ease; flex:none; }
+.tl-lead-drawer[data-open="true"] { width:430px; }
+.tl-lead-dr-in { width:430px; box-sizing:border-box; border:1px solid var(--dsw-alias-border-l1); border-radius:10px; background:var(--dsw-alias-bg-layer-1); }
+.tl-lead-dr-top { position:relative; padding:14px 16px 10px; border-bottom:1px solid var(--dsw-alias-border-l1); }
+.tl-lead-dr-close { position:absolute; right:10px; top:10px; width:22px; height:22px; border:none; border-radius:5px; background:transparent; color:var(--dsw-alias-label-secondary); font-size:17px; line-height:1; cursor:pointer; }
+.tl-lead-dr-close:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
+.tl-lead-dr-name { font-size:14px; font-weight:600; padding-right:26px; }
+.tl-lead-dr-meta { display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; }
+.tl-lead-dr-tabs { display:flex; gap:2px; padding:0 10px; border-bottom:1px solid var(--dsw-alias-border-l1); }
+.tl-lead-dr-tab { appearance:none; font-family:inherit; font-size:12px; padding:8px 10px; border:none; border-bottom:2px solid transparent; background:transparent; color:var(--dsw-alias-label-secondary); cursor:pointer; }
+.tl-lead-dr-tab:hover { color:var(--dsw-alias-label-primary); }
+.tl-lead-dr-tab[data-active="true"] { color:var(--dsw-alias-brand-primary); border-bottom-color:var(--dsw-alias-brand-primary); font-weight:500; }
+.tl-lead-dr-body { padding:14px 16px; max-height:calc(100vh - 260px); overflow:auto; }
+.tl-lead-kv { display:grid; grid-template-columns:76px 1fr; gap:5px 10px; font-size:12px; }
+.tl-lead-kv-r { display:contents; }
+.tl-lead-kv-k { color:var(--dsw-alias-label-secondary); }
+.tl-lead-kv-v { word-break:break-all; }
+.tl-lead-sect { margin-top:16px; padding-top:12px; border-top:1px solid var(--dsw-alias-border-l1); }
+.tl-lead-sect-t { font-size:12px; font-weight:600; margin-bottom:8px; }
+.tl-lead-score { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+.tl-lead-mono { font-variant-numeric:tabular-nums; font-family:monospace; }
+.tl-lead-dots { display:flex; gap:3px; }
+.tl-lead-dots i { width:9px; height:9px; border-radius:2px; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l1); }
+.tl-lead-dots i.f { background:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
+.tl-lead-note { font-size:11px; color:var(--dsw-alias-label-secondary); line-height:1.6; white-space:pre-line; margin-top:6px; }
+.tl-lead-ct { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; padding:9px 10px; margin-bottom:8px; background:var(--dsw-alias-bg-base); }
+.tl-lead-ct-h { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.tl-lead-ct-n { font-size:12px; font-weight:600; }
+.tl-lead-ct-t { font-size:11px; color:var(--dsw-alias-label-secondary); flex:1; min-width:0; }
+.tl-lead-ct-sc { font-size:11px; font-variant-numeric:tabular-nums; color:var(--dsw-alias-label-secondary); }
+.tl-lead-ct-row { display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:6px; }
+.tl-lead-tag { display:inline-block; padding:1px 7px; border-radius:4px; font-size:10px; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-secondary); }
+.tl-lead-dm { display:inline-block; padding:1px 7px; border-radius:4px; font-size:10px; border:1px solid transparent; }
+.tl-lead-dm[data-dm="yes"] { color:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); }
+.tl-lead-dm[data-dm="no"] { color:var(--dsw-alias-state-error-primary); border-color:var(--dsw-alias-state-error-primary); }
+.tl-lead-dm[data-dm="mid"] { color:var(--dsw-alias-state-warn-primary); border-color:var(--dsw-alias-state-warn-primary); }
+.tl-lead-mail { display:flex; align-items:center; gap:6px; font-size:11px; padding:2px 0; }
+.tl-lead-mail .tl-lead-mono { word-break:break-all; }
+.tl-lead-type { font-size:10px; padding:0 5px; border-radius:3px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); }
+.tl-lead-vd { font-size:10px; padding:0 5px; border-radius:3px; border:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-secondary); white-space:nowrap; }
+.tl-lead-vd[data-s="smtp_valid"] { color:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); }
+.tl-lead-vd[data-s="mx_ok"], .tl-lead-vd[data-s="catchall"] { color:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
+.tl-lead-vd[data-s="timeout"] { color:var(--dsw-alias-state-warn-primary); border-color:var(--dsw-alias-state-warn-primary); }
+.tl-lead-vd[data-s="smtp_invalid"], .tl-lead-vd[data-s="hard_bounce"] { color:var(--dsw-alias-state-error-primary); border-color:var(--dsw-alias-state-error-primary); }
+.tl-lead-tl { display:flex; flex-direction:column; gap:0; }
+.tl-lead-tl-i { position:relative; padding:0 0 10px 14px; border-left:1px solid var(--dsw-alias-border-l1); }
+.tl-lead-tl-i:last-child { padding-bottom:0; }
+.tl-lead-tl-i:before { content:''; position:absolute; left:-3px; top:4px; width:5px; height:5px; border-radius:50%; background:var(--dsw-alias-brand-primary); }
+.tl-lead-tl-d { font-size:12px; }
+.tl-lead-tl-m { font-size:10px; color:var(--dsw-alias-label-secondary); margin-top:2px; }
+.tl-lead-ev { padding:7px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); }
+.tl-lead-ev:last-child { border-bottom:none; }
+.tl-lead-ev-h { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; font-size:11px; }
+.tl-lead-ev-h b { font-size:12px; font-weight:600; }
+.tl-lead-ev-h em { font-style:normal; color:var(--dsw-alias-label-secondary); font-variant-numeric:tabular-nums; }
+.tl-lead-ev-h span { font-size:10px; color:var(--dsw-alias-label-secondary); }
+.tl-lead-ev[data-strong="true"] .tl-lead-ev-h span { color:var(--dsw-alias-state-success-primary); }
+.tl-lead-ev-u { font-size:10px; color:var(--dsw-alias-label-secondary); word-break:break-all; margin-top:3px; }
+.tl-lead-ev-n { font-size:10px; margin-top:3px; }
+.tl-table tbody tr[data-on="true"] td { background:var(--dsw-alias-bg-layer-2); }
 .tl-empty { text-align:center; padding:48px 20px; color:var(--dsw-alias-label-secondary); font-size:12px; }
 .tl-empty-t { font-size:13px; color:var(--dsw-alias-label-primary); margin-bottom:6px; }
 .tl-err { padding:16px; border:1px solid var(--dsw-alias-state-error-primary); border-radius:8px; color:var(--dsw-alias-state-error-primary); font-size:12px; }
@@ -662,6 +831,16 @@ window.__ModuleLoader__.load({
       const d = new Date(ms)
       const pad = (n) => String(n).padStart(2, '0')
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+    }
+
+    /** ISO 时间 → 本地日期。列表和抽屉只到日，不需要时分。 */
+    function localDate(iso) {
+      if (!iso) return '—'
+      const ms = Date.parse(iso)
+      if (!Number.isFinite(ms)) return String(iso)
+      const d = new Date(ms)
+      const pad = (n) => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
     }
 
     function clockTime(date) {
@@ -1159,243 +1338,471 @@ window.__ModuleLoader__.load({
           : null)
     }
 
-    // ---------- Tab 3：关键人档案卡 ----------
+    // ---------- Tab 3：关键人档案 ----------
 
-    // 注意：选中态由本组件自己持有（selectedId），父组件的 openAccountId 只当一次性信号。
-    // 早期版本把选中态交给父组件并在加载成功后清空，导致 effect 立刻重跑、详情闪一帧就消失。
-    function PeopleTab({ t, batchId, openAccountId, onConsumeOpen, onOpenAccount, tick }) {
+    // 左栏常驻列表，详情走右侧抽屉。早期版本列表与详情二选一，
+    // 点开一个人就看不到列表，返回时还要把列表重拉一遍。
+    const CAP_KEY = {
+      all: 'leadCapAll',
+      mail: 'leadCapMail',
+      social: 'leadCapSocial',
+      li: 'leadCapLi',
+      none: 'leadCapNone',
+    }
+
+    const CAP_SHORT_KEY = {
+      mail: 'leadCapMailShort',
+      social: 'leadCapSocialShort',
+      li: 'leadCapLiShort',
+      none: 'leadCapNoneShort',
+    }
+
+    // 证据链里的 method 是数据词汇，展示时换成能看懂的名字。
+    const METHOD_LABEL = {
+      import: '慧思海关导入',
+      official_site: '官网核验',
+      qhs_api: '环球搜',
+      registry: '工商登记库',
+      linkedin_person: 'LinkedIn 个人页',
+      linkedin_company: 'LinkedIn 公司页',
+      google_search: 'Google 搜索',
+      pattern_guess: '邮箱规律推测',
+      enrichment_api: '富化接口',
+      trade_show: '展会',
+    }
+
+    const SOCIAL_LABEL = {
+      whatsapp: 'WhatsApp',
+      zalo: 'Zalo',
+      telegram: 'Telegram',
+      line: 'LINE',
+      kakao: 'KakaoTalk',
+      wechat: 'WeChat',
+    }
+
+    const PERSON_TAG_ORDER = ['decision', 'purchasing', 'technical', 'user_dept', 'company_window', 'noTag']
+
+    const LEAD_TABS = [
+      ['summary', 'leadTabSummary'],
+      ['contacts', 'leadTabContacts'],
+      ['follow', 'leadTabFollow'],
+      ['source', 'leadTabSource'],
+    ]
+
+    /** 搜索命中范围：客户名、域名、城市，以及联系人的姓名与职位。 */
+    function leadMatches(row, needle) {
+      if (!needle) return true
+      const hay = [row.name, row.domain, row.city].concat(row.contactNames || [])
+      return hay.some((v) => v && String(v).toLowerCase().includes(needle))
+    }
+
+    function PeopleTab({ t, batchId, openAccountId, onConsumeOpen, tick }) {
       const [selectedId, setSelectedId] = useState(null)
+      const [drawerTab, setDrawerTab] = useState('summary')
+      const [q, setQ] = useState('')
+      const [capFilter, setCapFilter] = useState('all')
       const [detail, setDetail] = useState(null)
       const [error, setError] = useState(null)
+      const [listError, setListError] = useState(null)
       const [accounts, setAccounts] = useState([])
       const [listLoading, setListLoading] = useState(true)
       const [channels, setChannels] = useState(null)
+      // 抽屉里点重试时加一，详情 effect 的依赖里有它
+      const [detailTick, setDetailTick] = useState(0)
 
       // 渠道清单只需拉一次，和选中哪个账户无关
       useEffect(() => {
         get('/channels').then((body) => setChannels(body)).catch(() => {})
       }, [])
 
-      // 一次性信号：父组件传来要打开的账户 id 时，接进本组件选中态
+      // 一次性信号：父组件传来要打开的账户 id 时接进本组件选中态
       useEffect(() => {
         if (openAccountId) {
           setSelectedId(openAccountId)
+          setDrawerTab('summary')
           onConsumeOpen()
         }
       }, [openAccountId, onConsumeOpen])
 
-      // 没有选中账户时，拉账户列表
+      // 列表一直要拉：抽屉开着时左栏还在，切批次也靠它刷新
       useEffect(() => {
-        if (selectedId) return
         let abandoned = false
         setListLoading(true)
-        const q = batchId ? `?batchId=${encodeURIComponent(batchId)}` : ''
-        get(`/overview${q}`)
+        const query = batchId ? `?batchId=${encodeURIComponent(batchId)}` : ''
+        get(`/overview${query}`)
           .then((body) => {
             if (abandoned) return
             setAccounts(body.dashboard.rows)
-            setDetail(null)
+            setListError(null)
           })
           .catch((e) => {
-            if (!abandoned) setError(e.message)
+            if (!abandoned) setListError(e.message)
           })
           .finally(() => {
             if (!abandoned) setListLoading(false)
           })
         return () => { abandoned = true }
-      }, [selectedId, batchId, tick])
+      }, [batchId, tick])
 
-      // 选中账户时，拉详情 + 关键人可信度
-      const detailLoad = useCallback(() => {
-        if (!selectedId) return
+      // 选中账户时拉详情和关键人可信度。抽屉关掉就把 detail 清掉，
+      // 否则再点开同一个人会先闪一帧上一个人的数据。
+      useEffect(() => {
+        if (!selectedId) {
+          setDetail(null)
+          setError(null)
+          return undefined
+        }
+        let abandoned = false
         setError(null)
         Promise.all([
           get(`/account?id=${encodeURIComponent(selectedId)}`),
           get(`/contact-quality?id=${encodeURIComponent(selectedId)}`).catch(() => null),
         ])
           .then(([accountBody, qualityBody]) => {
+            if (abandoned) return
             setDetail({ ...accountBody, quality: qualityBody })
           })
-          .catch((e) => setError(e.message))
-      }, [selectedId, tick])
+          .catch((e) => {
+            if (!abandoned) setError(e.message)
+          })
+        return () => { abandoned = true }
+      }, [selectedId, detailTick, tick])
 
-      useEffect(() => { detailLoad() }, [detailLoad])
-
-      const backToList = useCallback(() => {
+      const closeDrawer = useCallback(() => {
         setSelectedId(null)
         setDetail(null)
+        setDrawerTab('summary')
         setError(null)
       }, [])
 
+      const needle = q.trim().toLowerCase()
+      const visible = accounts.filter((row) =>
+        (capFilter === 'all' || row.capability === capFilter) && leadMatches(row, needle))
+
+      return h('div', { className: 'tl-lead-wrap' },
+        h('div', { className: 'tl-lead-main' },
+          h('div', { className: 'tl-lead-filters' },
+            h('div', { className: 'tl-lead-search' },
+              h('svg', { width: 13, height: 13, viewBox: '0 0 16 16', 'aria-hidden': 'true' },
+                h('circle', { cx: 7, cy: 7, r: 5, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 }),
+                h('line', { x1: 11.5, y1: 11.5, x2: 15, y2: 15, stroke: 'currentColor', strokeWidth: 1.6 })),
+              h('input', {
+                type: 'search',
+                value: q,
+                placeholder: t('leadSearch'),
+                'aria-label': t('leadSearch'),
+                onChange: (event) => setQ(event.target.value),
+              })),
+            h('select', {
+              className: 'tl-select',
+              value: capFilter,
+              'aria-label': t('leadCapLabel'),
+              onChange: (event) => setCapFilter(event.target.value),
+            }, Object.keys(CAP_KEY).map((key) => h('option', { key, value: key }, t(CAP_KEY[key])))),
+            h('span', { className: 'tl-lead-hint' }, t('leadCount').replace('{n}', visible.length))),
+
+          listError ? h('div', { className: 'tl-err' }, `${t('error')}：${listError}`) : null,
+
+          listLoading
+            ? h(Empty, { t: t('loading') })
+            : visible.length === 0
+              ? h('div', { className: 'tl-lead-empty' }, t('leadEmpty'))
+              : h('table', { className: 'tl-table' },
+                h('thead', null, h('tr', null,
+                  h('th', { scope: 'col' }, t('leadColCompany')),
+                  h('th', { scope: 'col' }, t('leadColCountry')),
+                  h('th', { scope: 'col' }, t('leadCapLabel')),
+                  h('th', { scope: 'col' }, t('leadColSource')),
+                  h('th', { scope: 'col' }, t('leadColFirstSeen')),
+                  h('th', { scope: 'col' }, t('leadColStatus')))),
+                h('tbody', null, visible.map((row) => {
+                  const cap = row.capability || 'none'
+                  const capText = t(CAP_SHORT_KEY[cap] || 'leadCapNoneShort')
+                  const sources = row.sources || []
+                  return h('tr', {
+                    key: row.id,
+                    role: 'button',
+                    tabIndex: 0,
+                    'data-on': selectedId === row.id ? 'true' : undefined,
+                    onClick: () => setSelectedId(row.id),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        setSelectedId(row.id)
+                      }
+                    },
+                  },
+                    h('td', null, h('div', { className: 'tl-lead-co' },
+                      row.name,
+                      h('small', null, `${row.id} · ${row.domain || t('leadDomainMissing')}`))),
+                    h('td', null,
+                      row.country || '—',
+                      h('div', { className: 'tl-lead-hint' }, row.city || t('leadCityMissing'))),
+                    h('td', null, h('span', { className: 'tl-lead-cap', 'data-cap': cap },
+                      row.contactCount
+                        ? `${capText} · ${t('leadUnitPeople').replace('{n}', row.contactCount)}`
+                        : capText)),
+                    h('td', null, sources.length === 0
+                      ? '—'
+                      : h('div', { className: 'tl-lead-src' },
+                        sources.map((label, i) => h('span', { key: `${label}-${i}` }, label)))),
+                    h('td', { className: 'tl-mono' }, localDate(row.firstSeen)),
+                    h('td', null, h('span', { className: 'tl-lead-st' }, t('leadStatusNew'))))
+                })))),
+
+        h('div', { className: 'tl-lead-drawer', 'data-open': selectedId ? 'true' : 'false' },
+          selectedId
+            ? h(LeadDrawer, {
+              t,
+              detail,
+              error,
+              tab: drawerTab,
+              channels,
+              onTab: setDrawerTab,
+              onClose: closeDrawer,
+              onRetry: () => setDetailTick((n) => n + 1),
+            })
+            : null))
+    }
+
+    /** 右侧抽屉。四个页签的数据都来自同一次 /account 请求，切页签不再发请求。 */
+    function LeadDrawer({ t, detail, error, tab, channels, onTab, onClose, onRetry }) {
+      const account = detail ? detail.account : null
+      const meta = []
+      if (account) {
+        if (account.tier) meta.push(h(Tag, { key: 'tier', tone: account.tier }, account.tier))
+        if (account.fitScore !== null && account.fitScore !== undefined) {
+          const max = account.scoreMax && account.scoreMax !== 100 ? `/${account.scoreMax}` : ''
+          meta.push(h(Tag, { key: 'score', tone: 'idle' }, `${t('score')} ${account.fitScore}${max}`))
+        }
+        if (account.stage) meta.push(h(Tag, { key: 'stage', tone: 'idle' }, account.stage))
+        if (account.productLine) meta.push(h(Tag, { key: 'line', tone: 'idle' }, account.productLine))
+      }
+
+      let body
       if (error) {
-        return h('div', null,
+        body = h('div', null,
           h('div', { className: 'tl-err' }, `${t('error')}：${error}`),
           h('div', { style: { marginTop: 10 } },
-            h('button', { className: 'tl-btn', onClick: detailLoad }, t('retry')),
-            ' ',
-            h('button', { className: 'tl-btn', onClick: backToList }, t('back'))))
+            h('button', { className: 'tl-btn', onClick: onRetry }, t('retry'))))
+      } else if (!detail) {
+        body = h(Empty, { t: t('loading') })
+      } else if (tab === 'contacts') {
+        body = h(LeadContactsPane, { t, detail })
+      } else if (tab === 'follow') {
+        body = h(LeadFollowPane, { t, detail })
+      } else if (tab === 'source') {
+        body = h(LeadSourcePane, { t, detail, channels })
+      } else {
+        body = h(LeadSummaryPane, { t, detail })
       }
 
-      if (!detail) {
-        if (listLoading) return h(Empty, { t: t('loading') })
-        if (accounts.length === 0) return h(Empty, { t: t('empty'), hint: t('peopleEmptyHint') })
-        return h('div', null,
-          h('div', { className: 'tl-section-t' }, t('selectAccount')),
-          h('table', { className: 'tl-table' },
-            h('thead', null, h('tr', null,
-              h('th', { scope: 'col' }, t('company')),
-              h('th', { scope: 'col' }, t('domain')),
-              h('th', { scope: 'col' }, t('stage')),
-              h('th', { scope: 'col' }, t('personalEmail')),
-              h('th', { scope: 'col' }, t('roleEmail')),
-              h('th', { scope: 'col' }, t('gap')))),
-            h('tbody', null, accounts.map((row) => h('tr', {
-              key: row.id,
-              role: 'button',
-              tabIndex: 0,
-              onClick: () => setSelectedId(row.id),
-              onKeyDown: (event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault()
-                  setSelectedId(row.id)
-                }
-              },
-            },
-              h('td', null, row.name),
-              h('td', null, row.domain || '—'),
-              h('td', null, row.stageLabel),
-              h('td', { className: 'tl-mono' }, row.personalEmails),
-              h('td', { className: 'tl-mono' }, row.roleEmails),
-              h('td', null, row.gap
-                ? h(Tag, { tone: 'warn' }, t('noDmu'))
-                : h(Tag, { tone: 'ok' }, t('hasDmu'))))))))
-      }
+      return h('div', { className: 'tl-lead-dr-in' },
+        h('div', { className: 'tl-lead-dr-top' },
+          h('button', {
+            className: 'tl-lead-dr-close',
+            onClick: onClose,
+            title: t('leadClose'),
+            'aria-label': t('leadClose'),
+          }, '×'),
+          h('div', { className: 'tl-lead-dr-name' }, account ? account.name : t('loading')),
+          h('div', { className: 'tl-lead-dr-meta' }, meta)),
+        h('div', { className: 'tl-lead-dr-tabs' }, LEAD_TABS.map(([key, dictKey]) => h('button', {
+          key,
+          className: 'tl-lead-dr-tab',
+          'data-active': tab === key ? 'true' : 'false',
+          onClick: () => onTab(key),
+        }, t(dictKey)))),
+        h('div', { className: 'tl-lead-dr-body' }, body))
+    }
 
-      const { account, grouped, touches, stageLogs, decisionMakers, decisionMakerPendingContacts } = detail
-      const emailCount = (account.contactSummary?.personalEmailCount || 0)
-        + (account.contactSummary?.roleEmailCount || 0)
-      // 缺口按三态算：没有确认的拍板人就是缺口，但「待确认」要单独说明，别当成完全没有
-      const hasDecisionMaker = Array.isArray(decisionMakers) && decisionMakers.length > 0
-      const hasPending = Array.isArray(decisionMakerPendingContacts) && decisionMakerPendingContacts.length > 0
+    function LeadSummaryPane({ t, detail }) {
+      const account = detail.account
+      const shipment = account.shipment || {}
+      const check = account.productionCheck
+      const nature = check?.entityNature || account.entityNature
+      const summary = account.contactSummary || {}
+      const dmCount = (detail.decisionMakers || []).length
+      const pendingCount = (detail.decisionMakerPendingContacts || []).length
+      const touchCount = (detail.touches || []).length
+      const topScore = detail.quality?.rows?.[0]?.quality?.score
+
+      const dots = []
+      const filled = Math.round((account.fitScore || 0) / 10)
+      for (let i = 0; i < 10; i += 1) dots.push(h('i', { key: i, className: i < filled ? 'f' : undefined }))
+
+      const kv = (label, value) => h('div', { className: 'tl-lead-kv-r', key: label },
+        h('div', { className: 'tl-lead-kv-k' }, label),
+        h('div', { className: 'tl-lead-kv-v' }, value))
+
+      const shipmentText = shipment.shipmentCount
+        ? t('leadShipmentValue').replace('{n}', shipment.shipmentCount).replace('{m}', shipment.supplierCount || 0)
+        : '—'
+
+      // 缺口按三态算：没有确认的拍板人才算缺口，「待确认」要单独说出来
       const gaps = []
-      if (!hasDecisionMaker && hasPending) gaps.push(`${t('dmPending')}：${decisionMakerPendingContacts.length}`)
-      if (!hasDecisionMaker && !hasPending) gaps.push(t('noContact'))
+      if (dmCount === 0 && pendingCount > 0) gaps.push(`${t('dmPending')} ${pendingCount}`)
+      if (dmCount === 0 && pendingCount === 0) gaps.push(t('noContact'))
+
       return h('div', null,
-        h('div', { className: 'tl-detail-head' },
-          h('button', { className: 'tl-btn', onClick: backToList }, t('back')),
-          h('span', { className: 'tl-detail-name' }, account.name),
-          account.tier ? h(Tag, { tone: account.tier }, account.tier) : null,
-          account.fitScore !== null && account.fitScore !== undefined
-            ? h(Tag, { tone: 'idle' },
-              `${t('score')} ${account.fitScore}${account.scoreMax && account.scoreMax !== 100 ? `/${account.scoreMax}` : ''}`)
+        h('div', { className: 'tl-lead-kv' },
+          kv(t('accountList'), account.id),
+          kv(t('country'), account.country || '—'),
+          kv(t('leadCity'), account.city || t('leadCityMissing')),
+          kv(t('domain'), account.domain || t('leadDomainMissing')),
+          kv(t('leadWebsite'), account.website || '—'),
+          kv(t('leadShipment'), shipmentText),
+          kv(t('entityNatureLabel'), t(NATURE_KEY[nature] || 'natureUnknown')),
+          kv(t('verdictLabel'), check
+            ? t(VERDICT_KEY[check.verdict] || 'productionUnchecked')
+            : t('productionUnchecked'))),
+
+        h('div', { className: 'tl-lead-sect' },
+          h('div', { className: 'tl-lead-sect-t' }, t('leadProfile')),
+          h('div', { className: 'tl-lead-score' },
+            h('span', { className: 'tl-lead-mono' },
+              `${account.fitScore ?? '—'}${account.scoreMax && account.scoreMax !== 100 ? `/${account.scoreMax}` : ''}`),
+            h('div', { className: 'tl-lead-dots' }, dots)),
+          account.tierReason
+            ? h('div', { className: 'tl-lead-note' }, `${t('leadTierBasis')}：${account.tierReason}`)
             : null,
-          h(Tag, { tone: 'idle' }, account.stage),
-          account.productLine ? h(Tag, { tone: 'idle' }, account.productLine) : null),
+          account.fitDetail
+            ? h('div', null, account.fitDetail.parts.map((part) => h('div', { key: part.key },
+              h('div', { className: 'tl-part' },
+                h('span', null, part.label),
+                h('span', { className: 'tl-mono' }, `${part.score}/${part.max}`),
+                h('span', { className: 'tl-bar-track' },
+                  h('span', {
+                    className: 'tl-bar-fill',
+                    style: { width: `${part.max ? (part.score / part.max) * 100 : 0}%`, display: 'block', height: '100%' },
+                  }))),
+              h('div', { className: 'tl-part-basis' }, part.basis))))
+            : null),
 
-        // 联系方式区按通道分开显示，不只有邮箱计数：
-        // 只有 WhatsApp 的账户也是一条能推进的线索，藏起来会让人误判成没线索
-        h('div', { className: 'tl-cards' },
-          h(StatCard, { label: t('personalEmail'), value: account.contactSummary?.personalEmailCount || 0 }),
-          h(StatCard, { label: t('roleEmail'), value: account.contactSummary?.roleEmailCount || 0 }),
-          h(StatCard, {
-            label: t('routeWhatsapp'), value: account.contactSummary?.whatsappCount || 0,
-          }),
-          h(StatCard, { label: t('routePhone'), value: account.contactSummary?.phoneCount || 0 }),
-          h(StatCard, { label: t('routeLinkedin'), value: account.contactSummary?.linkedinCount || 0 }),
-          h(StatCard, { label: t('routeSocial'), value: account.contactSummary?.socialCount || 0 })),
-        h('div', { className: 'tl-cards' },
-          h(StatCard, {
-            label: t('emailSendable'), value: account.contactSummary?.emailReadyCount || 0,
-            extra: detail.quality?.missingEmail ? t('emailMissing') : '',
-            alert: (account.contactSummary?.total || 0) > 0 && (account.contactSummary?.emailReadyCount || 0) === 0,
-          }),
-          h(StatCard, { label: t('reachVia'), value: account.contactSummary?.reachReadyCount || 0 }),
-          h(StatCard, {
-            label: t('gap'), value: gaps.length, alert: gaps.length > 0,
-            extra: gaps.length ? gaps.join(' / ') : '',
-          }),
-          h(StatCard, {
-            label: t('quality'), value: detail.quality?.rows?.[0]?.quality?.score ?? '—',
-            extra: detail.quality?.ready ? t('emailSendable')
-              : (detail.quality?.missingEmail ? t('emailMissing') : t('qualityLow')),
-            alert: detail.quality ? !detail.quality.ready : false,
-          })),
+        h('div', { className: 'tl-lead-sect' },
+          h('div', { className: 'tl-lead-sect-t' }, t('leadReach')),
+          h('div', { className: 'tl-lead-kv' },
+            kv(t('leadContacts'), t('leadUnitPeople').replace('{n}', summary.total || 0)),
+            kv(t('leadDmConfirmed'), t('leadUnitPeople').replace('{n}', dmCount)),
+            kv(t('leadEmailReady'), t('leadUnitPeople').replace('{n}', summary.emailReadyCount || 0)),
+            kv(t('reachVia'), t('leadUnitPeople').replace('{n}', summary.reachReadyCount || 0)),
+            kv(t('leadTouchCount'), t('leadUnitTouches').replace('{n}', touchCount)),
+            kv(t('gap'), gaps.length ? gaps.join(' / ') : '0'),
+            kv(t('quality'), topScore ?? '—'))),
 
-        // 产品线说明：这一家的门槛和维度是哪条线定义的
-        account.fitDetail ? h('div', { className: 'tl-basis', style: { marginBottom: 10 } },
-          `${account.productLine || '—'}　${t('gatesOf')}：`
-          + account.fitDetail.gates.map((g) => g.id).join(' / ')
-          + `　${t('dimsOf')}：`
-          + account.fitDetail.parts.map((p) => p.label).join(' / ')
-          + `　${t('scoreOf')} ${account.scoreMax ?? 100}`) : null,
-
-
-        account.fitDetail ? h('div', { className: 'tl-section' },
-          h('div', { className: 'tl-section-t' }, t('gates')),
-          h('div', { className: 'tl-gates' },
-            account.fitDetail.gates.map((gate) => h(Tag, {
+        account.fitDetail
+          ? h('div', { className: 'tl-lead-sect' },
+            h('div', { className: 'tl-lead-sect-t' }, t('gates')),
+            h('div', { className: 'tl-gates' }, account.fitDetail.gates.map((gate) => h(Tag, {
               key: gate.id,
               // 用结构化的 pendingProductionReview 判定，不拿展示文案做业务判断
               tone: gate.pass ? 'ok' : (gate.id === 'G7' && account.fitDetail.pendingProductionReview ? 'warn' : 'err'),
             }, `${gate.id} ${gate.label}`))),
-          h('div', { className: 'tl-basis' },
-            account.fitDetail.gates.filter((g) => !g.pass).map((g) => `${g.id}: ${g.detail}`).join('；') || '—')) : null,
+            h('div', { className: 'tl-basis' },
+              account.fitDetail.gates.filter((g) => !g.pass).map((g) => `${g.id}: ${g.detail}`).join('；') || '—'))
+          : null,
 
-        h(ProductionCheckPanel, { t, account }),
+        h(ProductionCheckPanel, { t, account }))
+    }
 
-        account.fitDetail ? h('div', { className: 'tl-section' },
-          h('div', { className: 'tl-section-t' }, t('scoreTitle')),
-          account.fitDetail.parts.map((part) => h('div', { key: part.key },
-            h('div', { className: 'tl-part' },
-              h('span', null, part.label),
-              h('span', { className: 'tl-mono' }, `${part.score}/${part.max}`),
-              h('span', { className: 'tl-bar-track' },
-                h('span', {
-                  className: 'tl-bar-fill',
-                  style: { width: `${part.max ? (part.score / part.max) * 100 : 0}%`, display: 'block', height: '100%' },
-                }))),
-            h('div', { className: 'tl-part-basis' }, part.basis)))) : null,
+    function LeadContactsPane({ t, detail }) {
+      const grouped = detail.grouped || {}
+      const people = []
+      for (const tag of PERSON_TAG_ORDER) {
+        for (const contact of grouped[tag] || []) people.push({ tag, contact })
+      }
+      if (people.length === 0) {
+        return h('div', { className: 'tl-lead-note' }, t('leadNoContacts'))
+      }
+      // 同一个人可能挂在多个职能标签下，key 要带标签前缀
+      return h('div', null, people.map(({ tag, contact }) =>
+        h(LeadContactCard, { key: `${tag}-${contact.id}`, t, contact, tag })))
+    }
 
-        h(DmuGrid, { t, grouped, emailCount, decisionMakers, decisionMakerPendingContacts }),
+    /** 抽屉里的联系人卡片：整页档案卡的压缩版，只留决策要看的那几行。 */
+    function LeadContactCard({ t, contact, tag }) {
+      const quality = contact.quality || {}
+      const score = typeof quality.score === 'number' ? quality.score : null
+      const qualityKey = quality.label === 'high' ? 'qualityHigh'
+        : quality.label === 'medium' ? 'qualityMedium' : 'qualityLow'
+      // 死地址不列出来：列了等于给人一个发不出去的邮箱
+      const emails = (contact.emails || []).filter((e) => e.verifyStatus !== 'smtp_invalid')
+      const routes = []
+      for (const item of contact.socials || []) routes.push(SOCIAL_LABEL[item.channel] || item.channel)
+      if (contact.whatsapp) routes.push(SOCIAL_LABEL.whatsapp)
+      if (contact.linkedin) routes.push(t('routeLinkedin'))
+      for (const phone of contact.phones || []) routes.push(phone.value || String(phone))
+      const dm = contact.isDecisionMaker === true ? 'yes'
+        : contact.isDecisionMaker === false ? 'no' : 'mid'
+      const dmText = dm === 'yes' ? t('dmYes') : dm === 'no' ? t('dmNo') : t('dmPending')
 
-        h(ChannelsPanel, { t, info: channels }),
+      return h('div', { className: 'tl-lead-ct' },
+        h('div', { className: 'tl-lead-ct-h' },
+          h('div', { className: 'tl-lead-ct-n' }, contact.name || t('leadEmailOnly')),
+          h('div', { className: 'tl-lead-ct-t' }, contact.title || '—'),
+          h('div', { className: 'tl-lead-ct-sc' }, score === null ? '—' : `${score} 分`)),
+        h('div', { className: 'tl-lead-ct-row' },
+          h('span', { className: 'tl-lead-tag' }, t(tag)),
+          h('span', { className: 'tl-lead-dm', 'data-dm': dm }, dmText),
+          contact.department ? h('span', { className: 'tl-lead-hint' }, contact.department) : null),
+        emails.length === 0
+          ? h('div', { className: 'tl-lead-hint' }, t('emailMissing'))
+          : h('div', null, emails.map((email) => h('div', { key: email.address, className: 'tl-lead-mail' },
+            h('span', { className: 'tl-lead-mono' }, email.address),
+            h('span', { className: 'tl-lead-type', 'data-t': email.type || 'unknown' },
+              t(EMAIL_TYPE_KEY[email.type] || 'typeUnknown')),
+            h('span', { className: 'tl-lead-vd', 'data-s': email.verifyStatus || 'unverified' },
+              t(VERIFY_KEY[email.verifyStatus] || 'verifyUnverified'))))),
+        routes.length > 0
+          ? h('div', { className: 'tl-lead-ct-row' },
+            routes.map((route, i) => h('span', { key: `${route}-${i}`, className: 'tl-lead-tag' }, route)))
+          : null,
+        score === null ? null : h('div', { className: 'tl-lead-hint' }, `${t('quality')}：${t(qualityKey)}`))
+    }
 
-        // 账户级证据链：这条数据是从哪采来的。
-        // 只展示有来源的条目——空来源单独说"来源未知"，避免看起来像"有证据但内容为空"。
-        h('div', { className: 'tl-section' },
-          h('div', { className: 'tl-section-t' }, t('evidence')),
-          (account.evidence || []).filter((e) => e.source).length === 0
-            ? h('div', { className: 'tl-basis' }, t('evidenceUnknown'))
-            : h('table', { className: 'tl-table' },
-              h('thead', null, h('tr', null,
-                h('th', { scope: 'col' }, t('source')),
-                h('th', { scope: 'col' }, t('evidenceStrength')),
-                h('th', { scope: 'col' }, t('at')))),
-              h('tbody', null, (account.evidence || []).filter((e) => e.source).map((e, i) =>
-                h('tr', { key: i },
-                  h('td', { className: 'tl-mono', style: { wordBreak: 'break-all' } },
-                    String(e.source).slice(0, 80)),
-                  h('td', null, h(Tag, { tone: e.strength === 'strong' ? 'ok' : 'warn' },
-                    t(e.strength === 'strong' ? 'evidenceStrong' : 'evidenceWeak'))),
-                  h('td', { className: 'tl-mono' }, e.at ? localTime(e.at) : '—'))))),
-          h('div', { className: 'tl-basis' },
-            `${t('confidence')}: ${account.confidence ?? '—'}`)),
+    function LeadFollowPane({ t, detail }) {
+      const logs = detail.stageLogs || []
+      const touches = detail.touches || []
+      return h('div', null,
+        h('div', { className: 'tl-lead-sect' },
+          h('div', { className: 'tl-lead-sect-t' }, t('leadStageTimeline')),
+          logs.length === 0
+            ? h('div', { className: 'tl-lead-note' }, t('leadNoStageLog'))
+            : h('div', { className: 'tl-lead-tl' }, logs.map((log, i) => h('div', {
+              key: i,
+              className: 'tl-lead-tl-i',
+            },
+              h('div', { className: 'tl-lead-tl-d' }, `${log.from} → ${log.to}`),
+              h('div', { className: 'tl-lead-tl-m' },
+                `${localDate(log.at)}${log.reason ? ` · ${log.reason}` : ''}`))))),
+        touches.length > 0
+          ? h(TouchTable, { t, touches })
+          : h('div', { className: 'tl-lead-sect' },
+            h('div', { className: 'tl-lead-sect-t' }, t('leadSendTimeline')),
+            h('div', { className: 'tl-lead-note' }, t('leadNoTouch'))))
+    }
 
-        h('div', { className: 'tl-section' },
-          h('div', { className: 'tl-section-t' }, t('stageLog')),
-          stageLogs.length === 0
-            ? h('div', { className: 'tl-basis' }, '—')
-            : h('table', { className: 'tl-table' },
-              h('thead', null, h('tr', null,
-                h('th', { scope: 'col' }, t('stage')),
-                h('th', { scope: 'col' }, t('at')),
-                h('th', { scope: 'col' }, t('basis')))),
-              h('tbody', null, stageLogs.map((log, i) => h('tr', { key: i },
-                h('td', null, `${log.from} → ${log.to}`),
-                h('td', { className: 'tl-mono' }, localTime(log.at)),
-                h('td', null, log.reason || '—')))))),
-
-        touches.length > 0 ? h(TouchTable, { t, touches }) : null)
+    function LeadSourcePane({ t, detail, channels }) {
+      const account = detail.account
+      const evidence = (account.evidence || []).filter((e) => e && e.source)
+      return h('div', null,
+        h('div', { className: 'tl-lead-sect' },
+          h('div', { className: 'tl-lead-sect-t' }, t('evidence')),
+          evidence.length === 0
+            ? h('div', { className: 'tl-lead-note' }, t('evidenceUnknown'))
+            : h('div', null, evidence.map((item, i) => h('div', {
+              key: i,
+              className: 'tl-lead-ev',
+              'data-strong': item.strength === 'strong' ? 'true' : 'false',
+            },
+              h('div', { className: 'tl-lead-ev-h' },
+                h('b', null, METHOD_LABEL[item.method] || item.method || '—'),
+                h('em', null, localDate(item.at)),
+                h('span', null, t(item.strength === 'strong' ? 'leadStrengthStrong' : 'leadStrengthWeak'))),
+              h('div', { className: 'tl-lead-ev-u' }, String(item.source)),
+              item.note ? h('div', { className: 'tl-lead-ev-n' }, item.note) : null))),
+          h('div', { className: 'tl-lead-note' }, `${t('confidence')}：${account.confidence ?? '—'}`)),
+        h(ChannelsPanel, { t, info: channels }))
     }
 
     /** 触达记录表。拆成独立组件，避免和档案卡的主 return 嵌套过深。 */
@@ -1499,130 +1906,6 @@ window.__ModuleLoader__.load({
         ))
     }
 
-    /**
-     * 档案页的人分区。按职能标签分组，一个人有多个标签时就出现在多个组里。
-     * 「拍板人」单独置顶，因为它回答的是这个账户最要紧的问题。
-     */
-    function DmuGrid({ t, grouped, emailCount, decisionMakers, decisionMakerPendingContacts }) {
-      const tagOrder = ['decision', 'purchasing', 'technical', 'user_dept', 'company_window', 'noTag']
-        .filter((tag) => (grouped[tag] || []).length > 0)
-      const isEmpty = emailCount === 0 && Object.values(grouped).every((list) => list.length === 0)
-      const dmCount = (decisionMakers || []).length
-      const pendingCount = (decisionMakerPendingContacts || []).length
-
-      return h('div', { className: 'tl-section' },
-        h('div', { className: 'tl-section-t' }, t('dmu')),
-        // 拍板状态一行说清：已确认几个、待确认几个。两者都没有才是真缺口。
-        h('div', { className: 'tl-basis', style: { marginTop: 0, marginBottom: 8 } },
-          dmCount > 0
-            ? `${t('dmYes')} ${dmCount}`
-            : `${t('dmYes')} 0`,
-          pendingCount > 0 ? `　${t('dmPending')} ${pendingCount}` : '',
-          dmCount === 0 && pendingCount === 0 ? `　${t('noContact')}` : ''),
-        isEmpty
-          ? h(Empty, { t: t('noContact') })
-          : h('div', { className: 'tl-dmu-grid' },
-            tagOrder.map((tag) => h('div', { key: tag, className: 'tl-dmu' },
-              h('div', { className: 'tl-dmu-h' },
-                h('span', null, t(tag)),
-                h('span', { className: 'tl-mono' }, grouped[tag].length)),
-              h('div', { className: 'tl-dmu-b' },
-                // 同一个人可能在多个组里出现，key 要带标签前缀，否则 React 会警告重复
-                grouped[tag].map((contact) => h(PersonCard, { key: `${tag}-${contact.id}`, t, contact })))))))
-    }
-
-    /** 一个人的卡片：姓名、职位、角色判定依据与置信度、每个邮箱的类型/验证/渠道、可信度、证据链。 */
-    function PersonCard({ t, contact }) {
-      const quality = contact.quality
-      const qualityTone = quality
-        ? (quality.label === 'high' ? 'ok' : quality.label === 'medium' ? 'warn' : 'err')
-        : 'idle'
-      const qualityText = quality
-        ? (quality.label === 'high' ? t('qualityHigh')
-          : quality.label === 'medium' ? t('qualityMedium') : t('qualityLow'))
-        : ''
-      // 分数说这个人值不值得跟，邮箱标签说今天能不能发信。两件事分开，避免
-      // "可信度高但发不了"的人被显示成可以直接联系。
-      const emailTag = !quality ? null
-        : quality.emailReady
-          ? { tone: 'ok', text: t('emailSendable') }
-          : (quality.reachReady
-            ? { tone: 'warn', text: t('emailMissing') }
-            : { tone: 'err', text: t('emailDead') })
-      // 通道清单：这个人身上实际有哪些联系方式
-      const routes = []
-      if ((contact.emails || []).length > 0) routes.push(`${t('routeEmail')} ${contact.emails.length}`)
-      if ((contact.phones || []).length > 0) routes.push(`${t('routePhone')} ${contact.phones.length}`)
-      if (contact.whatsapp) routes.push(`${t('routeWhatsapp')} 1`)
-      if (contact.linkedin) routes.push(`${t('routeLinkedin')} 1`)
-      if ((contact.socials || []).length > 0) {
-        routes.push(`${t('routeSocial')} ${contact.socials.map((s) => s.channel).join('/')}`)
-      }
-
-      return h('div', { className: 'tl-person' },
-        h('div', { className: 'tl-person-head' },
-          h('div', null,
-            h('div', { className: 'tl-person-name' }, contact.name || '—'),
-            h('div', { className: 'tl-person-title' }, contact.title || '—')),
-          h('div', null,
-            quality
-              ? h(Tag, { tone: qualityTone }, `${t('quality')} ${quality.score}`)
-              : null,
-            emailTag ? h(Tag, { tone: emailTag.tone }, emailTag.text) : null)),
-
-        quality
-          ? h('div', { className: 'tl-basis' },
-            `${qualityText}　${t('qualityFactors')}：`
-            + `${t('qualityRole')} ${quality.factors.tagConfidence} · `
-            + `${t('qualityChannel')} ${quality.factors.channelTrust} · `
-            // verifyStrength 现在是"被剔除的通道数"，标签也跟着改，不然读起来像验证强度
-            + `${t('qualityVetoed')} ${quality.factors.verifyStrength} · `
-            + `${t('qualityReach')} ${quality.factors.reach ?? '—'} · `
-            + `${t('qualityComplete')} ${quality.factors.completeness}`,
-            h('br'),
-            `${t('qualityReason')}：${quality.reason}`)
-          : null,
-
-        // 通道要多于邮箱：只有 WhatsApp 的人不显示出来，界面就和判定不一致了
-        h('div', { className: 'tl-basis' },
-          `${t('contactRoutes')}：${routes.length ? routes.join(' / ') : t('noRoutes')}`),
-
-        (contact.emails || []).map((email) => h('div', { key: email.address, className: 'tl-email' },
-          h('span', { className: 'tl-email-addr' }, email.address),
-          h(Tag, { tone: 'idle' }, t(EMAIL_TYPE_KEY[email.type] || 'typeUnknown')),
-          h(Tag, { tone: VERIFY_TONE[email.verifyStatus] || 'idle' },
-            t(VERIFY_KEY[email.verifyStatus] || 'verifyUnverified')))),
-
-        // 职能标签、决策人三态、关系，分开显示
-        (contact.functionTags || []).length > 0
-          ? h('div', { className: 'tl-basis' },
-            `${t('basis')}：${contact.functionTags.map((tag) => t(tag)).join(' / ')}`
-            + (contact.tagBasis
-              ? `（${Array.isArray(contact.tagBasis) ? contact.tagBasis.join('；') : contact.tagBasis}）`
-              : '')
-            + (contact.tagConfidence !== undefined
-              ? `　${Math.round((contact.tagConfidence || 0) * 100)}%` : '')
-            + (contact.tagVerifiedBy === 'human' ? '　已人工确认' : ''))
-          : null,
-
-        h('div', { className: 'tl-basis' },
-          `${t('isDecisionMaker')}：`
-          + (contact.isDecisionMaker === true ? t('dmYes')
-            : contact.isDecisionMaker === false ? t('dmNo') : t('dmPending'))
-          + (contact.decisionMakerBasis ? `（${contact.decisionMakerBasis}）` : '')
-          + (contact.relationship && contact.relationship !== 'untouched'
-            ? `　${t('relationship')}：${t(contact.relationship === 'champion' ? 'championRel' : contact.relationship)}`
-            : '')),
-
-        (contact.evidence || []).filter((e) => e.source).map((e, i) =>
-          h('div', { key: i, className: 'tl-basis' },
-            h('a', {
-              href: e.source,
-              target: '_blank',
-              rel: 'noreferrer',
-              style: { color: 'var(--dsw-alias-brand-primary)' },
-            }, `${t('source')}: ${String(e.source).slice(0, 60)}`))))
-    }
 
     /** 渠道清单：回答"这个人的联系方式还能从哪补、哪个渠道更可信"。 */
     function ChannelsPanel({ t, info }) {
@@ -2438,9 +2721,8 @@ window.__ModuleLoader__.load({
       const [tick, setTick] = useState(0)
       const [refreshedAt, setRefreshedAt] = useState(null)
       const [refreshing, setRefreshing] = useState(false)
-      // 产品线下拉的选项来自后端，改动要落盘回 profile 配置，所以不写死在前端
+      // 产品线只作显示：选项来自后端，用来把 key 翻成中文标签，不再提供切换入口
       const [lines, setLines] = useState(null)
-      const [lineBusy, setLineBusy] = useState(false)
       const [lineError, setLineError] = useState(null)
       // 自动刷新间隔，0 表示关。放 state 而不是 ref：选了之后要让选择器自己动
       const [autoMs, setAutoMs] = useState(0)
@@ -2471,25 +2753,19 @@ window.__ModuleLoader__.load({
       const loadLines = useCallback(() => get('/product-lines')
         .then((body) => {
           setLines(body.lines || [])
-          // 总览里的当前线以后端为准，切完线顺手对齐一次
           setLineError(null)
         })
         .catch((e) => setLineError(e.message)), [])
 
       useEffect(() => { loadLines() }, [loadLines])
 
-      const switchLine = useCallback((key) => {
-        if (!key) return
-        setLineBusy(true)
-        setLineError(null)
-        postJSON('/active-product-line', { productLine: key })
-          .then((body) => {
-            setLines(body.lines || [])
-            setTick((n) => n + 1)
-          })
-          .catch((e) => setLineError(`${t('lineSwitchFailed')}：${e.message}`))
-          .finally(() => setLineBusy(false))
-      }, [t])
+      // 顶部显示的产品线名：优先用总览里的当前线，未加载完就退回列表里标了 active 的那条
+      const activeLine = overview ? overview.config.activeProductLine : ''
+      const lineLabel = useMemo(() => {
+        if (!activeLine) return '—'
+        const hit = (lines || []).find((line) => line.key === activeLine)
+        return hit ? hit.label : activeLine
+      }, [activeLine, lines])
 
       // 自动刷新：定时把 tick 加一，load 的依赖里有 tick，重拉逻辑只写一份
       useEffect(() => {
@@ -2518,20 +2794,16 @@ window.__ModuleLoader__.load({
           h('p', { className: 'tl-sub' }, t('subtitle'))),
 
         h('div', { className: 'tl-bar' },
-          // 产品线改成下拉：切换要落盘回 profile 配置，选完重新拉总览与操作清单
-          lines && lines.length > 0
-            ? h('select', {
-              className: 'tl-select',
-              value: overview ? overview.config.activeProductLine : '',
-              disabled: lineBusy,
-              onChange: (event) => switchLine(event.target.value),
-              'aria-label': t('productLine'),
+          // 产品线是显示值，不是筛选器：一轮只做一个产品线，切换要走配置，
+          // 放在顶部下拉里等于随时能换视角，容易把两个产品线的批次看混。
+          overview
+            ? h('span', {
+              className: 'tl-line-ro',
+              title: t('lineReadOnlyHint'),
             },
-              lineBusy ? h('option', { value: '' }, t('lineSwitching')) : null,
-              lines.map((line) => h('option', { key: line.key, value: line.key },
-                `${t('productLine')}：${line.label}`)))
-            : (overview ? h('span', { className: 'tl-sub', style: { margin: 0 } },
-              `${t('productLine')}：${overview.config.activeProductLine}`) : null),
+              h('span', { className: 'tl-line-ro-k' }, `${t('productLine')}：`),
+              h('span', { className: 'tl-line-ro-v' }, lineLabel))
+            : null,
           h('select', {
             className: 'tl-select',
             value: batchId,
