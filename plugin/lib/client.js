@@ -698,8 +698,14 @@ window.__ModuleLoader__.load({
 .tl-line-ro { display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:5px 10px; border-radius:6px; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l1); white-space:nowrap; }
 .tl-line-ro-k { color:var(--dsw-alias-label-secondary); }
 .tl-line-ro-v { font-weight:600; color:var(--dsw-alias-label-primary); }
-.tl-lead-wrap { display:flex; gap:14px; align-items:flex-start; }
-.tl-lead-main { flex:1; min-width:0; }
+/* 列表与抽屉各滚各的：线索池这一屏把 .tl-body 变成竖向 flex，列表区吃掉剩余高度，
+   滚动条只在列表区和抽屉正文里出现，外层不再出滚动条。
+   不用 100vh 减像素猜高度：那个数字随页头、顶栏、页签任何一处改动都会失准。
+   窗口太矮时 min-height 兜底，此时外层会滚，抽屉再 sticky 钉住顶部不随列表滑走。 */
+.tl-body[data-tab="people"] { display:flex; flex-direction:column; overflow:auto; }
+.tl-body[data-tab="people"] .tl-lead-wrap { flex:1; min-height:320px; }
+.tl-lead-wrap { display:flex; gap:14px; align-items:stretch; }
+.tl-lead-main { flex:1; min-width:0; overflow:auto; }
 .tl-lead-filters { display:flex; gap:9px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
 .tl-lead-search { position:relative; flex:1; min-width:200px; max-width:320px; }
 .tl-lead-search svg { position:absolute; left:9px; top:9px; opacity:.45; }
@@ -724,9 +730,9 @@ window.__ModuleLoader__.load({
 .tl-lead-st[data-dev="awaiting_reply"] { color:var(--dsw-alias-state-warn-primary); border-color:var(--dsw-alias-state-warn-primary); }
 .tl-lead-st[data-dev="replied"] { color:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); }
 .tl-lead-dev { display:inline-flex; align-items:center; gap:8px; }
-.tl-lead-drawer { width:0; overflow:hidden; transition:width .18s ease; flex:none; }
+.tl-lead-drawer { width:0; overflow:hidden; transition:width .18s ease; flex:none; height:100%; position:sticky; top:0; }
 .tl-lead-drawer[data-open="true"] { width:430px; }
-.tl-lead-dr-in { width:430px; box-sizing:border-box; border:1px solid var(--dsw-alias-border-l1); border-radius:10px; background:var(--dsw-alias-bg-layer-1); }
+.tl-lead-dr-in { width:430px; box-sizing:border-box; border:1px solid var(--dsw-alias-border-l1); border-radius:10px; background:var(--dsw-alias-bg-layer-1); display:flex; flex-direction:column; height:100%; }
 .tl-lead-dr-top { position:relative; padding:14px 16px 10px; border-bottom:1px solid var(--dsw-alias-border-l1); }
 .tl-lead-dr-close { position:absolute; right:10px; top:10px; width:22px; height:22px; border:none; border-radius:5px; background:transparent; color:var(--dsw-alias-label-secondary); font-size:17px; line-height:1; cursor:pointer; }
 .tl-lead-dr-close:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
@@ -741,7 +747,8 @@ window.__ModuleLoader__.load({
 .tl-lead-dr-tab { appearance:none; font-family:inherit; font-size:12px; padding:8px 10px; border:none; border-bottom:2px solid transparent; background:transparent; color:var(--dsw-alias-label-secondary); cursor:pointer; }
 .tl-lead-dr-tab:hover { color:var(--dsw-alias-label-primary); }
 .tl-lead-dr-tab[data-active="true"] { color:var(--dsw-alias-brand-primary); border-bottom-color:var(--dsw-alias-brand-primary); font-weight:500; }
-.tl-lead-dr-body { padding:14px 16px; max-height:calc(100vh - 260px); overflow:auto; }
+.tl-lead-dr-body { padding:14px 16px; flex:1; min-height:0; overflow:auto; }
+/* 抽屉头与页签不参与抽屉内滚动，滚的只有正文。 */
 .tl-lead-kv { display:grid; grid-template-columns:76px 1fr; gap:5px 10px; font-size:12px; }
 .tl-lead-kv-r { display:contents; }
 .tl-lead-kv-k { color:var(--dsw-alias-label-secondary); }
@@ -3080,7 +3087,7 @@ window.__ModuleLoader__.load({
               onClick: () => setTab(key),
             }, t(labelKey)))),
 
-        h('div', { className: 'tl-body' },
+        h('div', { className: 'tl-body', 'data-tab': tab },
           h('div', { className: 'tl-section-t' }, t(tabDoc[0])),
           h('div', { className: 'tl-card-x', style: { marginTop: 0, marginBottom: 14 } }, t(tabDoc[1])),
 
