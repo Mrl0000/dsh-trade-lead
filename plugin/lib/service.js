@@ -1959,19 +1959,39 @@ export class TradeLeadService {
       ? input.relationship
       : 'untouched'
 
-    const emails = (input.emails || []).map((raw) => {
-      const address = typeof raw === 'string' ? raw : raw.address
+    /**
+     * 邮箱输入规整。每项带上 given 记录「调用方到底给了哪些字段」。
+     *
+     * 验证结论不能在这里补默认值。官网收割与环球搜映射都不带 verifyStatus，
+     * 若在构造时就填 unverified，合并到已存在的邮箱上会把花 SMTP 探测换来的
+     * smtp_valid 抹成未验证——一次重收割就归零。默认值只在新邮箱落库那一刻补。
+     */
+    const emailInputs = (input.emails || []).map((raw) => {
+      const explicit = raw !== null && typeof raw === 'object'
+      const address = explicit ? raw.address : raw
+      const given = explicit
+        ? {
+          type: Boolean(raw.type),
+          verifyStatus: Boolean(raw.verifyStatus),
+          verifiedAt: Boolean(raw.verifiedAt),
+          channel: Boolean(raw.channel),
+          source: Boolean(raw.source),
+        }
+        : { type: false, verifyStatus: false, verifiedAt: false, channel: false, source: false }
       return {
-        address: String(address || '').trim().toLowerCase(),
-        // 类型判定要带域名：否则 acme@acme.com 会被当成人名邮箱
-        type: (typeof raw === 'object' && raw.type) || classifyEmailType(address, domain),
-        verifyStatus: (typeof raw === 'object' && raw.verifyStatus) || 'unverified',
-        verifiedAt: (typeof raw === 'object' && raw.verifiedAt) || null,
-        // 这个地址是从哪个渠道拿到的，决定它可信不可信
-        channel: (typeof raw === 'object' && raw.channel) || input.channel || 'google_search',
-        source: (typeof raw === 'object' && raw.source) || input.sourceUrl || '',
+        given,
+        email: {
+          address: String(address || '').trim().toLowerCase(),
+          // 类型判定要带域名：否则 acme@acme.com 会被当成人名邮箱
+          type: given.type ? raw.type : classifyEmailType(address, domain),
+          // 这个地址是从哪个渠道拿到的，决定它可信不可信
+          channel: given.channel ? raw.channel : (input.channel || 'google_search'),
+          source: given.source ? raw.source : (input.sourceUrl || ''),
+          ...(given.verifyStatus ? { verifyStatus: raw.verifyStatus } : {}),
+          ...(given.verifiedAt ? { verifiedAt: raw.verifiedAt } : {}),
+        },
       }
-    }).filter((e) => e.address.includes('@'))
+    }).filter((entry) => entry.email.address.includes('@'))
 
     if (!contact) {
       const id = this.store.nextId('contact')
@@ -1992,7 +2012,12 @@ export class TradeLeadService {
         relationship,
         language: input.language || '',
         timezone: input.timezone || '',
-        emails,
+        // 新邮箱才补默认验证状态：库里没有这条地址，没有历史结论可保。
+        emails: emailInputs.map((entry) => ({
+          ...entry.email,
+          verifyStatus: entry.email.verifyStatus || 'unverified',
+          verifiedAt: entry.email.verifiedAt || null,
+        })),
         phones: normalizePhones(input.phones),
         whatsapp: input.whatsapp || '',
         // 社交通道各自独立。存空串表示没找到，不表示没有。
@@ -2029,10 +2054,29 @@ export class TradeLeadService {
         contact.decisionMakerVerifiedBy = decisionMakerVerifiedBy
       }
       if (RELATIONSHIPS.includes(input.relationship)) contact.relationship = relationship
-      for (const email of emails) {
+      // 合并已有邮箱要逐字段判：验证结论只在调用方显式带来时才覆盖。
+      // 官网收割与环球搜映射都不带 verifyStatus，整块 assign 会把花 SMTP
+      // 探测换来的 smtp_valid 抹成未验证，一次重收割就归零。
+      for (const { given, email } of emailInputs) {
         const existing = contact.emails.find((e) => e.address === email.address)
-        if (existing) Object.assign(existing, email)
-        else contact.emails.push(email)
+        if (!existing) {
+          contact.emails.push({
+            ...email,
+            verifyStatus: email.verifyStatus || 'unverified',
+            verifiedAt: email.verifiedAt || null,
+          })
+          continue
+        }
+        // 类型与来源跟着最新一次采集走：地址长什么样、从哪来，这两件事每次都能重算。
+        if (email.type) existing.type = email.type
+        if (email.channel) existing.channel = email.channel
+        if (email.source) existing.source = email.source
+        // 验证结论反过来：它花过探测成本，只有显式给出才更新。
+        if (given.verifyStatus) existing.verifyStatus = email.verifyStatus
+        if (given.verifiedAt) existing.verifiedAt = email.verifiedAt
+        if (given.verifyStatus && DEAD_EMAIL_STATUSES.includes(email.verifyStatus)) {
+          existing.deadAt = isoNow()
+        }
       }
       if (input.phones?.length) {
         // 电话可以重复采集，按号码去重；后采到的渠道信息覆盖先前的

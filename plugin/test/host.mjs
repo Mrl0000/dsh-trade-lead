@@ -66,11 +66,15 @@ await test('插件声明了 webServer 依赖', () => {
   assert.equal(name, 'dsh-trade-lead')
 })
 
-await test('注册了 /trade-lead 前缀路由', () => {
+await test('注册了 /trade-lead 前缀路由，且交由宿主做来源校验', () => {
   assert.equal(routes.length, 1)
   assert.equal(routes[0].kind, 'prefix')
   assert.equal(routes[0].path, '/trade-lead')
   assert.equal(typeof routes[0].handler, 'function')
+  // 来源校验收在路由声明上，由宿主 webServer 在进 handler 之前拦。
+  // 插件自己查 connection.requestRejection 那套在 0.4.0 已失效（该 API 被移除），
+  // 所以这里锁住 auth 声明：它掉了就等于整条路由没有来源校验。
+  assert.equal(routes[0].auth, 'required', 'auth 声明丢了，来源校验就整段失效')
 })
 
 await test('操作台三条归档路由仍在 /trade-lead 下注册', async () => {

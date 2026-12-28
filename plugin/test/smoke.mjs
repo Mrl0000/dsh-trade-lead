@@ -499,6 +499,95 @@ await test('开发状态：存量数据缺字段时迁移补 new，脏值也归 
   }
 })
 
+// ---------- 重复收割不许抹掉验证结论 ----------
+
+await test('邮箱状态：重复收割只带地址时，历史验证结论不被抹掉', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trade-lead-emailmerge-'))
+  try {
+    const service = new TradeLeadService(config)
+    service.store.root = dir
+    service.store.file = join(dir, 'state.json')
+    service.store.state = null
+    service.store.mtimeMs = 0
+
+    const batch = await service.createBatch({
+      name: '邮箱合并测试批', country: '越南', hsCodes: ['85235111'],
+    })
+    await service.importRows(batch.id, [{ name: 'Merge Co', domain: 'merge-example.com' }])
+    const account = Object.values((await service.state()).accounts)[0]
+
+    // 第一次：SMTP 探测拿到结论
+    const first = await service.upsertContact({
+      accountId: account.id,
+      name: 'Ann Lee',
+      title: 'Purchasing Manager',
+      emails: [{
+        address: 'ann.lee@merge-example.com',
+        verifyStatus: 'smtp_valid',
+        verifiedAt: '2026-12-20T00:00:00.000Z',
+      }],
+      sourceUrl: 'https://merge-example.com/team',
+    })
+    assert.equal(first.emails[0].verifyStatus, 'smtp_valid')
+    assert.equal(first.emails[0].verifiedAt, '2026-12-20T00:00:00.000Z')
+
+    // 第二次：换一条采集路径重收割，只给地址，不带任何验证字段
+    const second = await service.upsertContact({
+      accountId: account.id,
+      name: 'Ann Lee',
+      title: 'Purchasing Manager',
+      emails: ['ann.lee@merge-example.com'],
+      sourceUrl: 'https://merge-example.com/contact',
+    })
+    assert.equal(second.emails.length, 1, '同一个地址不该被并成两条')
+    assert.equal(second.emails[0].verifyStatus, 'smtp_valid', '没带验证结论就不该改它')
+    assert.equal(second.emails[0].verifiedAt, '2026-12-20T00:00:00.000Z', '验证时间同样要留住')
+
+    // 第三次：显式给出新结论，应当覆盖
+    const third = await service.upsertContact({
+      accountId: account.id,
+      name: 'Ann Lee',
+      title: 'Purchasing Manager',
+      emails: [{ address: 'ann.lee@merge-example.com', verifyStatus: 'hard_bounce' }],
+      sourceUrl: 'https://merge-example.com/contact',
+    })
+    assert.equal(third.emails[0].verifyStatus, 'hard_bounce', '显式结论要能覆盖')
+    assert.ok(third.emails[0].deadAt, '判死的地址要记退信时间')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('邮箱状态：新邮箱才补默认值，别让空状态混进质量评估', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trade-lead-emaildefault-'))
+  try {
+    const service = new TradeLeadService(config)
+    service.store.root = dir
+    service.store.file = join(dir, 'state.json')
+    service.store.state = null
+    service.store.mtimeMs = 0
+
+    const batch = await service.createBatch({
+      name: '邮箱默认值测试批', country: '越南', hsCodes: ['85235111'],
+    })
+    await service.importRows(batch.id, [{ name: 'Default Co', domain: 'default-example.com' }])
+    const account = Object.values((await service.state()).accounts)[0]
+
+    const contact = await service.upsertContact({
+      accountId: account.id,
+      name: 'Bob Chan',
+      title: 'Purchasing Manager',
+      emails: ['bob.chan@default-example.com'],
+      sourceUrl: 'https://default-example.com/team',
+    })
+    assert.equal(contact.emails[0].verifyStatus, 'unverified', '新邮箱要显式标未验证')
+    assert.equal(contact.emails[0].verifiedAt, null, '新邮箱没有验证时间')
+    assert.equal(contact.emails[0].type, 'personal', '类型判定要用带域名的地址')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 // ---------- 报告 ----------
 const failed = results.filter(([status]) => status === 'fail')
 for (const [status, name, message] of results) {

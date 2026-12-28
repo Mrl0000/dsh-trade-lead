@@ -127,15 +127,11 @@ export function apply(ctx, rawConfig) {
     const path = url.pathname.slice(ROUTE_PREFIX.length) || '/'
     const method = req.method || 'GET'
 
-    // 来源校验：只接受本机同源页面调用
-    const connection = ctx.get?.('connection')
-    if (connection && typeof connection.requestRejection === 'function') {
-      const rejection = connection.requestRejection({ headers: req.headers })
-      if (rejection) {
-        json(res, rejection, { ok: false, error: '未授权的来源' })
-        return
-      }
-    }
+    // 来源校验不在这里做。路由注册时声明了 auth: 'required'，宿主 webServer
+    // 在进 handler 之前就完成 Host/Origin 栅栏与凭证校验，拒掉时连本函数都不会被调用。
+    // 原来那半段自己查 connection.requestRejection 的代码是失效的：0.4.0 已移除该 API，
+    // 判断永远不成立，等于没校验；补 fail-closed 又会让面板的写操作全部 401。
+    // 交给宿主既严于自己写的那段，也没有时序依赖。
 
     try {
       if (method === 'GET' && path === '/overview') {
@@ -416,8 +412,11 @@ export function apply(ctx, rawConfig) {
     }
   }
 
+  // auth: 'required' 是宿主 webServer 的默认值，写明是为了让「校验在哪」一眼可见：
+  // 请求进 handle 之前已由宿主完成 Host/Origin 栅栏与凭证校验，未通过的回 401 纯文本，
+  // 不会走到这里的 JSON 错误分支。
   ctx.effect(
-    () => ctx.webServer.register({ kind: 'prefix', path: ROUTE_PREFIX, handler: handle }),
+    () => ctx.webServer.register({ kind: 'prefix', path: ROUTE_PREFIX, handler: handle, auth: 'required' }),
     'trade-lead: /trade-lead 路由',
   )
 

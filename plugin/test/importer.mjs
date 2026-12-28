@@ -4,6 +4,7 @@
 // 自己拼最小 ZIP 能分别产出 stored 与 deflate 两种，把"压缩方式 0 直接切片、
 // 8 才 inflate"这条分支都走到；外部生成的 xlsx 通常只有 deflate，测不到切片分支。
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
 
 import {
@@ -282,7 +283,9 @@ await test('xlsx：按名字与下标选表，找不到时列出所有表名', (
 })
 
 await test('xlsx：端到端走 parseTabularFile', () => {
-  const out = parseTabularFile({ filename: 'C:\\Users\\me\\买方.xlsx', buffer: buildXlsx(8) })
+  // 用 join 拼路径而不是写死 C:\Users\...：basename 的分隔符跟着平台走，
+  // 写死 Windows 路径的用例在 Linux 上会把整条路径当成文件名。
+  const out = parseTabularFile({ filename: join('tmp', '买方.xlsx'), buffer: buildXlsx(8) })
   assert.equal(out.file.name, '买方.xlsx', 'file.name 只留 basename')
   assert.equal(out.file.format, 'xlsx')
   assert.equal(out.file.encoding, 'utf-8')
