@@ -52,6 +52,8 @@ window.__ModuleLoader__.load({
         passed: '通过',
         failed: '未通过',
         pending: '待核',
+        // 待补证与待核分开：一个是材料没采回来，一个是属性要人去核实
+        needsEvidence: '待补证',
         basis: '依据',
         detail: '详情',
         back: '返回列表',
@@ -346,6 +348,7 @@ window.__ModuleLoader__.load({
         passed: 'Passed',
         failed: 'Failed',
         pending: 'Pending',
+        needsEvidence: 'Needs evidence',
         basis: 'Basis',
         detail: 'Detail',
         back: 'Back',
@@ -894,6 +897,9 @@ window.__ModuleLoader__.load({
     }
     // 核验结论用三态色：通过/未通过/待定，和 Tag 的 tone 约定一致
     const VERDICT_TONE = { verified: 'ok', rejected: 'err', pending: 'warn' }
+    // 硬门槛的三态色。fail 与 unknown 必须分开：前者是「证明不合格」，
+    // 后者是「资料没采回来」，都涂红会让人以为补材料也没用。
+    const GATE_TONE = { pass: 'ok', fail: 'err', unknown: 'warn' }
     const VERDICT_KEY = {
       verified: 'productionVerified', rejected: 'productionRejected', pending: 'productionPending',
     }
@@ -1213,6 +1219,11 @@ window.__ModuleLoader__.load({
                     + (lineKeys.length > 1 ? ` · ${account.productLine}` : '')),
                   account.fitDetail?.pendingProductionReview
                     ? h('div', { className: 'tl-pool-meta' }, h(Tag, { tone: 'warn' }, t('pending')))
+                    : null,
+                  // 待补证单独标一个：这种账户层级是真的，但材料补齐后会变，
+                  // 和「已查清」的混在一起看，会把待办当成结论。
+                  account.fitDetail?.needsEvidence
+                    ? h('div', { className: 'tl-pool-meta' }, h(Tag, { tone: 'warn' }, t('needsEvidence')))
                     : null)))))),
 
         h(ScorecardTuner, { t, lines: tunerLines, onChanged: load }))
@@ -1926,13 +1937,17 @@ window.__ModuleLoader__.load({
         account.fitDetail
           ? h('div', { className: 'tl-lead-sect' },
             h('div', { className: 'tl-lead-sect-t' }, t('gates')),
-            h('div', { className: 'tl-gates' }, account.fitDetail.gates.map((gate) => h(Tag, {
-              key: gate.id,
-              // 用结构化的 pendingProductionReview 判定，不拿展示文案做业务判断
-              tone: gate.pass ? 'ok' : (gate.id === 'G7' && account.fitDetail.pendingProductionReview ? 'warn' : 'err'),
-            }, `${gate.id} ${gate.label}`))),
+            h('div', { className: 'tl-gates' }, account.fitDetail.gates.map((gate) => {
+              // 按三态上色，不按 pass：资料没采回来（unknown）和证明不合格（fail）
+              // 是两件事，都涂成红色会让人以为补材料也没用。
+              // verdict 缺失时退回 pass，兼容改造前存下的 fitDetail。
+              const verdict = gate.verdict || (gate.pass ? 'pass' : 'fail')
+              const tone = GATE_TONE[verdict] || 'err'
+              return h(Tag, { key: gate.id, tone }, `${gate.id} ${gate.label}`)
+            })),
             h('div', { className: 'tl-basis' },
-              account.fitDetail.gates.filter((g) => !g.pass).map((g) => `${g.id}: ${g.detail}`).join('；') || '—'))
+              account.fitDetail.gates.filter((g) => !g.pass)
+                .map((g) => `${g.id}: ${g.detail}`).join('；') || '—'))
           : null,
 
         h(ProductionCheckPanel, { t, account }))

@@ -1,6 +1,8 @@
 // 领域模型与枚举：Batch / Account / Contact / Touch / StageLog
 // 所有实体都是普通 JSON，可直接存盘、直接过 RPC。
 
+import { createHash } from 'node:crypto'
+
 export const STAGES = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6']
 export const STAGE_EXCLUDED = 'excluded'
 
@@ -408,6 +410,60 @@ export function normalizeDomain(input) {
   if (!text.includes('.')) return ''
   if (!/^[a-z0-9.-]+$/.test(text)) return ''
   return text
+}
+
+/**
+ * 行指纹的基础串：账户键 | 归一 HS | 行定位 | 描述摘要。
+ *
+ * 为什么带行定位（fileRow / page）：慧思一条海关记录就是一行，同一家公司同一个编码
+ * 同一个描述在数据里可能出现几十行（几十次出货），不加行定位这几行算出来一模一样。
+ * fileRow 优先，因为它比页码细一级：同一页内的多行也能分开。
+ *
+ * 为什么描述存摘要而不是原文：一个账户最多留 500 条指纹，原文能让 state.json 涨一个
+ * 数量级；而「去首尾空白、压连续空白、转小写」之后文本相同就该算同一行，摘要正好表达这点。
+ *
+ * 导出这个基础串是为了让调用方能按基础串记「第几次出现」，再交给 rowFingerprint 编序号。
+ */
+export function rowFingerprintBase(row, accountKey) {
+  const source = row || {}
+  const hs = normalizeHsCode(source.hsCode)
+
+  let location = ''
+  if (source.fileRow !== undefined && source.fileRow !== null && source.fileRow !== '') {
+    location = `f:${source.fileRow}`
+  } else if (source.page !== undefined && source.page !== null && source.page !== '') {
+    location = `p:${source.page}`
+  }
+
+  const description = typeof source.description === 'string'
+    ? source.description.trim().replace(/\s+/g, ' ').toLowerCase()
+    : ''
+  const descriptionDigest = description
+    ? createHash('sha1').update(description).digest('hex')
+    : ''
+
+  return [String(accountKey || ''), hs, location, descriptionDigest].join('|')
+}
+
+/**
+ * 行指纹：同一个账户下内容相同的行应当算出同一个指纹，重复导入时据此整行跳过。
+ *
+ * 为什么需要 occurrence：调用方常常不给 fileRow 和 page（Agent 工具
+ * trade_lead_import_rows 就是这样），一次导入里几十行完全相同的记录会得出同一个基础串。
+ * 若不编号，第二次遇到时会被判成重复行整行丢掉，shipmentCount 只加 1 而不是几十，
+ * 采购量被压小。编上序号后，同一次导入的第 n 行得到第 n 个指纹；第二次导入同样的
+ * 数据会按同样顺序算出同样的序号，于是全部命中、全部跳过——这正是幂等要的效果。
+ *
+ * @param {object} row 原始行
+ * @param {string} accountKey 账户键（域名，或 name:xxx）
+ * @param {number} [occurrence] 本次导入中该基础串第几次出现，从 1 起
+ */
+export function rowFingerprint(row, accountKey, occurrence = 1) {
+  const n = Number.isFinite(Number(occurrence)) && Number(occurrence) >= 1
+    ? Math.floor(Number(occurrence))
+    : 1
+  const seed = `${rowFingerprintBase(row, accountKey)}|#${n}`
+  return createHash('sha1').update(seed).digest('hex')
 }
 
 export function isoNow() {

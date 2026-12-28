@@ -244,6 +244,235 @@ await test('分层：三条线的阈值单调递增 A > B > C', () => {
 })
 
 // ===========================================================================
+// 一之三、描述文本归一：descriptions 数组与 description 字符串必须等价
+//
+// 账户上存的是 descriptions 数组，service 层打分前临时拼成 description 字符串。
+// 只认一种形状的引擎会在换调用方时静默丢品类词：G2 变 fail、categoryStrength 变 0，
+// 分数和层级都变，但不报错。这一组用例钉住两种形状结果完全一致。
+// ===========================================================================
+
+const ssdTemplate = lineScorecard(config, 'SATA-SSD')
+const ssdDicts = lineDictionaries(config, 'SATA-SSD')
+const descAccount = {
+  name: 'Aurora Storage Sdn Bhd',
+  domain: 'aurora.example',
+  hsCodes: ['85235111'],
+  shipment: { shipmentCount: 12, daysSinceLastShipment: 40, supplierCount: 3 },
+  entityNature: 'terminal',
+  productionVerified: true,
+  evidence: [{ source: 'https://x', strength: 'strong' }],
+  contactSummary: { emailReadyCount: 1, roleEmailCount: 0 },
+  productLine: 'SATA-SSD',
+}
+const scoreSsd = (patch) => scoreAccount({ ...descAccount, ...patch }, {
+  template: ssdTemplate,
+  dictionaries: ssdDicts,
+  scoring: config.scoring,
+})
+
+await test('描述归一：descriptions 数组与拼好的 description 结果完全一致', () => {
+  const byArray = scoreSsd({ descriptions: ['SATA SOLID STATE DRIVE', '2.5 INCH SSD'] })
+  const byString = scoreSsd({ description: 'SATA SOLID STATE DRIVE | 2.5 INCH SSD' })
+
+  assert.equal(byArray.score, byString.score, '分数应一致')
+  assert.equal(byArray.tier, byString.tier, '层级应一致')
+  const byKey = Object.fromEntries(byString.parts.map((p) => [p.key, p.score]))
+  for (const part of byArray.parts) {
+    assert.equal(part.score, byKey[part.key], `维度 ${part.key} 的分数应一致`)
+  }
+  // 别只在"都是 0"上相等：品类词真的被读到了才算归一成功
+  assert.ok(byArray.parts.find((p) => p.key === 'categoryStrength').score > 0, '品类词应被读到')
+})
+
+await test('描述归一：空数组 / 字段缺失 / null 都按空描述处理，不抛错', () => {
+  for (const patch of [{ descriptions: [] }, {}, { descriptions: null }, { descriptions: ['', '  '] }]) {
+    const r = scoreSsd(patch)
+    assert.ok(['A', 'B', 'C', 'D'].includes(r.tier), `tier 非法：${r.tier}`)
+    assert.equal(r.parts.find((p) => p.key === 'categoryStrength').score, 0, '空描述时品类强度应为 0')
+  }
+})
+
+await test('描述归一：description 是空串时不算有效值，改用 descriptions', () => {
+  const emptyString = scoreSsd({
+    description: '',
+    descriptions: ['SATA SSD 2.5 INCH'],
+  })
+  const onlyArray = scoreSsd({ descriptions: ['SATA SSD 2.5 INCH'] })
+  assert.ok(emptyString.parts.find((p) => p.key === 'categoryStrength').score > 0, '空串不该盖掉数组')
+  assert.equal(emptyString.score, onlyArray.score, '空串与缺省等价')
+  assert.equal(emptyString.tier, onlyArray.tier)
+})
+
+await test('描述归一：两者都给时以 description 为准', () => {
+  // descriptions 故意不命中任何品类词，只有 description 命中
+  const both = scoreSsd({
+    description: 'SATA SSD 2.5 INCH',
+    descriptions: ['LOGISTICS COURIER SERVICE'],
+  })
+  const onlyString = scoreSsd({ description: 'SATA SSD 2.5 INCH' })
+  const onlyArray = scoreSsd({ descriptions: ['LOGISTICS COURIER SERVICE'] })
+
+  assert.equal(both.tier, onlyString.tier, '以 description 为准，层级应与只传 description 一致')
+  assert.equal(both.score, onlyString.score)
+  assert.notEqual(onlyString.tier, onlyArray.tier, '对照组要真的不同，否则这条用例什么都没证明')
+})
+
+// ===========================================================================
+// 一之四、门槛三态：资料缺失（unknown）不等于不合格（fail）
+//
+// 旧口径把两者压成 pass=false，缺 hsCodes 或 description 的真实客户直接判 D。
+// 三态要回答的是「这家不合格吗」，而不是「资料齐了吗」。
+// ===========================================================================
+
+const ssdWithPolicy = (policyById) => ({
+  ...ssdTemplate,
+  gates: ssdTemplate.gates.map((g) => (
+    policyById[g.id] ? { ...g, unknownPolicy: policyById[g.id] } : g
+  )),
+})
+const scoreSsdWith = (patch, policyById) => scoreAccount({ ...descAccount, ...patch }, {
+  template: ssdWithPolicy(policyById),
+  dictionaries: ssdDicts,
+  scoring: config.scoring,
+})
+
+await test('三态：checkCodeWhitelist 空数组是 unknown，不是 fail', () => {
+  const whitelist = { include: ['85235111'], exclude: ['9901'] }
+  const empty = checkCodeWhitelist([], whitelist)
+  assert.equal(empty.verdict, 'unknown')
+  assert.equal(empty.pass, false, 'pass 字段保留旧口径，不能因为改三态就变 true')
+  assert.equal(empty.hit, null)
+  assert.match(empty.reason, /无海关编码/)
+
+  const hit = checkCodeWhitelist(['85235111'], whitelist)
+  assert.equal(hit.verdict, 'pass')
+  assert.equal(hit.pass, true)
+
+  const excluded = checkCodeWhitelist(['9901'], whitelist)
+  assert.equal(excluded.verdict, 'fail')
+  assert.equal(excluded.pass, false)
+
+  const notListed = checkCodeWhitelist(['84715000'], whitelist)
+  assert.equal(notListed.verdict, 'fail', '有编码但不在白名单，是确凿 fail')
+  assert.equal(notListed.pass, false)
+})
+
+await test('三态：编码缺失 + require_evidence，不判 D 也不压层级，进待补证', () => {
+  const r = scoreSsdWith({ hsCodes: [], descriptions: ['SATA SSD 2.5 INCH'] }, { G3: 'require_evidence' })
+  assert.equal(r.gates.find((g) => g.id === 'G3').verdict, 'unknown')
+  assert.equal(r.hardFail, false, '资料缺失不是硬失败')
+  assert.ok(!r.blockedBy.includes('G3'))
+  assert.equal(r.needsEvidence, true)
+  assert.match(r.tierReason, /待补证/)
+  // 分数该到几层就到几层：缺编码只扣 productMix，不该把整家打成 D
+  assert.equal(r.tier, 'A', `不该判 D，实际 ${r.tier}（分 ${r.score}）`)
+  assert.equal(r.unknownGates.length, 1)
+  assert.equal(r.unknownGates[0].id, 'G3')
+  assert.equal(r.unknownGates[0].policy, 'require_evidence')
+})
+
+await test('三态：编码缺失 + cap_tier，不判 D 但最高 B', () => {
+  const r = scoreSsdWith({ hsCodes: [], descriptions: ['SATA SSD 2.5 INCH'] }, { G3: 'cap_tier' })
+  assert.equal(r.hardFail, false)
+  assert.ok(!r.blockedBy.includes('G3'))
+  assert.equal(r.tier, 'B', `应压到 B，实际 ${r.tier}`)
+  assert.match(r.tierReason, /G3/)
+  assert.match(r.tierReason, /最高 B/)
+  assert.equal(r.needsEvidence, false, 'cap_tier 不进待补证名单')
+})
+
+await test('三态：描述为空 + require_evidence，不判 D', () => {
+  const r = scoreSsd({ descriptions: [] })
+  assert.equal(r.gates.find((g) => g.id === 'G2').verdict, 'unknown')
+  assert.equal(r.hardFail, false)
+  assert.ok(!r.blockedBy.includes('G2'))
+  assert.equal(r.needsEvidence, true)
+  assert.notEqual(r.tier, 'D', `描述缺失不该判 D，实际 ${r.tier}（分 ${r.score}）`)
+  assert.match(r.tierReason, /待补证/)
+})
+
+await test('三态：缺省策略是 cap_tier，未配 unknownPolicy 时最高 B', () => {
+  // 三条产品线的 G2/G3 已显式配 require_evidence，缺省值要靠剥掉配置才验得到
+  const bare = { ...ssdTemplate, gates: ssdTemplate.gates.map(({ unknownPolicy, ...gate }) => gate) }
+  const r = scoreAccount({ ...descAccount, hsCodes: [], descriptions: ['SATA SSD 2.5 INCH'] }, {
+    template: bare,
+    dictionaries: ssdDicts,
+    scoring: config.scoring,
+  })
+  assert.equal(r.gates.find((g) => g.id === 'G3').unknownPolicy, 'cap_tier')
+  assert.equal(r.needsEvidence, false)
+  assert.equal(r.tier, 'B', `缺省 cap_tier 应压到 B，实际 ${r.tier}`)
+})
+
+await test('三态：确有编码但不在白名单，仍然是 fail 仍然 D', () => {
+  // 三态最怕的就是把真失败一起放过，这条是防线
+  const r = scoreSsdWith({ hsCodes: ['84715000'], descriptions: ['SATA SSD 2.5 INCH'] }, { G3: 'require_evidence' })
+  const g3 = r.gates.find((g) => g.id === 'G3')
+  assert.equal(g3.verdict, 'fail')
+  assert.equal(r.hardFail, true)
+  assert.ok(r.blockedBy.includes('G3'))
+  assert.equal(r.tier, 'D', `真失败必须落 D，实际 ${r.tier}`)
+  assert.equal(r.needsEvidence, false, '确凿 fail 不该被说成待补证')
+})
+
+await test('三态：描述非空但没命中品类词，仍然是 fail 仍然 D', () => {
+  const r = scoreSsdWith({ descriptions: ['LOGISTICS COURIER SERVICE'] }, { G2: 'require_evidence' })
+  assert.equal(r.gates.find((g) => g.id === 'G2').verdict, 'fail')
+  assert.equal(r.hardFail, true)
+  assert.equal(r.tier, 'D')
+})
+
+await test('三态：名称为空是确凿 fail，namedEntity 不产生 unknown', () => {
+  const r = scoreSsd({ name: '', descriptions: ['SATA SSD 2.5 INCH'] })
+  const g1 = r.gates.find((g) => g.id === 'G1')
+  assert.equal(g1.verdict, 'fail')
+  assert.equal(r.hardFail, true)
+  assert.equal(r.tier, 'D')
+  assert.equal(r.needsEvidence, false)
+})
+
+await test('三态：两种策略同时命中时 cap_tier 优先', () => {
+  // 带 G7 人工门槛，才能让分数真的走到 A，再由 cap_tier 压到 B；
+  // 否则 tier 本来就被「生产属性待核」压着，这条用例证明不了 cap_tier 生效。
+  const template = {
+    tierThresholds: { A: 75, B: 60, C: 45 },
+    doubleGate: [{ key: 'scaleActivity', label: '规模', min: 1 }],
+    gates: [
+      { id: 'G1', label: '主体可识别', rule: 'namedEntity' },
+      { id: 'G7', label: '有生产属性', rule: 'productionVerified', manual: true },
+      { id: 'G2', label: '品类对味', rule: 'categoryMatch', unknownPolicy: 'require_evidence' },
+      { id: 'G3', label: '编码在目标码族白名单内', rule: 'codeWhitelist', unknownPolicy: 'cap_tier' },
+    ],
+    dimensions: [{ key: 'scaleActivity', label: '规模与活跃度', max: 100, rule: 'scaleActivity' }],
+  }
+  const r = scoreAccount({
+    name: 'Acme', domain: 'acme.example', descriptions: [], hsCodes: [],
+    productionVerified: true,
+    shipment: { shipmentCount: 20, daysSinceLastShipment: 30 },
+  }, {
+    template,
+    dictionaries: { categoryWords: ['ssd'], codeWhitelist: { include: ['85235111'], exclude: [] } },
+    scoring: config.scoring,
+  })
+  assert.equal(r.unknownGates.length, 2)
+  assert.equal(r.hardFail, false)
+  assert.equal(r.tier, 'B', `cap_tier 优先，应压到 B，实际 ${r.tier}（分 ${r.score}）`)
+  assert.match(r.tierReason, /最高 B/)
+  assert.match(r.tierReason, /待补证/, '两条理由都要写出来，不能只说压层级')
+  assert.equal(r.needsEvidence, true)
+})
+
+await test('三态：没有 unknown 门槛时结果与改造前一致', () => {
+  // 54 个真实账户走的就是这条路：hsCodes 与 descriptions 都齐，不许受策略影响
+  const r = scoreSsd({ descriptions: ['SATA SSD 2.5 INCH'] })
+  assert.equal(r.unknownGates.length, 0)
+  assert.equal(r.needsEvidence, false)
+  assert.equal(r.hardFail, false)
+  assert.equal(r.tier, 'A')
+  assert.ok(!r.tierReason.includes('补证') && !r.tierReason.includes('最高 B'), `不该混入 unknown 措辞：${r.tierReason}`)
+})
+
+// ===========================================================================
 // 二、关键人识别：多标签 + 决策人三态，不是命中词就定论
 // ===========================================================================
 

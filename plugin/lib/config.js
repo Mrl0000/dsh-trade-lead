@@ -34,8 +34,8 @@ export const DEFAULT_CONFIG = {
         ],
         gates: [
           { id: 'G1', label: '主体可识别', rule: 'namedEntity' },
-          { id: 'G2', label: '品类对味', rule: 'categoryMatch' },
-          { id: 'G3', label: '编码在目标码族白名单内', rule: 'codeWhitelist' },
+          { id: 'G2', label: '品类对味', rule: 'categoryMatch', unknownPolicy: 'require_evidence' },
+          { id: 'G3', label: '编码在目标码族白名单内', rule: 'codeWhitelist', unknownPolicy: 'require_evidence' },
           { id: 'G4', label: '非同行/原厂', rule: 'notPeer' },
           { id: 'G5', label: '非投资/物流/地产/档口', rule: 'notNonBusiness' },
           // G6 只属于这条产品线：SSD 有"软件载体"这个特有噪声（授权 U 盘、工具 U 盘）
@@ -81,8 +81,8 @@ export const DEFAULT_CONFIG = {
         ],
         gates: [
           { id: 'G1', label: '主体可识别', rule: 'namedEntity' },
-          { id: 'G2', label: '品类对味', rule: 'categoryMatch' },
-          { id: 'G3', label: '编码在目标码族白名单内', rule: 'codeWhitelist' },
+          { id: 'G2', label: '品类对味', rule: 'categoryMatch', unknownPolicy: 'require_evidence' },
+          { id: 'G3', label: '编码在目标码族白名单内', rule: 'codeWhitelist', unknownPolicy: 'require_evidence' },
           { id: 'G4', label: '非同行/原厂', rule: 'notPeer' },
           { id: 'G5', label: '非投资/物流/地产/档口', rule: 'notNonBusiness' },
           // G6 在这条线上换成了"非纯裸元件采购"
@@ -135,8 +135,8 @@ export const DEFAULT_CONFIG = {
         ],
         gates: [
           { id: 'G1', label: '主体可识别', rule: 'namedEntity' },
-          { id: 'G2', label: '品类对味', rule: 'categoryMatch' },
-          { id: 'G3', label: '编码在目标码族白名单内', rule: 'codeWhitelist' },
+          { id: 'G2', label: '品类对味', rule: 'categoryMatch', unknownPolicy: 'require_evidence' },
+          { id: 'G3', label: '编码在目标码族白名单内', rule: 'codeWhitelist', unknownPolicy: 'require_evidence' },
           { id: 'G4', label: '非同行/原厂', rule: 'notPeer' },
           { id: 'G5', label: '非投资/物流/地产/档口', rule: 'notNonBusiness' },
           // G6 换成"非整机厂"：买含 eMMC 整机的公司，eMMC 只是它 BOM 里一颗料

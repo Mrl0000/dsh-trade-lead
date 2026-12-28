@@ -35,6 +35,23 @@ function hitsCount(text, words) {
 }
 
 /**
+ * 描述文本归一：账户上存的是 descriptions 数组，调用方有时先拼成 description 字符串。
+ * 两种形状都要认，否则换个调用方就静默丢品类词，G2 变 unknown、categoryStrength 变 0。
+ * 两者都给时以 description 为准（它可能带调用方额外的上下文）。
+ *
+ * 有了这一步，service.js 里那两处 `{ ...account, description: descriptions.join(' | ') }`
+ * 中间层就冗余了。留着无害（拼出来的值与原值等价），以后可以删。
+ */
+function descriptionText(account) {
+  const direct = account?.description
+  if (typeof direct === 'string' && direct.trim() !== '') return direct
+  const list = Array.isArray(account?.descriptions) ? account.descriptions : []
+  // 空元素先滤掉：['a', ''] 直接 join 会得到 'a | '，看着像有描述，实际是空的
+  const items = list.filter((item) => item !== null && item !== undefined && String(item).trim() !== '')
+  return items.join(' | ')
+}
+
+/**
  * 编码白名单校验：精确前缀匹配，不做 4 位粗粒度黑名单。
  * 白名单来自产品编码台账的「当地编码」列，同一批数据不维护第二套规则。
  */
@@ -43,65 +60,90 @@ export function checkCodeWhitelist(hsCodes, whitelist) {
   const exclude = (whitelist?.exclude || []).map(String)
   const codes = (hsCodes || []).filter(Boolean)
   if (codes.length === 0) {
-    return { pass: false, reason: '无海关编码，无法判定码族', hit: null }
+    // 没有编码是「没法判」，不是「判定不符」。旧字段 pass 保持 false，
+    // 单看 pass 的调用方行为不变；verdict 才是新的判定口径。
+    return { verdict: 'unknown', pass: false, reason: '无海关编码，无法判定码族', hit: null }
   }
   const excluded = codes.filter((code) => exclude.some((x) => code.startsWith(x)))
   if (excluded.length > 0) {
-    return { pass: false, reason: `编码命中显式排除表：${excluded.join(', ')}`, hit: excluded[0] }
+    return {
+      verdict: 'fail', pass: false, reason: `编码命中显式排除表：${excluded.join(', ')}`, hit: excluded[0],
+    }
   }
   const matched = codes.filter((code) => include.some((x) => code.startsWith(x)))
   if (matched.length === 0) {
-    return { pass: false, reason: `编码不在目标码族白名单内（${codes.join(', ')}）`, hit: null }
+    return {
+      verdict: 'fail', pass: false, reason: `编码不在目标码族白名单内（${codes.join(', ')}）`, hit: null,
+    }
   }
-  return { pass: true, reason: `命中白名单：${matched.join(', ')}`, hit: matched[0] }
+  return { verdict: 'pass', pass: true, reason: `命中白名单：${matched.join(', ')}`, hit: matched[0] }
 }
 
 // ---------------------------------------------------------------------------
-// 门槛规则（返回布尔结论 + 依据）
+// 门槛规则（返回三态结论 + 依据）
+//
+// 为什么不继续用布尔：布尔把「没有资料」和「有证据证明不符合」压成同一个 false，
+// 缺字段的真实客户会被当成品类不符直接判 D。verdict 保留 pass 字段是为了让
+// 现有调用方（还有测试里的单测）不因为改口径而静默变错。
 // ---------------------------------------------------------------------------
+
+/**
+ * 门槛 unknown 时的处置策略，缺省 cap_tier。
+ *
+ * require_evidence：不判 D、不降层，只把账户放进待补证名单。适用于「材料没采回来」
+ *   这种一次补录就能消掉的情况——把它当淘汰会永久丢掉客户。
+ * cap_tier：最高 B。适用于缺这个字段时即使分数很高也不能直接当 A 的情形。
+ */
+const DEFAULT_UNKNOWN_POLICY = 'cap_tier'
+const UNKNOWN_POLICIES = new Set(['require_evidence', 'cap_tier'])
+
+function unknownPolicyOf(gate) {
+  const value = gate?.unknownPolicy
+  return UNKNOWN_POLICIES.has(value) ? value : DEFAULT_UNKNOWN_POLICY
+}
+
+function verdictOf(verdict, detail) {
+  return { verdict, pass: verdict === 'pass', detail }
+}
 
 export const GATE_RULES = {
   namedEntity(account) {
     const ok = typeof account.name === 'string' && account.name.trim() !== ''
-    return { pass: ok, detail: ok ? `名称：${account.name}` : '名称为空' }
+    // 没有名称就无法识别主体，这是确凿的 fail，不是资料缺失
+    return verdictOf(ok ? 'pass' : 'fail', ok ? `名称：${account.name}` : '名称为空')
   },
 
   categoryMatch(account, dicts) {
-    const hit = hitsAny(account.description, dicts.categoryWords)
-    return {
-      pass: Boolean(hit),
-      detail: hit ? `命中品类词「${hit}」` : '描述未命中品类词',
+    // hitsAny 对空文本返回 null，直接当 fail 就是把「没描述」判成「描述不对味」
+    if (String(account.description ?? '').trim() === '') {
+      return verdictOf('unknown', '描述为空，无法判定品类')
     }
+    const hit = hitsAny(account.description, dicts.categoryWords)
+    return verdictOf(hit ? 'pass' : 'fail', hit ? `命中品类词「${hit}」` : '描述未命中品类词')
   },
 
   codeWhitelist(account, dicts) {
     const result = checkCodeWhitelist(account.hsCodes, dicts.codeWhitelist)
-    return { pass: result.pass, detail: result.reason }
+    return { verdict: result.verdict, pass: result.pass, detail: result.reason }
   },
 
   notPeer(account, dicts) {
     const hit = hitsAny(account.name, dicts.peerWords)
-    return { pass: !hit, detail: hit ? `名称命中同行/原厂词「${hit}」` : '未命中同行词' }
+    return verdictOf(hit ? 'fail' : 'pass', hit ? `名称命中同行/原厂词「${hit}」` : '未命中同行词')
   },
 
   notNonBusiness(account, dicts) {
     const byName = hitsAny(account.name, dicts.nonBusinessWords)
     const byAddr = hitsAny(account.address, dicts.nonBusinessWords)
     const hit = byName || byAddr
-    return {
-      pass: !hit,
-      detail: hit
-        ? `命中非生产主体词「${hit}」（${byName ? '名称' : '地址'}）`
-        : '未命中非生产主体词',
-    }
+    return verdictOf(hit ? 'fail' : 'pass', hit
+      ? `命中非生产主体词「${hit}」（${byName ? '名称' : '地址'}）`
+      : '未命中非生产主体词')
   },
 
   notSoftwareCarrier(account, dicts) {
     const hit = hitsAny(account.description, dicts.softwareWords)
-    return {
-      pass: !hit,
-      detail: hit ? `描述命中软件载体词「${hit}」` : '未命中软件载体词',
-    }
+    return verdictOf(hit ? 'fail' : 'pass', hit ? `描述命中软件载体词「${hit}」` : '未命中软件载体词')
   },
 
   /**
@@ -113,11 +155,11 @@ export const GATE_RULES = {
     const moduleWords = params.moduleWords || dicts.categoryWords || []
     const rawHit = hitsAny(account.description, rawWords)
     const moduleHit = hitsAny(account.description, moduleWords)
-    if (!rawHit) return { pass: true, detail: '未命中裸元件词' }
+    if (!rawHit) return verdictOf('pass', '未命中裸元件词')
     if (moduleHit) {
-      return { pass: true, detail: `同时含元件词「${rawHit}」与成品词「${moduleHit}」` }
+      return verdictOf('pass', `同时含元件词「${rawHit}」与成品词「${moduleHit}」`)
     }
-    return { pass: false, detail: `只买裸元件「${rawHit}」，不是成品买家` }
+    return verdictOf('fail', `只买裸元件「${rawHit}」，不是成品买家`)
   },
 }
 
@@ -270,6 +312,11 @@ export function scoreAccount(account, { template, dictionaries = {}, scoring = D
     throw new Error(`产品线缺少评分卡模板：${account.productLine || '(未指定)'}`)
   }
 
+  // 描述归一算一次，下面门槛和维度共用同一份视图：每个规则各拼一遍就会
+  // 出现「门槛看到描述、维度看不到」这类只在一部分规则里复现的分歧。
+  const description = descriptionText(account)
+  const view = { ...account, description }
+
   // ---------- 第 1 层：硬门槛 ----------
   const gates = []
   let productionState = null // 'verified' | 'rejected' | 'pending'
@@ -280,33 +327,55 @@ export function scoreAccount(account, { template, dictionaries = {}, scoring = D
       const v = account.productionVerified
       if (v === true) {
         productionState = 'verified'
-        gates.push({ id: gate.id, label: gate.label, pass: true, manual: true, detail: '已人工确认有产线/生产属性' })
+        gates.push({
+          id: gate.id, label: gate.label, verdict: 'pass', pass: true, manual: true,
+          unknownPolicy: unknownPolicyOf(gate), detail: '已人工确认有产线/生产属性',
+        })
       } else if (v === false) {
         productionState = 'rejected'
-        gates.push({ id: gate.id, label: gate.label, pass: false, manual: true, detail: '已确认无生产属性（纯贸易/服务）' })
+        gates.push({
+          id: gate.id, label: gate.label, verdict: 'fail', pass: false, manual: true,
+          unknownPolicy: unknownPolicyOf(gate), detail: '已确认无生产属性（纯贸易/服务）',
+        })
       } else {
         productionState = 'pending'
         hasManualPending = true
-        gates.push({ id: gate.id, label: gate.label, pass: false, manual: true, detail: '待核：尚未确认是否具备生产属性' })
+        gates.push({
+          id: gate.id, label: gate.label, verdict: 'unknown', pass: false, manual: true,
+          unknownPolicy: unknownPolicyOf(gate), detail: '待核：尚未确认是否具备生产属性',
+        })
       }
       continue
     }
     const rule = GATE_RULES[gate.rule]
     if (!rule) {
-      gates.push({ id: gate.id, label: gate.label, pass: false, detail: `未知规则：${gate.rule}` })
+      // 规则名写错是配置错误，属确凿的 fail：当成 unknown 会让一张坏评分卡静默放行
+      gates.push({
+        id: gate.id, label: gate.label, verdict: 'fail', pass: false,
+        unknownPolicy: unknownPolicyOf(gate), detail: `未知规则：${gate.rule}`,
+      })
       continue
     }
-    const outcome = rule(account, dictionaries, gate.params)
+    const outcome = rule(view, dictionaries, gate.params)
+    // 只带 pass 的旧签名规则（外部塞进 GATE_RULES 的）按 pass 反推，
+    // 默认成 pass 会把一条不通过的规则悄悄放行。
+    const verdict = outcome.verdict === 'unknown' || outcome.verdict === 'fail'
+      ? outcome.verdict
+      : (outcome.pass === true ? 'pass' : 'fail')
     gates.push({
       id: gate.id,
       label: gate.label,
-      pass: outcome.pass === true,
+      verdict,
+      pass: verdict === 'pass',
+      unknownPolicy: unknownPolicyOf(gate),
       detail: outcome.detail,
       blocking: gate.blocking !== false,
     })
   }
 
-  const failedBlocking = gates.filter((g) => !g.pass && g.blocking !== false && !g.manual)
+  // 只把确凿的 fail 当硬门槛。unknown 另走一列，否则「没资料」等于「不合格」。
+  const failedBlocking = gates.filter((g) => g.verdict === 'fail' && g.blocking !== false && !g.manual)
+  const unknownBlocking = gates.filter((g) => g.verdict === 'unknown' && !g.manual)
 
   // ---------- 第 2 层：加权维度 ----------
   const parts = []
@@ -316,7 +385,7 @@ export function scoreAccount(account, { template, dictionaries = {}, scoring = D
       parts.push({ key: dim.key, label: dim.label, score: 0, max: dim.max, basis: `未知维度规则：${dim.rule}` })
       continue
     }
-    const outcome = rule(account, dictionaries, dim.params, dim.max)
+    const outcome = rule(view, dictionaries, dim.params, dim.max)
     const clamped = Math.max(0, Math.min(dim.max, Math.round(outcome.score)))
     parts.push({ key: dim.key, label: dim.label, score: clamped, max: dim.max, basis: outcome.basis })
   }
@@ -383,6 +452,37 @@ export function scoreAccount(account, { template, dictionaries = {}, scoring = D
     tierReason = `总分 ${total}，落在 ${tierB}–${(thresholds.A ?? 75) - 1}（复核）`
   }
 
+  // ---------- 门槛三态：unknown 的处置 ----------
+  //
+  // 确凿 fail 上面已经判 D。unknown 不是不合格，不能当淘汰；也不能无声放过。
+  // 每道门槛按自己的 unknownPolicy 决定：cap_tier 只压在 A/B 这段（更高层的
+  // 判定才需要它兜底），require_evidence 不动层级，只进待补证名单。
+  const capGates = unknownBlocking.filter((g) => g.unknownPolicy === 'cap_tier')
+  const evidenceGates = unknownBlocking.filter((g) => g.unknownPolicy === 'require_evidence')
+  const needsEvidence = evidenceGates.length > 0
+  // 理由直接接规则给的依据（「无海关编码，无法判定码族」），不再自己拼一句
+  // 「资料缺失」——两句话叠在一起读着像重复，也丢掉了规则知道的具体原因。
+  const describeUnknown = (g) => `${g.id} ${g.detail}`
+
+  // 已因确凿 fail 落 D 的账户不再追加 unknown 措辞：D 的理由只有那条 fail，
+  // 混进「待补证」会让人以为补材料就能回来。分数不足落 D 的仍标出待补证，
+  // 那种 D 是真的缺材料，补上以后层级会变。
+  if (unknownBlocking.length > 0 && failedBlocking.length === 0) {
+    // 两种策略同时命中时取更保守的一档：cap_tier 优先
+    if (capGates.length > 0 && (tier === 'A' || tier === 'B')) {
+      const capText = `${capGates.map(describeUnknown).join('、')}，最高 B`
+      if (tier === 'A') {
+        tier = 'B'
+        tierReason = `总分 ${total} ≥ ${thresholds.A ?? 75}，但 ${capText}`
+      } else {
+        tierReason = `${tierReason}；${capText}`
+      }
+    }
+    if (needsEvidence) {
+      tierReason = `${tierReason}；${evidenceGates.map(describeUnknown).join('、')}，待补证`
+    }
+  }
+
   return {
     productLine: account.productLine || null,
     score: total,
@@ -390,6 +490,10 @@ export function scoreAccount(account, { template, dictionaries = {}, scoring = D
     tier,
     tierReason,
     gates,
+    unknownGates: unknownBlocking.map((g) => ({
+      id: g.id, label: g.label, policy: g.unknownPolicy, detail: g.detail,
+    })),
+    needsEvidence,
     parts,
     confidence,
     confidenceNote: confidence < (scoring.confidenceFloor ?? 40) ? '未核，不得直接联系' : '可进入下一步',

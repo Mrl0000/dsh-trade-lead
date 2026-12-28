@@ -218,14 +218,15 @@ await test('工具端到端：表格文件导入走同一套落盘与去重', as
   assert.equal(result.report.created, 2)
   assert.equal(result.mapping.name, '采购商名称')
 
-  // 同一份表格再导一次：域名相同就是同一家，只合并不新建
+  // 同一份表格再导一次：每一行的指纹都已在库里，整行跳过，不新建也不累加
   const again = await byName.trade_lead_import_file.execute({
     batchId: batch.id,
     filename: 'buyers.csv',
     contentBase64: Buffer.from(csv, 'utf8').toString('base64'),
   }, {})
   assert.equal(again.report.created, 0)
-  assert.equal(again.report.merged, 2)
+  assert.equal(again.report.merged, 0)
+  assert.equal(again.report.duplicate, 2)
 
   const board = await byName.trade_lead_dashboard.execute({ batchId: batch.id }, {})
   assert.equal(board.dashboard.total, 2)

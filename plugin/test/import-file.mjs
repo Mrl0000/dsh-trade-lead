@@ -1,7 +1,7 @@
 // 表格导入兜底：字节 → 原始行 → 账户，以及 Host 路由与后台任务两条入口。
 //
 // 守四件事：
-//   一、落盘复用 importRows：同一个文件导两次，第二次全是合并，不新建账户。
+//   一、落盘复用 importRows：同一个文件导两次，第二次全是重复行，账户与数字都不变。
 //   二、表头认领结果回给前端：认了哪些字段、哪几列没用上，导入完要能当场看出来。
 //   三、参数不合法回 400 而不是 500：批次号、文件名、文件内容都要单独报清楚。
 //   四、同步路由与后台执行体共用一份实现，结果形状一致。
@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { resolveConfig } from '../lib/config.js'
+import { rowFingerprint } from '../lib/model.js'
 import { TradeLeadService } from '../lib/service.js'
 
 process.env.DSH_HOME = await mkdtemp(join(tmpdir(), 'trade-lead-import-file-'))
@@ -88,16 +89,162 @@ await test('CSV 导入：两个账户落库，表头认领与未用列都回给�
   assert.equal(acme.shipment.shipmentCount, 7)
 })
 
-await test('同一个文件导两次：第二次全是合并，账户不翻倍', async () => {
+await test('同一个文件导两次：第二次全是重复行，账户与采购量都不翻倍', async () => {
   const service = makeService()
   const batch = await newBatch(service)
   await service.importFile(batch.id, { filename: 'buyers.csv', contentBase64: encode(CSV) })
+
+  const before = Object.values((await service.store.read()).accounts)
+    .filter((a) => a.batchId === batch.id)
+    .map((a) => ({
+      id: a.id, count: a.shipment.shipmentCount, descriptions: a.descriptions.length,
+    }))
+
   const again = await service.importFile(batch.id, { filename: 'buyers.csv', contentBase64: encode(CSV) })
 
   assert.equal(again.report.created, 0)
-  assert.equal(again.report.merged, 2)
+  assert.equal(again.report.merged, 0)
+  // 同一个文件的每一行指纹都已在库里，整行跳过：账户、采购量、描述条数都不动。
+  assert.equal(again.report.duplicate, 2)
+
   const state = await service.store.read()
-  assert.equal(Object.values(state.accounts).filter((a) => a.batchId === batch.id).length, 2)
+  const accounts = Object.values(state.accounts).filter((a) => a.batchId === batch.id)
+  assert.equal(accounts.length, 2)
+  for (const item of before) {
+    const now = accounts.find((a) => a.id === item.id)
+    assert.equal(now.shipment.shipmentCount, item.count, '重导不该改采购量')
+    assert.equal(now.descriptions.length, item.descriptions, '重导不该加描述')
+    assert.equal(now.rawRowCount, 1, '重导不该加行数')
+  }
+})
+
+await test('同一个文件连导三次：采购量、描述、行数三次完全一致，每次都是重复行', async () => {
+  const service = makeService()
+  const batch = await newBatch(service)
+  const snapshots = []
+  const duplicates = []
+  for (let round = 0; round < 3; round += 1) {
+    const result = await service.importFile(batch.id, {
+      filename: 'buyers.csv', contentBase64: encode(CSV),
+    })
+    duplicates.push(result.report.duplicate)
+    const accounts = Object.values((await service.store.read()).accounts)
+      .filter((a) => a.batchId === batch.id)
+      .map((a) => ({
+        id: a.id,
+        count: a.shipment.shipmentCount,
+        descriptions: a.descriptions.length,
+        rows: a.rawRowCount,
+      }))
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+    snapshots.push(accounts)
+  }
+
+  // 第一次还没有任何指纹，重复数必为 0；之后两次每一行都命中，重复数都是 2。
+  assert.deepEqual(duplicates, [0, 2, 2])
+  assert.deepEqual(snapshots[1], snapshots[0], '第二次导入后数字不该变')
+  assert.deepEqual(snapshots[2], snapshots[0], '第三次导入后数字不该变')
+})
+
+await test('同一账户 10 行完全相同的记录（不带 fileRow/page）：累加到 10，重导不再加', async () => {
+  const service = makeService()
+  const batch = await newBatch(service)
+  // 慧思一条海关记录一行，同一家公司同编码同描述可能出现几十行；
+  // Agent 工具不给 fileRow/page，所以这 10 行算出的基础串完全相同。
+  const rows = Array.from({ length: 10 }, () => ({
+    name: 'Repeat Co',
+    domain: 'repeat-example.com',
+    hsCode: '85235111',
+    description: 'SATA SSD 480GB',
+    shipmentCount: 1,
+  }))
+
+  const first = await service.importRows(batch.id, rows)
+  assert.equal(first.created, 1)
+  assert.equal(first.merged, 9)
+  assert.equal(first.duplicate, 0, '同一次导入里的相同行不该互相吞掉')
+
+  let account = Object.values((await service.store.read()).accounts)
+    .find((a) => a.batchId === batch.id)
+  assert.equal(account.shipment.shipmentCount, 10, '10 行都要算进去，不能只加 1')
+
+  const again = await service.importRows(batch.id, rows)
+  assert.equal(again.merged, 0)
+  assert.equal(again.duplicate, 10, '重导 10 行应全部命中指纹')
+
+  account = Object.values((await service.store.read()).accounts)
+    .find((a) => a.batchId === batch.id)
+  assert.equal(account.shipment.shipmentCount, 10, '重导不该再把采购量加一遍')
+  assert.equal(account.descriptions.length, 10)
+  assert.equal(account.rawRowCount, 10)
+})
+
+await test('老账户没有 rowFingerprints 字段：能正常导入，不抛错', async () => {
+  const service = makeService()
+  const batch = await newBatch(service)
+  const row = {
+    name: 'Legacy Co', domain: 'legacy-example.com', hsCode: '85235111',
+    description: 'SATA SSD', shipmentCount: 3,
+  }
+  await service.importRows(batch.id, [row])
+
+  // 模拟本字段上线前入库的老账户：直接把这个键删掉。
+  await service.store.mutate((state) => {
+    const account = Object.values(state.accounts).find((a) => a.batchId === batch.id)
+    delete account.rowFingerprints
+  })
+
+  const again = await service.importRows(batch.id, [row])
+  assert.equal(again.duplicate, 0, '老账户没有指纹，这一行只能算新行')
+  assert.equal(again.merged, 1)
+
+  // 老账户首次重导会重一遍（可接受的降级），从这一次起指纹补齐，再导就是重复行。
+  const third = await service.importRows(batch.id, [row])
+  assert.equal(third.duplicate, 1)
+  assert.equal(third.merged, 0)
+  const account = Object.values((await service.store.read()).accounts)
+    .find((a) => a.batchId === batch.id)
+  assert.ok(Array.isArray(account.rowFingerprints))
+  assert.equal(account.rowFingerprints.length, 1)
+})
+
+await test('rowFingerprints 超过 500 条被截断，导入不报错', async () => {
+  const service = makeService()
+  const batch = await newBatch(service)
+
+  // 描述不同 → 指纹不同，一次导入就能把 500 个槽位填满。
+  const rows = Array.from({ length: 500 }, (_, i) => ({
+    name: 'Cap Co', domain: 'cap-example.com', description: `desc-${i}`, shipmentCount: 1,
+  }))
+  const report = await service.importRows(batch.id, rows)
+  assert.equal(report.created, 1)
+  assert.equal(report.duplicate, 0)
+
+  let account = Object.values((await service.store.read()).accounts)
+    .find((a) => a.batchId === batch.id)
+  assert.equal(account.rowFingerprints.length, 500)
+
+  // 再来一条新记录：写进去之后仍只留 500 条，最早那条被挤掉。
+  const extra = await service.importRows(batch.id, [
+    { name: 'Cap Co', domain: 'cap-example.com', description: 'desc-500', shipmentCount: 1 },
+  ])
+  assert.equal(extra.merged, 1)
+
+  account = Object.values((await service.store.read()).accounts)
+    .find((a) => a.batchId === batch.id)
+  assert.equal(account.rowFingerprints.length, 500, '超上限要截断')
+  const oldest = rowFingerprint(
+    { description: 'desc-0' }, 'cap-example.com', 1,
+  )
+  const newest = rowFingerprint({ description: 'desc-500' }, 'cap-example.com', 1)
+  assert.ok(!account.rowFingerprints.includes(oldest), '最早的那条应被丢掉')
+  assert.ok(account.rowFingerprints.includes(newest), '最新的一条要留下')
+
+  // 被挤掉的老行重导会被当成新行再累加一次：这是设计允许的降级，不是崩。
+  const recycled = await service.importRows(batch.id, [
+    { name: 'Cap Co', domain: 'cap-example.com', description: 'desc-0', shipmentCount: 1 },
+  ])
+  assert.equal(recycled.merged, 1)
 })
 
 await test('TSV 与 data URL 前缀都能收', async () => {

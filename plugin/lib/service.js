@@ -12,6 +12,7 @@ import {
   isoNow, daysBetween, isStale, channelTrust, CONTACT_CHANNELS,
   REACH_CHANNELS, reachValue,
   resolveEvidenceSource, buildProvenanceRef,
+  rowFingerprint, rowFingerprintBase,
 } from './model.js'
 import { scoreAccount } from './scoring.js'
 import { lineDictionaries, lineScorecard, buildPatchedScorecard } from './config.js'
@@ -42,6 +43,12 @@ const SOCIAL_FIELDS = ['zalo', 'telegram', 'line', 'kakao', 'wechat']
 
 // 只有这三档算"可以发开发信"。catch-all 不降权：实测退信 4.0%，低于非 catch-all 的 8.3%。
 const EMAIL_READY_STATUSES = ['smtp_valid', 'mx_ok', 'catchall']
+
+// 每个账户保留的行指纹上限。
+// 海关数据一个账户几百行算多的，500 够用；不设上限 state.json 会随重导次数无限变长。
+// 超限丢最早的：代价是老行下次重导时被当成新行再加一次，这是可接受的降级——
+// 它只会让少数账户回退到「重导一次不加倍」，不丢数据、不报错。
+const ROW_FINGERPRINT_LIMIT = 500
 
 // 邮箱类型 → 触达通道。判不出类型的按公司邮箱算，不按人名邮箱算。
 const EMAIL_TYPE_TO_REACH = {
@@ -486,6 +493,11 @@ export class TradeLeadService {
    *
    * 为什么行级 page 不落库：页码只用来拼一次引用字符串，拼完就不需要了。
    * 存下来会让每行多一个字段，且将来翻页逻辑一变这个字段就成了历史包袱。
+   *
+   * 幂等：每行算一个指纹记进账户的 rowFingerprints，命中就整行跳过、不累加任何数字。
+   * 为什么必须这样：shipmentCount 会进 scaleActivity 计分，同一个文件导两次采购量就翻倍，
+   * 「买得多」这个判断直接变成假的。为什么整行跳过而不是只跳数字：描述、编码、来源、
+   * rawRowCount 都属于同一条记录，只跳数字等于留下半条记录。
    */
   async importRows(batchId, rows) {
     return this.store.mutate((state) => {
@@ -493,7 +505,15 @@ export class TradeLeadService {
       if (!batch) throw new Error(`批次不存在：${batchId}`)
       const now = isoNow()
       const provenance = batch.provenance || null
-      const report = { created: 0, merged: 0, skipped: [], accounts: [], evidenceBasis: {} }
+      const report = {
+        created: 0, merged: 0, duplicate: 0, skipped: [], accounts: [], evidenceBasis: {},
+      }
+
+      // 本次导入里每个指纹基础串出现了几次。
+      // 海关数据一条记录一行，同一家公司同一编码同一描述可能有几十行（几十次出货），
+      // 这些行只靠 fileRow / page 区分；调用方不给这两个字段时（Agent 工具确实不给），
+      // 它们会算出同一个基础串。按出现次序编号，几十行才不会被彼此当成重复行吞掉。
+      const occurrences = new Map()
 
       for (const row of rows || []) {
         const name = String(row.name || '').trim()
@@ -504,6 +524,13 @@ export class TradeLeadService {
         const domain = normalizeDomain(row.domain || row.website || '')
         const key = domain || `name:${name.toLowerCase().replace(/\s+/g, '')}`
         const hs = normalizeHsCode(row.hsCode)
+
+        // 指纹用查找键而不是 account.key：合并分支会把 account.key 从 name:xxx 改成域名，
+        // 拿它当基准会让同一次导入里前几行和后几行不同源，重导时对不上。
+        const base = rowFingerprintBase(row, key)
+        const occurrence = (occurrences.get(base) || 0) + 1
+        occurrences.set(base, occurrence)
+        const fingerprint = rowFingerprint(row, key, occurrence)
 
         // 来源解析：行级 URL 优先，其次批次 provenance + 行页码
         const resolved = resolveEvidenceSource(row, {
@@ -554,10 +581,30 @@ export class TradeLeadService {
             }],
             contactSummary: { personalEmailCount: 0, roleEmailCount: 0, total: 0 },
             rawRowCount: 1,
+            rowFingerprints: [fingerprint],
           }
           state.accounts[id] = account
           report.created += 1
         } else {
+          // 老账户（本字段上线前导入的）没有 rowFingerprints，一律按空数组读，不做批量迁移：
+          // 老数据首次重导时指纹为空，会和已入库的行重一遍，从下一次起才幂等。
+          const fps = Array.isArray(account.rowFingerprints) ? account.rowFingerprints : []
+          if (fps.includes(fingerprint)) {
+            // 整行跳过，不累加任何数字：这条记录已经在库里，再累加一次就被算了两遍。
+            // 唯一例外是补空来源：证据链是溯源功能的地基，第一次导入没带来源、
+            // 重导带了来源时若不补，这条记录永远查不回原始出处。
+            // 补来源不改任何数字，因此不影响幂等。
+            if (resolved.source) {
+              const first = (account.evidence || [])[0]
+              if (first && !first.source) {
+                first.source = resolved.source
+                first.strength = resolved.strength
+              }
+            }
+            report.duplicate += 1
+            report.accounts.push({ id: account.id, name: account.name, domain: account.domain })
+            continue
+          }
           // 合并：同一家公司的多条记录
           if (hs && !account.hsCodes.includes(hs)) account.hsCodes.push(hs)
           if (row.description) account.descriptions.push(row.description)
@@ -591,6 +638,12 @@ export class TradeLeadService {
             s.supplierCount = Math.max(s.supplierCount || 0, row.supplierCount)
           }
           account.rawRowCount = (account.rawRowCount || 1) + 1
+          // 超上限丢最早的：state.json 不能随重导次数无限变长。
+          // 代价是丢掉的老行下次重导会被当成新行再累加一次，属于可接受的降级。
+          fps.push(fingerprint)
+          account.rowFingerprints = fps.length > ROW_FINGERPRINT_LIMIT
+            ? fps.slice(-ROW_FINGERPRINT_LIMIT)
+            : fps
           report.merged += 1
         }
         report.accounts.push({ id: account.id, name: account.name, domain: account.domain })
@@ -895,6 +948,8 @@ export class TradeLeadService {
         }
 
         const dicts = lineDictionaries(this.config, lineKey)
+        // 这行拼接在 scoring.js 加了 descriptionText 归一之后已经冗余，留着无害：
+        // 引擎自己会认 descriptions 数组，删不删都不影响结果。
         const input = { ...account, description: (account.descriptions || []).join(' | ') }
         const result = scoreAccount(input, { template, dictionaries: dicts, scoring: globalScoring })
 
@@ -2310,6 +2365,9 @@ export class TradeLeadService {
         confidence: account.confidence ?? null,
         nextAction: nextActionFor(account, { personalEmails, roleEmails, hasDecisionMaker, decisionMakerPending }),
         failReason: account.fitDetail?.blockedBy?.join(', ') || '',
+        // 待补证：编码或描述没采回来，门槛判不了。这类账户的层级是真的，
+        // 但材料齐了以后会变，所以要能和「已查清」的账户分开看。
+        needsEvidence: account.fitDetail?.needsEvidence === true,
         personalEmails,
         roleEmails,
         hasDecisionMaker,
@@ -2463,10 +2521,11 @@ export class TradeLeadService {
     const byLine = {}
     for (const account of accounts) {
       const key = account.productLine || '(未指定)'
-      const bucket = byLine[key] || (byLine[key] = { total: 0, A: 0, B: 0, C: 0, D: 0, pending: 0 })
+      const bucket = byLine[key] || (byLine[key] = { total: 0, A: 0, B: 0, C: 0, D: 0, pending: 0, needsEvidence: 0 })
       bucket.total += 1
       bucket[account.tier] = (bucket[account.tier] || 0) + 1
       if (account.fitDetail?.pendingProductionReview) bucket.pending += 1
+      if (account.fitDetail?.needsEvidence === true) bucket.needsEvidence += 1
     }
 
     const rules = {}
@@ -2481,8 +2540,11 @@ export class TradeLeadService {
         A: `画像分 ≥ ${t.A}${gateText ? ` 且 ${gateText}` : ''} 且生产属性已核`,
         B: `${t.B}–${t.A - 1}，或 ≥ ${t.A} 但双门槛未过或生产属性待核${bucket.pending > 0 ? `（含 ${bucket.pending} 家待核）` : ''}`,
         C: `${t.C}–${t.B - 1}（观察，等新信号）`,
-        D: `画像分 < ${t.C}，或任一硬门槛未通过（不投入深挖）`,
+        D: `画像分 < ${t.C}，或任一硬门槛判定不合格（不投入深挖）`,
         pending: bucket.pending,
+        // 待补证与待核是两件事：待核是生产属性要人去核，待补证是编码或描述还没采回来。
+        // 分开报，否则「补材料」和「打电话核实」会混成同一个动作。
+        needsEvidence: bucket.needsEvidence,
         total: bucket.total,
       }
     }
@@ -2844,6 +2906,7 @@ export class TradeLeadService {
     for (const account of Object.values(state.accounts)) {
       const key = account.productLine || this.config.activeProductLine
       if (key !== lineKey) continue
+      // 同 scoreBatch：拼接已冗余，引擎自己认 descriptions
       const input = { ...account, description: (account.descriptions || []).join(' | ') }
       const result = scoreAccount(input, { template: built.template, dictionaries: dicts, scoring })
       after[result.tier] += 1

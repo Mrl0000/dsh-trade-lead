@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { normalizeHsCode, normalizeDomain, classifyEmailType, classifyFunctionTags, suggestDecisionMaker } from '../lib/model.js'
+import { normalizeHsCode, normalizeDomain, classifyEmailType, classifyFunctionTags, suggestDecisionMaker, rowFingerprint } from '../lib/model.js'
 import { checkCodeWhitelist, scoreAccount } from '../lib/scoring.js'
 import { resolveConfig, lineDictionaries, lineScorecard } from '../lib/config.js'
 import { TradeLeadService } from '../lib/service.js'
@@ -26,6 +26,56 @@ await test('HS 归一：小数点不退化', () => {
   assert.equal(normalizeHsCode('85235111'), '85235111')
   assert.equal(normalizeHsCode('8471.70.90.00'), '84717090')
   assert.equal(normalizeHsCode(''), '')
+})
+
+await test('行指纹：同输入同输出，字段不同则不同，occurrence 参与编号', () => {
+  const row = { name: 'Acme', hsCode: '8523.51.11', fileRow: 7, description: '  SATA   SSD  ' }
+  const base = rowFingerprint(row, 'acme.com')
+  assert.equal(base, rowFingerprint({ ...row }, 'acme.com'), '同输入必须同输出')
+  assert.match(base, /^[0-9a-f]{40}$/, '指纹应是 sha1 十六进制')
+
+  // HS 归一之后相同就该同指纹：7208.1000 与 72081000 是同一条编码
+  assert.equal(
+    rowFingerprint({ ...row, hsCode: '85235111' }, 'acme.com'),
+    base,
+    'HS 归一后相同，指纹应相同',
+  )
+
+  assert.notEqual(rowFingerprint({ ...row, hsCode: '84717090' }, 'acme.com'), base, '不同 HS 应不同')
+  assert.notEqual(rowFingerprint({ ...row, fileRow: 8 }, 'acme.com'), base, '不同 fileRow 应不同')
+  assert.notEqual(
+    rowFingerprint({ ...row, description: 'SSD UNIT' }, 'acme.com'),
+    base,
+    '不同描述应不同',
+  )
+  assert.notEqual(rowFingerprint(row, 'beta.com'), base, '不同账户应不同')
+  // 同一次导入里重复出现的同形行靠 occurrence 区分，否则几十行会被当成一行
+  assert.notEqual(rowFingerprint(row, 'acme.com', 2), base, 'occurrence 不同应不同')
+
+  // 描述的比较口径：只差空白与大小写算同一条记录
+  assert.equal(
+    rowFingerprint({ ...row, description: 'sata ssd' }, 'acme.com'),
+    base,
+    '描述去空白转小写后相同就算同一条',
+  )
+})
+
+await test('行指纹：fileRow 优先，其次 page，都没有则位置为空', () => {
+  const bare = { name: 'Acme', hsCode: '85235111', description: 'SSD' }
+  const noLocation = rowFingerprint(bare, 'acme.com')
+  const withPage = rowFingerprint({ ...bare, page: 3 }, 'acme.com')
+  const withFileRow = rowFingerprint({ ...bare, fileRow: 3 }, 'acme.com')
+
+  assert.notEqual(withPage, noLocation, '带页码应产生不同指纹')
+  assert.notEqual(withFileRow, noLocation, '带文件行号应产生不同指纹')
+  // fileRow 与 page 数值相同也是两种定位：文件行号比页码细一级，混用会撞指纹
+  assert.notEqual(withFileRow, withPage, 'fileRow 与 page 不能等同')
+  // 空描述不参与摘要，但稳定性不变
+  assert.equal(
+    rowFingerprint({ name: 'Acme', hsCode: '85235111' }, 'acme.com'),
+    rowFingerprint({ name: 'Acme', hsCode: '85235111', description: '   ' }, 'acme.com'),
+    '空描述与只有空白的描述应视为同一条',
+  )
 })
 
 await test('域名归一', () => {
@@ -309,7 +359,14 @@ await test('服务层：导入合并 + 打分 + 阶段机 + KPI', async () => {
     ])
     assert.equal(report.created, 1)
     assert.equal(report.merged, 1)
+    // 两行内容不同（编码不同、描述不同），所以没有重复行。
+    assert.equal(report.duplicate, 0)
     assert.equal(report.skipped.length, 1)
+    // 每一行都必须落到 created / merged / duplicate / skipped 其中之一，不能漏也不能重。
+    assert.equal(
+      report.created + report.merged + report.duplicate + report.skipped.length, 3,
+      '四类行数之和应等于输入行数',
+    )
 
     const state = await service.state()
     const account = Object.values(state.accounts)[0]

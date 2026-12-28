@@ -70,7 +70,12 @@ export function buildToolDefinitions(service) {
       description:
         'Import raw collected buyer rows into a batch. Rows merge into ONE account per company domain '
         + '(falling back to the normalized name), so repeated customs records become one company with '
-        + 'aggregated shipment counts and both HS codes kept. Returns created/merged counts and skipped rows. '
+        + 'aggregated shipment counts and both HS codes kept. Returns created/merged/duplicate counts and '
+        + 'skipped rows. IDEMPOTENT: every row is fingerprinted (domain + HS code + fileRow/page + description '
+        + 'digest), so importing the same rows twice does not double the shipment count; a row whose '
+        + 'fingerprint is already stored is counted as duplicate and skipped whole. Pass fileRow (line number '
+        + 'in the source table) when you have it, otherwise page: it is what lets several identical records '
+        + 'of the same company stay several records instead of collapsing into one. '
         + 'PROVENANCE: each row\'s evidence.source is set from, in order, (1) the row\'s own sourceUrl, '
         + '(2) the batch provenance plus the row\'s page number, producing a replayable reference such as '
         + 'huisi://session/jubf/pages/3/size/30/at/2026-12-16, or (3) empty string marked weak. '
@@ -85,7 +90,9 @@ export function buildToolDefinitions(service) {
             description:
               'Raw rows. Fields: name (required), domain, website, country, hsCode, description, '
               + 'address, shipmentCount, daysSinceLastShipment, supplierCount, sourceUrl, '
-              + 'page (page number this row came from, used to build the provenance reference).',
+              + 'page (page number this row came from, used to build the provenance reference), '
+              + 'fileRow (line number of this row in the source table; preferred over page for the '
+              + 'fingerprint because it distinguishes rows on the same page).',
             items: { type: 'object', additionalProperties: true },
           },
         },
@@ -102,8 +109,9 @@ export function buildToolDefinitions(service) {
         + 'This is the fallback when scraping fails: read the file, base64-encode the bytes and pass '
         + 'them here; headers are matched against a built-in alias table (采购商名称, 采购商, Company Name, '
         + 'Buyer and similar), so a Chinese export works as-is. Rows merge into accounts by domain exactly '
-        + 'like trade_lead_import_rows. Returns the file summary, which columns were recognised, which were '
-        + 'ignored, and the created/merged counts. Size limit 5MB, which is about 50000 rows of CSV.',
+        + 'like trade_lead_import_rows, fingerprint included: re-importing the same file does not double '
+        + 'the shipment count. Returns the file summary, which columns were recognised, which were '
+        + 'ignored, and the created/merged/duplicate counts. Size limit 5MB, which is about 50000 rows of CSV.',
       parameters: {
         type: 'object',
         properties: {
@@ -131,9 +139,12 @@ export function buildToolDefinitions(service) {
       description:
         'Run fit scoring over a batch. Each account is scored with the scorecard of ITS OWN product line, so a '
         + 'batch of SSD accounts and a batch of RDIMM accounts get different gates and weights. Every product line '
-        + 'has seven boolean gates plus five weighted dimensions summing to 100; what the gates check differs by '
+        + 'has seven gates plus five weighted dimensions summing to 100; what the gates check differs by '
         + 'line (for example the sixth gate tests "not a software carrier" on SSD and "not a raw-component-only '
-        + 'buyer" on memory modules). Sets tier A/B/C/D and records the basis of every gate and dimension. '
+        + 'buyer" on memory modules). Each gate answers pass, fail or unknown: fail means the evidence proves the '
+        + 'account does not qualify and lands it in tier D, while unknown means the material is missing (no HS '
+        + 'code, no description) and is handled by the gate\'s unknownPolicy instead of being treated as '
+        + 'disqualification. Sets tier A/B/C/D and records the basis of every gate and dimension. '
         + 'Returns tier counts overall and per product line, plus any accounts skipped for a missing scorecard.',
       parameters: {
         type: 'object',

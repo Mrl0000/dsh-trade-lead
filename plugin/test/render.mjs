@@ -256,6 +256,9 @@ await test('看板行数据包含界面需要的全部字段', () => {
   for (const key of ['city', 'capability', 'contactCount', 'sources', 'firstSeen', 'contactNames']) {
     assert.ok(key in row, `看板行缺字段 ${key}`)
   }
+  // 待补证要能单独筛出来：gate 判 unknown 的账户材料齐了层级会变，
+  // 和「已查清」的账户混在一列里看，会把待办当成结论。
+  assert.equal(typeof row.needsEvidence, 'boolean', 'needsEvidence 要是布尔值，不是 undefined')
   assert.ok(['mail', 'social', 'li', 'none'].includes(row.capability), `联系能力取值不对：${row.capability}`)
   assert.ok(Array.isArray(row.sources), 'sources 应该是数组')
   assert.ok(Array.isArray(row.contactNames), 'contactNames 应该是数组')

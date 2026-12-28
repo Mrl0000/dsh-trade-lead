@@ -173,6 +173,9 @@ await test('四层池：A/B/C/D 四个池都在，且规则文案齐全', () => 
   // D 池是「不投入深挖」，语气上不能写成"已排除"——排除要人工走阶段机
   assert.ok(scorecard.rules['SATA-SSD'].D.includes('硬门槛'), 'D 池规则应写明硬门槛这一来源')
   assert.ok(!scorecard.rules['SATA-SSD'].D.includes('已排除'), 'D 池不等于已排除')
+  // 待补证与待核要分开报：前者是材料没采回来，后者是属性要人去核实，动作不同
+  assert.equal(typeof scorecard.rules['SATA-SSD'].needsEvidence, 'number', '按线统计缺待补证计数')
+  assert.equal(typeof scorecard.byLine['SATA-SSD'].needsEvidence, 'number', 'byLine 缺待补证计数')
 })
 
 await test('四层池：池里账户数与 counts 一致，且每个账户都有落层理由', () => {
