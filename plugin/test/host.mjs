@@ -80,7 +80,20 @@ await test('操作台三条归档路由仍在 /trade-lead 下注册', async () =
   }
 })
 
-await test('注册了 24 个 Agent 工具', () => {
+await test('/dev-status 是独立 POST 路由，不混进 /stage', async () => {
+  const source = await readFile(new URL('../lib/index.js', import.meta.url), 'utf8')
+  assert.ok(source.includes("path === '/dev-status'"), 'index.js 里找不到 /dev-status 分支')
+  assert.ok(
+    source.includes('service.setDevStatus('),
+    '/dev-status 没调用 service.setDevStatus，开发状态不会落盘',
+  )
+  // 阶段机与开发状态混用一条路由会让两套语义互相污染：检查 /stage 分支没被改动
+  const stageAt = source.indexOf("path === '/stage'")
+  const statusAt = source.indexOf("path === '/dev-status'")
+  assert.ok(stageAt > 0 && statusAt > 0 && stageAt !== statusAt, '/stage 与 /dev-status 指向同一分支')
+})
+
+await test('注册了 25 个 Agent 工具', () => {
   const names = tools.map((t) => t.name)
   assert.deepEqual(names, [
     'trade_lead_create_batch',
@@ -96,6 +109,7 @@ await test('注册了 24 个 Agent 工具', () => {
     'trade_lead_crawl_status',
     'trade_lead_tune_scorecard',
     'trade_lead_advance_stage',
+    'trade_lead_set_dev_status',
     'trade_lead_upsert_contact',
     'trade_lead_contact_quality',
     'trade_lead_contact_channels',
@@ -229,6 +243,51 @@ await test('表格导入参数不全时回 400，不是崩', async () => {
   assert.ok(caught, '缺文件内容时应抛错')
   assert.equal(caught.status, 400, `预期 400，实际 ${caught.status}`)
   assert.ok(String(caught.message).includes('文件内容'), `预期信息含「文件内容」，实际「${caught.message}」`)
+})
+
+await test('工具端到端：批量改开发状态，整批失败时不半改', async () => {
+  const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
+  const batch = await byName.trade_lead_create_batch.execute({
+    name: '开发状态批', productLine: 'SATA-SSD', country: '马来西亚', hsCodes: ['85235111'],
+  }, {})
+  const report = await byName.trade_lead_import_rows.execute({
+    batchId: batch.id,
+    rows: [
+      { name: 'Delta Storage', domain: 'delta-dev.com', hsCode: '85235111' },
+      { name: 'Epsilon Tech', domain: 'epsilon-dev.com', hsCode: '85235111' },
+    ],
+  }, {})
+  assert.equal(report.created, 2)
+  const ids = report.accounts.map((a) => a.id)
+  assert.equal(ids.length, 2)
+
+  // 两家一起改
+  const changed = await byName.trade_lead_set_dev_status.execute({
+    accountIds: ids, status: 'working',
+  }, {})
+  assert.equal(changed.changed.length, 2, '两家都应被改')
+
+  // 一个不存在的 id 让整批回滚
+  let caught = null
+  try {
+    await byName.trade_lead_set_dev_status.execute({
+      accountIds: [ids[0], 'A99999'], status: 'replied',
+    }, {})
+  } catch (error) {
+    caught = error
+  }
+  assert.ok(caught, '含未知 id 时应抛错')
+  assert.equal(caught.status, 400, `预期 400，实际 ${caught.status}`)
+
+  const board = await byName.trade_lead_dashboard.execute({ batchId: batch.id }, {})
+  const statuses = board.dashboard.rows.map((row) => row.devStatus)
+  assert.deepEqual(statuses.sort(), ['working', 'working'], '整批失败时不该半改')
+
+  // 非法状态值直接拒
+  await assert.rejects(
+    () => byName.trade_lead_set_dev_status.execute({ accountIds: ids, status: 'won' }, {}),
+    /未知开发状态/,
+  )
 })
 
 await rm(process.env.DSH_HOME, { recursive: true, force: true })

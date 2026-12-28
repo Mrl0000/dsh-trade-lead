@@ -213,6 +213,21 @@ const OPERATIONS = [
     result: { kind: 'json' },
   },
   {
+    id: 'dev-status',
+    title: '更新客户开发状态',
+    group: 'account',
+    note: '跟进进度，与流水线阶段无关',
+    method: 'POST',
+    endpoint: '/dev-status',
+    submit: 'fields',
+    fields: [
+      list('accountIds', '账户 id', { required: true, hint: '逗号或换行分隔，可一次改多家' }),
+      select('status', '开发状态', { from: 'devStatuses', required: true }),
+    ],
+    confirm: null,
+    result: { kind: 'json' },
+  },
+  {
     id: 'production',
     title: '生产属性核验',
     group: 'account',

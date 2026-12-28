@@ -264,7 +264,12 @@ window.__ModuleLoader__.load({
         leadColSource: '线索来源',
         leadColFirstSeen: '发现时间',
         leadColStatus: '客户状态',
-        leadStatusNew: '待开发',
+        leadDevStatus: '开发状态',
+        leadDevNew: '待开发',
+        leadDevWorking: '跟进中',
+        leadDevAwaitingReply: '已发信待回复',
+        leadDevReplied: '已回复',
+        leadDevUpdatedAt: '上次变更',
         leadCity: '城市',
         leadCityMissing: '城市未采集',
         leadDomainMissing: '域名未确认',
@@ -301,12 +306,6 @@ window.__ModuleLoader__.load({
         leadBulkSelected: '已选 {n} 家',
         leadBulkClear: '取消选择',
         leadBulkStatus: '更新状态',
-        leadStageS1: '采集',
-        leadStageS2: '清洗',
-        leadStageS3: '打分',
-        leadStageS4: '深挖',
-        leadStageS5: '验证',
-        leadStageS6: '入池',
       },
       en: {
         nav: 'Trade lead',
@@ -555,7 +554,12 @@ window.__ModuleLoader__.load({
         leadColSource: 'Lead source',
         leadColFirstSeen: 'First seen',
         leadColStatus: 'Status',
-        leadStatusNew: 'To develop',
+        leadDevStatus: 'Development status',
+        leadDevNew: 'To develop',
+        leadDevWorking: 'In progress',
+        leadDevAwaitingReply: 'Sent, awaiting reply',
+        leadDevReplied: 'Replied',
+        leadDevUpdatedAt: 'Last changed',
         leadCity: 'City',
         leadCityMissing: 'city not collected',
         leadDomainMissing: 'domain unconfirmed',
@@ -592,12 +596,6 @@ window.__ModuleLoader__.load({
         leadBulkSelected: '{n} selected',
         leadBulkClear: 'Clear selection',
         leadBulkStatus: 'Update status',
-        leadStageS1: 'Collect',
-        leadStageS2: 'Clean',
-        leadStageS3: 'Score',
-        leadStageS4: 'Deep research',
-        leadStageS5: 'Verify',
-        leadStageS6: 'CRM',
       },
     }
 
@@ -616,13 +614,15 @@ window.__ModuleLoader__.load({
 .tl-btn { appearance:none; font-family:inherit; font-size:12px; padding:5px 12px; border-radius:6px; cursor:pointer; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
 .tl-btn:hover { background:var(--dsw-alias-bg-layer-2); }
 .tl-select { font-family:inherit; font-size:12px; padding:5px 8px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
-/* 下拉在选中/聚焦时边框会消失，点空白处失焦又回来。原因是宿主全局的
-   :focus 样式盖掉了这一层的 border，本样式表原先没写聚焦态，等于把边框
-   交给外层决定。这里自己把聚焦态写全，边框颜色也跟着强调色走。 */
-.tl-select:focus, .tl-select:focus-visible,
+/* 聚焦只加外圈强调色，不动边框。早先这里同时把 border-color 改成品牌色、
+   又用 outline-offset:-1px 把同色 outline 压在边框上，两层同色重合，1px 灰边
+   等于被吞掉，看起来像「聚焦时边框消失」。outline 放到框外，边框保持原样。 */
+.tl-select:focus, .tl-select:focus-visible {
+  outline:2px solid var(--dsw-alias-brand-primary); outline-offset:1px;
+}
+/* 批量条那个下拉是 appearance:none，自绘控件上 outline 不绘制，改用 box-shadow。 */
 .tl-lead-bulk-pick:focus, .tl-lead-bulk-pick:focus-visible {
-  outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-1px;
-  border-color:var(--dsw-alias-brand-primary);
+  box-shadow:0 0 0 2px var(--dsw-alias-brand-primary);
 }
 .tl-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
 .tl-card { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-1); padding:10px 12px; }
@@ -648,7 +648,7 @@ window.__ModuleLoader__.load({
 .tl-pool[data-tier="D"] { box-shadow: inset 0 3px 0 var(--dsw-alias-state-error-primary); opacity:0.9; }
 .tl-pool-rule { padding:6px 12px; font-size:10px; color:var(--dsw-alias-label-secondary); border-bottom:1px solid var(--dsw-alias-border-l1); }
 .tl-input { font-family:inherit; font-size:12px; padding:4px 8px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
-.tl-input:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-1px; }
+.tl-input:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:1px; }
 .tl-input-num { width:72px; text-align:right; font-variant-numeric:tabular-nums; }
 .tl-field[data-bad="true"] { color:var(--dsw-alias-state-error-primary); font-weight:500; }
 .tl-ok { border:1px solid var(--dsw-alias-state-success-primary); border-radius:6px; color:var(--dsw-alias-state-success-primary); }
@@ -716,7 +716,14 @@ window.__ModuleLoader__.load({
 .tl-lead-cap[data-cap="none"] { color:var(--dsw-alias-label-secondary); }
 .tl-lead-src { display:flex; gap:4px; flex-wrap:wrap; }
 .tl-lead-src span { font-size:10px; padding:1px 6px; border-radius:4px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); white-space:nowrap; }
-.tl-lead-st { display:inline-block; padding:1px 7px; border-radius:4px; font-size:11px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); white-space:nowrap; }
+.tl-lead-st { display:inline-block; padding:1px 7px; border-radius:4px; font-size:11px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); white-space:nowrap; border:1px solid transparent; }
+/* 开发状态四档各给一个颜色，扫一眼能分出「还没动」和「在跟」。
+   与阶段标签区分开：阶段用 tl-lead-st 的灰底，这里按 data-dev 上色。 */
+.tl-lead-st[data-dev="new"] { color:var(--dsw-alias-label-secondary); }
+.tl-lead-st[data-dev="working"] { color:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
+.tl-lead-st[data-dev="awaiting_reply"] { color:var(--dsw-alias-state-warn-primary); border-color:var(--dsw-alias-state-warn-primary); }
+.tl-lead-st[data-dev="replied"] { color:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); }
+.tl-lead-dev { display:inline-flex; align-items:center; gap:8px; }
 .tl-lead-drawer { width:0; overflow:hidden; transition:width .18s ease; flex:none; }
 .tl-lead-drawer[data-open="true"] { width:430px; }
 .tl-lead-dr-in { width:430px; box-sizing:border-box; border:1px solid var(--dsw-alias-border-l1); border-radius:10px; background:var(--dsw-alias-bg-layer-1); }
@@ -1443,15 +1450,15 @@ window.__ModuleLoader__.load({
 
     const PERSON_TAG_ORDER = ['decision', 'purchasing', 'technical', 'user_dept', 'company_window', 'noTag']
 
-    // 批量条里的「更新状态」下拉。值就是后端 stage 代码，标签走文案表。
-    const BULK_STATUS = [
-      ['S1', 'leadStageS1'],
-      ['S2', 'leadStageS2'],
-      ['S3', 'leadStageS3'],
-      ['S4', 'leadStageS4'],
-      ['S5', 'leadStageS5'],
-      ['S6', 'leadStageS6'],
-    ]
+    // 客户开发状态。与 stage 是两根轴：stage 是数据加工进度（S1–S6），
+    // 这里是跟进进度。值与后端的 DEV_STATUSES 一一对应，标签走文案表。
+    const DEV_STATUS_ORDER = ['new', 'working', 'awaiting_reply', 'replied']
+    const DEV_STATUS_KEY = {
+      new: 'leadDevNew',
+      working: 'leadDevWorking',
+      awaiting_reply: 'leadDevAwaitingReply',
+      replied: 'leadDevReplied',
+    }
 
     const LEAD_TABS = [
       ['summary', 'leadTabSummary'],
@@ -1482,6 +1489,10 @@ window.__ModuleLoader__.load({
       const [detailTick, setDetailTick] = useState(0)
       // 勾选集合只存 id。批量动作还没接后端，只用来渲染底部那条浮条。
       const [picked, setPicked] = useState([])
+      // 改开发状态后要靠它重拉列表与抽屉：写在本地而不是让父组件 bump tick，
+      // 因为改完只有这一屏需要刷新，全页重拉会把评分卡与看板也一起重算。
+      const [localTick, setLocalTick] = useState(0)
+      const [bulkError, setBulkError] = useState(null)
 
       // 渠道清单只需拉一次，和选中哪个账户无关
       useEffect(() => {
@@ -1515,7 +1526,7 @@ window.__ModuleLoader__.load({
             if (!abandoned) setListLoading(false)
           })
         return () => { abandoned = true }
-      }, [batchId, tick])
+      }, [batchId, tick, localTick])
 
       // 选中账户时拉详情和关键人可信度。抽屉关掉就把 detail 清掉，
       // 否则再点开同一个人会先闪一帧上一个人的数据。
@@ -1539,7 +1550,7 @@ window.__ModuleLoader__.load({
             if (!abandoned) setError(e.message)
           })
         return () => { abandoned = true }
-      }, [selectedId, detailTick, tick])
+      }, [selectedId, detailTick, tick, localTick])
 
       const closeDrawer = useCallback(() => {
         setSelectedId(null)
@@ -1577,10 +1588,27 @@ window.__ModuleLoader__.load({
       const pickedLive = picked.filter((id) => liveSet[id])
 
       /**
-       * 批量动作的出口。三个动作目前都只到这里：界面先做出来，点什么后续再定。
-       * 接后端时把 onBulk 传进来即可，不用再动这一层的结构。
+       * 批量动作的出口。
+       *
+       * 三个动作里只有 status（更新客户开发状态）已接后端；develop（一键开发）与
+       * enrich（一键补全）还是空实现，走 onBulk 出去，等后续定。抽屉里的同名按钮
+       * 与底部浮条走的是同一条路径，只是 ids 一个是单个、一个是勾选集合。
        */
       const fireBulk = (action, ids, extra) => {
+        if (action === 'status') {
+          const status = extra && extra.status
+          if (!status || ids.length === 0) return
+          setBulkError(null)
+          postJSON('/dev-status', { accountIds: ids, status })
+            .then(() => {
+              // 改完当场重拉：状态列与抽屉里的下拉都要跟着变。
+              // 不动父组件的 tick，避免把评分卡与看板一起重算。
+              setPicked([])
+              setLocalTick((n) => n + 1)
+            })
+            .catch((e) => setBulkError(e.message))
+          return
+        }
         if (typeof onBulk === 'function') onBulk(action, ids, extra)
       }
 
@@ -1670,8 +1698,13 @@ window.__ModuleLoader__.load({
                       : h('div', { className: 'tl-lead-src' },
                         sources.map((label, i) => h('span', { key: `${label}-${i}` }, label)))),
                     h('td', { className: 'tl-mono' }, localDate(row.firstSeen)),
-                    h('td', null, h('span', { className: 'tl-lead-st' }, t('leadStatusNew'))))
+                    h('td', null, h('span', {
+                      className: 'tl-lead-st',
+                      'data-dev': row.devStatus || 'new',
+                    }, t(DEV_STATUS_KEY[row.devStatus] || 'leadDevNew'))))
                 }))),
+
+          bulkError ? h('div', { className: 'tl-err' }, `${t('error')}：${bulkError}`) : null,
 
           pickedLive.length > 0
             ? h('div', { className: 'tl-lead-bulk' },
@@ -1689,6 +1722,8 @@ window.__ModuleLoader__.load({
               }, t('leadActEnrich')),
               h('select', {
                 className: 'tl-lead-bulk-pick',
+                // 受控值恒为空：这是动作选择器不是状态展示器。选完就执行并清空，
+                // 否则选完还停在上一项，看起来像「这批客户就是这个状态」。
                 value: '',
                 'aria-label': t('leadBulkStatus'),
                 onChange: (event) => {
@@ -1697,7 +1732,8 @@ window.__ModuleLoader__.load({
                 },
               },
                 h('option', { value: '' }, t('leadBulkStatus')),
-                BULK_STATUS.map(([value, labelKey]) => h('option', { key: value, value }, t(labelKey)))),
+                DEV_STATUS_ORDER.map((value) => h('option', { key: value, value },
+                  t(DEV_STATUS_KEY[value])))),
               h('button', {
                 className: 'tl-lead-bulk-x',
                 title: t('leadBulkClear'),
@@ -1754,7 +1790,7 @@ window.__ModuleLoader__.load({
       } else if (tab === 'source') {
         body = h(LeadSourcePane, { t, detail, channels })
       } else {
-        body = h(LeadSummaryPane, { t, detail })
+        body = h(LeadSummaryPane, { t, detail, onAction })
       }
 
       return h('div', { className: 'tl-lead-dr-in' },
@@ -1789,7 +1825,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'tl-lead-dr-body' }, body))
     }
 
-    function LeadSummaryPane({ t, detail }) {
+    function LeadSummaryPane({ t, detail, onAction }) {
       const account = detail.account
       const shipment = account.shipment || {}
       const check = account.productionCheck
@@ -1817,6 +1853,11 @@ window.__ModuleLoader__.load({
       if (dmCount === 0 && pendingCount > 0) gaps.push(`${t('dmPending')} ${pendingCount}`)
       if (dmCount === 0 && pendingCount === 0) gaps.push(t('noContact'))
 
+      const devStatus = account.devStatus || 'new'
+      const devCaption = account.devStatusAt
+        ? `${t('leadDevUpdatedAt')} ${localDate(account.devStatusAt)}`
+        : ''
+
       return h('div', null,
         h('div', { className: 'tl-lead-kv' },
           kv(t('accountList'), account.id),
@@ -1828,7 +1869,19 @@ window.__ModuleLoader__.load({
           kv(t('entityNatureLabel'), t(NATURE_KEY[nature] || 'natureUnknown')),
           kv(t('verdictLabel'), check
             ? t(VERDICT_KEY[check.verdict] || 'productionUnchecked')
-            : t('productionUnchecked'))),
+            : t('productionUnchecked')),
+          // 开发状态放在概况里就地改：与底部批量条走同一条 fireBulk('status')，
+          // 只是 ids 是单个账户。caption 用 title 显示，不改 kv 的排版。
+          kv(t('leadDevStatus'), h('span', { className: 'tl-lead-dev' },
+            h('select', {
+              className: 'tl-select',
+              value: devStatus,
+              'aria-label': t('leadDevStatus'),
+              title: devCaption || t('leadDevStatus'),
+              onChange: (event) => onAction('status', [account.id], { status: event.target.value }),
+            }, DEV_STATUS_ORDER.map((value) => h('option', { key: value, value },
+              t(DEV_STATUS_KEY[value])))),
+            devCaption ? h('span', { className: 'tl-lead-hint' }, devCaption) : null))),
 
         h('div', { className: 'tl-lead-sect' },
           h('div', { className: 'tl-lead-sect-t' }, t('leadProfile')),
@@ -2954,8 +3007,9 @@ window.__ModuleLoader__.load({
 
       const consumeOpen = useCallback(() => setOpenAccountId(null), [])
 
-      // 线索池的批量动作目前只做界面：点了不请求后端，接口留在这里等后续定。
-      // 动作名：develop 一键开发、enrich 一键补全、status 更新状态（extra.status 是目标阶段）。
+      // 线索池的批量动作里，只有「更新状态」已接后端（走 PeopleTab 内部的
+      // postJSON('/dev-status')）；一键开发、一键补全还是空实现，落到这里只打日志。
+      // 抽屉里的同名按钮与底部浮条共用同一条路径，接后端时只改这一处。
       const noopBulk = useCallback((action, ids, extra) => {
         console.info('[trade-lead] bulk action not wired yet', action, ids, extra || null)
       }, [])

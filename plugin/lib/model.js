@@ -78,6 +78,11 @@ export const VERIFY_STATUSES = [
 
 export const CHANNELS = ['email', 'linkedin', 'whatsapp', 'phone', 'other']
 
+/**
+ * 发信投递状态 = 某一封信走到了哪一步。属于 Touch，不属于 Account。
+ * 与下面的开发状态是两根轴：投递状态描述「这封信」，开发状态描述「这个客户」。
+ * 两者都有 replied，语义不同：这里是「这封信被回了」，那里是「这个客户已回复」。
+ */
 export const DELIVERY_STATUSES = [
   'queued',
   'sent',
@@ -88,6 +93,27 @@ export const DELIVERY_STATUSES = [
   'bounced_soft',
   'unknown',
 ]
+
+/**
+ * 客户开发状态：账户级，表示这个客户跟到了哪一步。
+ *
+ * 与 stage 完全独立。stage 是插件自己的加工流水（采集→清洗→打分→深挖→验证→入池），
+ * 讲的是「这条数据加工到哪一步」；devStatus 讲的是「这个人跟到哪一步」。
+ * 入池（S6）之后才开始有开发状态可言，但字段一律存在，默认 new。
+ *
+ * 为什么手工为准、不从触达记录自动推：
+ *   本插件不发信，Touch 靠人工或外部系统录入，延迟不可控。自动推会出现
+ *   「手改成 working，第二天被一条旧的 sent 记录盖回 awaiting_reply」，
+ *   人手改一次就被系统改回去，等于没有这个字段。以后接了真实发信系统再谈推导。
+ */
+export const DEV_STATUSES = ['new', 'working', 'awaiting_reply', 'replied']
+
+export const DEV_STATUS_INFO = {
+  new: { label: '待开发' },
+  working: { label: '跟进中' },
+  awaiting_reply: { label: '已发信待回复' },
+  replied: { label: '已回复' },
+}
 
 /**
  * 邮件地址类型判定：只看地址本身，不需要联网。

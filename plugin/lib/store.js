@@ -3,6 +3,7 @@
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { DEV_STATUSES } from './model.js'
 
 export const STATE_VERSION = 1
 
@@ -34,6 +35,13 @@ function migrate(state) {
   if (!Array.isArray(merged.stageLogs)) merged.stageLogs = []
   if (!merged.cursor || typeof merged.cursor !== 'object') merged.cursor = base.cursor
   if (!merged.settings || typeof merged.settings !== 'object') merged.settings = {}
+  // 开发状态是后加的字段：存量账户补默认值，不能让界面显示 undefined。
+  // 先判空再判成员，脏值（改过 state 或换过枚举）一律归 new，不做猜测映射。
+  for (const account of Object.values(merged.accounts)) {
+    if (!account || typeof account !== 'object') continue
+    if (!DEV_STATUSES.includes(account.devStatus)) account.devStatus = 'new'
+    if (typeof account.devStatusAt !== 'string') account.devStatusAt = ''
+  }
   return merged
 }
 

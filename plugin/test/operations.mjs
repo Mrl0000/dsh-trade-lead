@@ -79,8 +79,8 @@ await test('清单能构建：operationContext 与 buildOperations 都不抛错'
   operations = built.operations
 })
 
-await test('清单有 16 条操作，5 个分组，分组顺序为 batch/data/account/contact/crawl', () => {
-  assert.equal(operations.length, 16, `操作条数不是 16，实际 ${operations.length}`)
+await test('清单有 17 条操作，5 个分组，分组顺序为 batch/data/account/contact/crawl', () => {
+  assert.equal(operations.length, 17, `操作条数不是 17，实际 ${operations.length}`)
   assert.equal(groups.length, 5, `分组数不是 5，实际 ${groups.length}`)
   assert.deepEqual(
     groups.map((group) => group.id),

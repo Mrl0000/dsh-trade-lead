@@ -7,6 +7,7 @@ import {
   FUNCTION_TAGS, FUNCTION_TAG_INFO,
   RELATIONSHIPS, RELATIONSHIP_INFO,
   EMAIL_TYPES, VERIFY_STATUSES, CHANNELS, DELIVERY_STATUSES,
+  DEV_STATUSES, DEV_STATUS_INFO,
   normalizeHsCode, normalizeDomain,
   isoNow, daysBetween, isStale, channelTrust, CONTACT_CHANNELS,
   REACH_CHANNELS, reachValue,
@@ -527,6 +528,9 @@ export class TradeLeadService {
             productLine: batch.productLine,
             stage: 'S1',
             stageEnteredAt: now,
+            // 开发状态与 stage 无关，导入时一律从 new 起；stage 走到 S6 也不改它。
+            devStatus: 'new',
+            devStatusAt: '',
             hsCodes: hs ? [hs] : [],
             descriptions: row.description ? [row.description] : [],
             address: row.address || '',
@@ -674,6 +678,59 @@ export class TradeLeadService {
       account.stage = target
       account.stageEnteredAt = now
       return { accountId, from, to: target, at: now }
+    })
+  }
+
+  // ---------- 客户开发状态 ----------
+
+  /**
+   * 批量改客户开发状态。阶段机只管数据加工，这条管跟进进度，两者互不影响。
+   *
+   * 为什么一批一批改：界面上是勾选多家一起改，逐家调一次等于让前端串行发 N 个请求，
+   * 中途失败还会留下改了一半的状态。这里在一个 mutate 里全做完，要么全成要么全不动。
+   *
+   * 为什么不记变更日志：状态变更是动作不是判断，devStatusAt 够回答「上次什么时候改的」。
+   * 建日志表要多一张表、多一套渲染，而它回答不了「为什么改成这个状态」——
+   * 要那个信息得记改动人意图，字段比日志表贵。
+   *
+   * @param {string[]} accountIds
+   * @param {string} status DEV_STATUSES 之一
+   */
+  async setDevStatus(accountIds, status) {
+    const ids = (Array.isArray(accountIds) ? accountIds : [accountIds])
+      .map((id) => String(id || '').trim())
+      .filter(Boolean)
+    if (ids.length === 0) throw badRequest('缺少 accountId')
+    if (!DEV_STATUSES.includes(status)) {
+      throw badRequest(`未知开发状态：${status}；可选 ${DEV_STATUSES.join(' / ')}`)
+    }
+    return this.store.mutate((state) => {
+      // 先整体校验再写：有一个 id 不存在就整批不动，避免半改。
+      const missing = ids.filter((id) => !state.accounts[id])
+      if (missing.length > 0) throw badRequest(`账户不存在：${missing.join(', ')}`)
+
+      const now = isoNow()
+      const changed = []
+      const unchanged = []
+      for (const id of ids) {
+        const account = state.accounts[id]
+        const from = account.devStatus || 'new'
+        if (from === status) {
+          unchanged.push(id)
+          continue
+        }
+        account.devStatus = status
+        account.devStatusAt = now
+        changed.push({ accountId: id, from, to: status })
+      }
+      return {
+        status,
+        label: DEV_STATUS_INFO[status]?.label || status,
+        at: now,
+        changed,
+        unchanged,
+        requested: ids.length,
+      }
     })
   }
 
@@ -2194,6 +2251,12 @@ export class TradeLeadService {
         city: account.city || '',
         stage: account.stage,
         stageLabel: STAGE_INFO[account.stage]?.label || account.stage,
+        // 开发状态与 stage 是两根轴：前者是客户跟进进度，后者是数据加工进度。
+        // migrate 已经补过默认值，这里再兜一次，防止运行中写入的新账户漏字段。
+        devStatus: account.devStatus || 'new',
+        devStatusLabel: DEV_STATUS_INFO[account.devStatus]?.label
+          || DEV_STATUS_INFO.new.label,
+        devStatusAt: account.devStatusAt || '',
         days,
         stale,
         staleLimit: limit,
@@ -2552,6 +2615,11 @@ export class TradeLeadService {
         label: RELATIONSHIP_INFO[key]?.label || key,
       })),
       deliveryStatuses: DELIVERY_STATUSES.map((key) => ({ value: key, label: key })),
+      // 客户开发状态：给操作台上那条写操作与界面下拉用，标签走中文叫法。
+      devStatuses: DEV_STATUSES.map((key) => ({
+        value: key,
+        label: DEV_STATUS_INFO[key]?.label || key,
+      })),
       channels: CHANNELS.map((key) => ({ value: key, label: key })),
       emailTypes: EMAIL_TYPES.map((key) => ({ value: key, label: key })),
     }

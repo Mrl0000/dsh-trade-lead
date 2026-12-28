@@ -288,6 +288,16 @@ export function apply(ctx, rawConfig) {
         return
       }
 
+      // 客户开发状态：与 /stage 分开两条路由。阶段机有前进/后退/排除的规则要守，
+      // 开发状态只是给客户打个跟进标记，混进 stage 会让两套语义互相污染。
+      // 只读 accountIds：清单里声明的就是这一个字段，允许传单个字符串当「一家」。
+      if (method === 'POST' && path === '/dev-status') {
+        const body = await readBody(req)
+        const ids = Array.isArray(body.accountIds) ? body.accountIds : [body.accountIds]
+        json(res, 200, { ok: true, result: await service.setDevStatus(ids, body.status) })
+        return
+      }
+
       if (method === 'POST' && path === '/contact') {
         const body = await readBody(req)
         json(res, 200, { ok: true, contact: await service.upsertContact(body) })

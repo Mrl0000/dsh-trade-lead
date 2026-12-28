@@ -236,6 +236,9 @@ globalThis.fetch = async (url, init) => {
   } else if (url.startsWith('/trade-lead/account')) {
     const id = decodeURIComponent(url.split('id=')[1] || '')
     body = { ok: true, ...(await service.accountDetail(id)) }
+  } else if (url.startsWith('/trade-lead/dev-status') && method === 'POST') {
+    const payload = JSON.parse(init.body)
+    body = { ok: true, result: await service.setDevStatus(payload.accountIds, payload.status) }
   } else if (url.startsWith('/trade-lead/clean')) {
     body = { ok: true, report: { scanned: 1, excluded: [], kept: 1 } }
   } else if (url.startsWith('/trade-lead/batch-unarchive')) {
@@ -769,7 +772,8 @@ await test('线索池是列表加抽屉：七列表头齐全', async () => {
   for (const head of ['客户', '国家 / 城市', '联系方式', '线索来源', '发现时间', '客户状态']) {
     assert.ok(html.includes(head), `表头缺「${head}」（现有：${html.slice(0, 0)}）`)
   }
-  assert.ok(html.includes('待开发'), '客户状态列没有占位文案')
+  assert.ok(html.includes('待开发'), '客户状态列没有开发状态文案')
+  assert.ok(html.includes('data-dev="new"'), '客户状态列没按开发状态上色')
   assert.ok(html.includes('Aurora Storage'), '列表里没有账户')
   // 抽屉默认关着
   assert.ok(!html.includes('概况'), '没选中账户时不该渲染抽屉')
@@ -883,13 +887,56 @@ await test('勾选客户后底部出现批量条，取消勾选后消失', async
   const statusPicker = barSelect('更新状态')
   assert.ok(statusPicker, '批量条缺「更新状态」选择器')
   const stages = (statusPicker.children || []).map((opt) => opt.props.value).filter(Boolean)
-  assert.deepEqual(stages, ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'], `状态选项不对：${stages.join(' / ')}`)
-  statusPicker.props.onChange({ target: { value: 'S4' } })
-  await settle()
+  // 更新的是客户开发状态，不是流水线阶段。两套枚举不能串。
+  assert.deepEqual(
+    stages,
+    ['new', 'working', 'awaiting_reply', 'replied'],
+    `开发状态选项不对：${stages.join(' / ')}`,
+  )
+  statusPicker.props.onChange({ target: { value: 'working' } })
+  html = await settle()
+  assert.ok(html.includes('error') === false, '批量改状态报错了')
+  assert.ok(!html.includes('已选 1 家'), '改完状态没清空勾选')
 
+  findInput('选择 Aurora Storage').props.onChange({ target: { checked: true } })
+  html = await settle()
   findInput('选择 Aurora Storage').props.onChange({ target: { checked: false } })
   html = await settle()
   assert.ok(!html.includes('已选 1 家'), '取消勾选后批量条还在')
+})
+
+await test('改开发状态后列表的状态列跟着变，勾选自动清空', async () => {
+  // 上一条用例已经把这家改成「跟进中」，这里验列表真的读的是存储值，
+  // 不是写死的常量。
+  html = await settle()
+  assert.ok(html.includes('跟进中'), '改完状态后列表没显示新状态')
+  assert.ok(html.includes('data-dev="working"'), '状态列没按新状态上色')
+  assert.ok(!html.includes('已选 1 家'), '改完状态没清掉勾选')
+
+  // 再改回待开发，确认是双向的，不是一次性覆盖
+  const pick = findInput('选择 Aurora Storage')
+  pick.props.onChange({ target: { checked: true } })
+  html = await settle()
+  barSelect('更新状态').props.onChange({ target: { value: 'new' } })
+  html = await settle()
+  assert.ok(html.includes('data-dev="new"'), '改回待开发没生效')
+})
+
+await test('抽屉概况里有开发状态下拉，改它就是改同一份数据', async () => {
+  rowOf('Aurora Storage').props.onClick()
+  html = await settle()
+  const picker = barSelect('开发状态')
+  assert.ok(picker, '抽屉概况里没有开发状态下拉')
+  const options = (picker.children || []).map((opt) => opt.props.value)
+  assert.deepEqual(options, ['new', 'working', 'awaiting_reply', 'replied'], `抽屉里选项不对：${options.join(' / ')}`)
+  assert.equal(picker.props.value, 'new', '抽屉里的当前值不是存储里的状态')
+
+  picker.props.onChange({ target: { value: 'replied' } })
+  html = await settle()
+  // 抽屉与列表读的是同一份 state：抽屉里改完，列表也要变
+  assert.ok(html.includes('data-dev="replied"'), '抽屉里改完列表没跟着变')
+  findButton('×').props.onClick()
+  await settle()
 })
 
 await test('表头全选勾当前一屏，再点一次清空', async () => {

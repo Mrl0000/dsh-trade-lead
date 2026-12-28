@@ -1,6 +1,6 @@
 // 冒烟测试：不依赖 DSH 运行时，直接验证数据模型、去重合并、白名单打分、阶段机、KPI。
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -392,6 +392,108 @@ await test('服务层：导入合并 + 打分 + 阶段机 + KPI', async () => {
     assert.equal(detail.decisionMakers.length, 0, '未确认拍板人时不该算进拍板人名单')
     assert.equal(detail.decisionMakerPendingContacts.length, 1, '采购经理应为待确认拍板人')
     assert.ok(detail.stageLogs.length >= 4)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ---------- 客户开发状态：与阶段机是两根轴 ----------
+
+await test('开发状态：导入默认待开发，与 stage 互不影响', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trade-lead-devstatus-'))
+  try {
+    const service = new TradeLeadService(config)
+    service.store.root = dir
+    service.store.file = join(dir, 'state.json')
+    service.store.state = null
+    service.store.mtimeMs = 0
+
+    const batch = await service.createBatch({
+      name: '开发状态测试批', country: '越南', hsCodes: ['85235111'],
+    })
+    await service.importRows(batch.id, [{ name: 'Acme', domain: 'acme-dev.example' }])
+    const account = Object.values((await service.state()).accounts)[0]
+
+    assert.equal(account.devStatus, 'new', '导入后开发状态应为待开发')
+    assert.equal(account.devStatusAt, '', '从没改过就不该有变更时间')
+
+    // 改状态不动 stage
+    const before = account.stage
+    const report = await service.setDevStatus([account.id], 'working')
+    assert.equal(report.changed.length, 1)
+    assert.equal(report.changed[0].from, 'new')
+    assert.equal(report.changed[0].to, 'working')
+    let after = await service.state()
+    assert.equal(after.accounts[account.id].devStatus, 'working')
+    assert.equal(after.accounts[account.id].stage, before, '改开发状态不该动阶段')
+    assert.ok(after.accounts[account.id].devStatusAt, '改过就要记时间')
+    assert.equal(after.stageLogs.length, 0, '开发状态不该写阶段流水')
+
+    // 重复改成同一个值：算未变更，不刷新时间戳
+    const stamp = after.accounts[account.id].devStatusAt
+    const again = await service.setDevStatus([account.id], 'working')
+    assert.equal(again.changed.length, 0)
+    assert.equal(again.unchanged.length, 1)
+    after = await service.state()
+    assert.equal(after.accounts[account.id].devStatusAt, stamp, '重设同值不该刷新时间')
+
+    // 反过来：推进阶段不动开发状态
+    await service.advanceStage(account.id, 'S2')
+    after = await service.state()
+    assert.equal(after.accounts[account.id].devStatus, 'working', '推进阶段不该动开发状态')
+
+    // 非法值报错，且一个都不改
+    await assert.rejects(() => service.setDevStatus([account.id], 'won'), /未知开发状态/)
+    after = await service.state()
+    assert.equal(after.accounts[account.id].devStatus, 'working', '非法值不该落盘')
+
+    // 一批里有一个不存在就整批不动
+    await assert.rejects(
+      () => service.setDevStatus([account.id, 'A99999'], 'replied'),
+      /账户不存在/,
+    )
+    after = await service.state()
+    assert.equal(after.accounts[account.id].devStatus, 'working', '整批失败时不该半改')
+
+    // 汇总行带上开发状态与中文标签
+    const dashboard = await service.dashboard(batch.id)
+    const row = dashboard.rows.find((r) => r.id === account.id)
+    assert.equal(row.devStatus, 'working')
+    assert.equal(row.devStatusLabel, '跟进中')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('开发状态：存量数据缺字段时迁移补 new，脏值也归 new', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trade-lead-migrate-'))
+  try {
+    // 手写一份老版本 state：账户上没有 devStatus 字段
+    const legacy = {
+      version: 1,
+      batches: { B00001: { id: 'B00001', name: '老批次', productLine: 'SATA-SSD', createdAt: '2026-01-01T00:00:00.000Z' } },
+      accounts: {
+        A00001: { id: 'A00001', name: '无字段公司', batchId: 'B00001', stage: 'S3' },
+        A00002: { id: 'A00002', name: '脏值公司', batchId: 'B00001', stage: 'S3', devStatus: 'won' },
+        A00003: { id: 'A00003', name: '合法值公司', batchId: 'B00001', stage: 'S3', devStatus: 'replied', devStatusAt: '2026-02-01T00:00:00.000Z' },
+      },
+      contacts: {}, touches: {}, stageLogs: [], settings: {},
+      cursor: { batch: 1, account: 3, contact: 0, touch: 0 },
+    }
+    await writeFile(join(dir, 'state.json'), JSON.stringify(legacy), 'utf8')
+
+    const service = new TradeLeadService(config)
+    service.store.root = dir
+    service.store.file = join(dir, 'state.json')
+    service.store.state = null
+    service.store.mtimeMs = 0
+
+    const state = await service.state()
+    assert.equal(state.accounts.A00001.devStatus, 'new', '缺字段应补成待开发')
+    assert.equal(state.accounts.A00001.devStatusAt, '', '补默认值时不该编一个时间')
+    assert.equal(state.accounts.A00002.devStatus, 'new', '不在枚举里的值应归到待开发')
+    assert.equal(state.accounts.A00003.devStatus, 'replied', '合法值不该被改掉')
+    assert.equal(state.accounts.A00003.devStatusAt, '2026-02-01T00:00:00.000Z')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

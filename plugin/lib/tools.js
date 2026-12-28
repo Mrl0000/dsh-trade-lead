@@ -369,6 +369,39 @@ export function buildToolDefinitions(service) {
     },
 
     {
+      name: 'trade_lead_set_dev_status',
+      description:
+        'Set the customer development status on one or more accounts. This is the sales progress '
+        + 'of the customer, independent of the pipeline stage: new (not started), working (in '
+        + 'progress), awaiting_reply (mail sent, waiting), replied (customer replied). The pipeline '
+        + 'stage says how far the DATA has been processed; this says how far the DEAL has been '
+        + 'followed up. S6 in-pool is where development normally starts. Kept manual on purpose: '
+        + 'the plugin does not send mail, so touch records are too late and too sparse to drive '
+        + 'this field, and an automatic derivation would overwrite a human correction the next day. '
+        + 'Pass several ids to change them in one write; the call is all-or-nothing, so one unknown '
+        + 'id aborts the whole batch instead of leaving it half changed. Repeating the current status '
+        + 'is reported as unchanged and does not bump the timestamp.',
+      parameters: {
+        type: 'object',
+        properties: {
+          accountIds: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Accounts to update. One entry is fine.',
+          },
+          status: {
+            type: 'string',
+            enum: ['new', 'working', 'awaiting_reply', 'replied'],
+            description: 'Target development status.',
+          },
+        },
+        required: ['accountIds', 'status'],
+      },
+      output: textOutput(),
+      execute: async (args) => service.setDevStatus(args.accountIds, args.status),
+    },
+
+    {
       name: 'trade_lead_upsert_contact',
       description:
         'Add or update one decision maker for an account. A person carries multiple function tags at once '
