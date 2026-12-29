@@ -368,6 +368,119 @@ await test('微调面板的关键人策略分区：五态顺序与排序依据�
   }
 })
 
+// ===========================================================================
+// 会话镜像
+//
+// 镜像渲染的是 DSH 自己的会话，插件只负责在面板右侧给它一格确定高度的容器。
+// 这里守三件事：入口拿到了才画图标、收起时不挂载、打开时的入参完全对齐
+// 原生对话用的那一套（variant/phase/hero 三个值错一个，出来的就不是会话正文）。
+// ===========================================================================
+
+// Panel 里 useState 的声明顺序：tab、batchId、overview、error、openAccountId、
+// tick、refreshedAt、refreshing、mirrorOpen。mirrorOpen 是第 9 个。
+const MIRROR_INDEX = 8
+
+// renderTree 只输出标签与文字，拿不到 aria-label 这类属性，所以这里另建一次
+// 元素遍历，专门取按钮属性。
+function collect(node, out = []) {
+  if (node === null || node === undefined || node === false) return out
+  if (Array.isArray(node)) { for (const n of node) collect(n, out); return out }
+  if (typeof node !== 'object' || !node.$$el) return out
+  out.push(node)
+  if (typeof node.type === 'function') {
+    hooks.cursor = 0
+    collect(node.type({ ...node.props, children: node.children }), out)
+  } else {
+    for (const c of node.children) collect(c, out)
+  }
+  return out
+}
+
+function renderWithMirror(mirrorOpen, sink) {
+  hooks.states = []
+  hooks.cursor = 0
+  hooks.effects = []
+  hooks.states[MIRROR_INDEX] = mirrorOpen
+  // 两遍渲染：一遍出文字，一遍取元素属性。两遍各自带 sink，
+  // 否则第二遍会把第一遍的调用计数叠加，次数断言就永远对不上。
+  const make = (target) => React.createElement(Panel, {
+    renderFactorySlot(name, inputProps, options) {
+      target.push({ name, inputProps, options })
+      return 'MIRROR-BODY'
+    },
+  })
+  const text = renderTree(make(sink))
+  hooks.states = []
+  hooks.cursor = 0
+  hooks.effects = []
+  hooks.states[MIRROR_INDEX] = mirrorOpen
+  const attributeCalls = []
+  const elements = collect(make(attributeCalls))
+  return { text, elements }
+}
+
+await test('会话镜像：入口没给 renderFactorySlot 时不出图标，也不报错', () => {
+  hooks.states = []; hooks.cursor = 0; hooks.effects = []
+  const tree = React.createElement(Panel, {})
+  const out = renderTree(tree)
+  const labels = collect(tree).map((el) => el.props['aria-label']).filter(Boolean)
+  assert.ok(!out.includes('MIRROR-BODY'), '没有入口却渲染了镜像')
+  assert.ok(!labels.includes('会话'), '没有入口却画了会话图标')
+  // 原有四个页签照常渲染
+  for (const label of ['流水线看板', '画像评分卡', '线索池', '操作台']) {
+    assert.ok(out.includes(label), `单栏布局被改坏了，缺 ${label}`)
+  }
+})
+
+await test('会话镜像：收起时不调用 renderFactorySlot，图标还在', () => {
+  const calls = []
+  const { elements } = renderWithMirror(false, calls)
+  const buttons = elements.filter((el) => el.props['aria-label'])
+  assert.equal(calls.length, 0, '收起状态不该渲染镜像')
+  const toggle = buttons.find((el) => el.props['aria-label'] === '会话')
+  assert.ok(toggle, '收起时右上角缺会话图标')
+  assert.equal(toggle.props['aria-pressed'], 'false', '收起状态没写进 aria-pressed')
+  // className 不在文字输出里，直接看元素
+  const hasMirrorBox = elements.some((el) => String(el.props.className || '').includes('tl-mirror'))
+  assert.ok(!hasMirrorBox, '收起时不该留下镜像栏空盒子')
+})
+
+await test('会话镜像：打开时入参对齐原生对话，局部 slot 也照抄', () => {
+  const calls = []
+  const { elements, text } = renderWithMirror(true, calls)
+  assert.equal(calls.length, 1, `renderFactorySlot 调用次数应为 1，实际 ${calls.length}`)
+  const [call] = calls
+  assert.equal(call.name, 'conversation.content', '镜像渲染的不是会话工厂')
+  // 三个值缺一不可：embedded 决定宽度轴随容器走，hero:false 才不显示首页，
+  // phase 固定 active 才能拿到会话正文
+  assert.equal(call.inputProps.variant, 'embedded')
+  assert.equal(call.inputProps.phase, 'active')
+  assert.equal(call.inputProps.hero, false)
+  assert.equal(typeof call.inputProps.onWorkspaceSelected, 'function')
+  // 原生对话先例都显式给了 views，这里也照抄，免得落到默认值上行为漂移
+  assert.equal(typeof call.options.slots.views, 'function')
+  // 局部 slot 拿到的是 conversation.session + chat，与右栏原生 pane 一致
+  const viewProps = { renderSlot: (key, owner) => `${key}|${owner.view}` }
+  assert.equal(call.options.slots.views(viewProps), 'conversation.session|chat')
+  // 打开态要有收起按钮，且镜像正文真的进了渲染树
+  const labels = elements.map((el) => el.props['aria-label']).filter(Boolean)
+  assert.ok(labels.includes('收起会话'), '镜像栏缺收起按钮')
+  assert.ok(text.includes('MIRROR-BODY'), '镜像正文没进渲染树')
+  const hasBody = elements.some((el) => String(el.props.className || '').includes('tl-mirror-body'))
+  assert.ok(hasBody, '镜像缺容器，正文会塌成 0 高')
+})
+
+await test('会话镜像：容器样式给足高度，左列不被挤', () => {
+  // conversation.content 外层是 display:contents 不产盒子，它自己的 root 是
+  // height:100%，所以镜像那一格必须显式带 min-height:0 + flex 链，否则空白。
+  assert.match(src, /\.tl-mirror \{[^}]*min-height:0/, '.tl-mirror 缺 min-height:0')
+  assert.match(src, /\.tl-mirror-body \{[^}]*flex:1 1 auto/, '.tl-mirror-body 缺 flex')
+  assert.match(src, /\.tl-mirror-body \{[^}]*min-height:0/, '.tl-mirror-body 缺 min-height:0')
+  assert.match(src, /\.tl-col \{[^}]*flex:1 1 auto/, '.tl-col 不占满剩余宽度')
+  // 镜像宽度按比例但设了上下限，窄面板下不会把看板压没
+  assert.match(src, /\.tl-mirror \{[^}]*width:clamp\(/, '镜像宽度没有上下限')
+})
+
 await rm(home, { recursive: true, force: true })
 
 const failed = results.filter(([s]) => s === 'fail')

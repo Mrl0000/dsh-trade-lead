@@ -17,6 +17,9 @@ window.__ModuleLoader__.load({
         nav: '外贸客户开发',
         title: '外贸客户开发',
         subtitle: '批次 → 账户 → 决策人 → 触达，全链路进度与画像分层',
+        mirrorOpen: '会话',
+        mirrorClose: '收起会话',
+        mirrorHint: '在面板右侧打开当前会话，与原生对话同一份状态',
         tabPipeline: '流水线看板',
         tabScore: '画像评分卡',
         tabPeople: '线索池',
@@ -399,6 +402,9 @@ window.__ModuleLoader__.load({
         nav: 'Trade lead',
         title: 'Trade lead development',
         subtitle: 'Batch to account to decision maker to touch, with fit tiering and pipeline progress',
+        mirrorOpen: 'Chat',
+        mirrorClose: 'Collapse chat',
+        mirrorHint: 'Open the current conversation beside this panel; it shares state with the native chat',
         tabPipeline: 'Pipeline',
         tabScore: 'Fit scorecard',
         tabPeople: 'Lead pool',
@@ -763,10 +769,27 @@ window.__ModuleLoader__.load({
 
     // ---------- 样式 ----------
     const CSS = `
-.tl-root { display:flex; flex-direction:column; height:100%; min-height:0; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font-size:13px; }
+/* 外层是横向容器：左列放原有四个页签，右列放会话镜像。镜像关闭时右列不挂载，
+   左列 flex:1 自动吃满，与改动前的单栏布局一致。 */
+.tl-root { display:flex; flex-direction:row; height:100%; min-height:0; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font-size:13px; }
+.tl-col { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; min-height:0; height:100%; }
 .tl-head { padding:16px 20px 0; }
-.tl-title { font-size:17px; font-weight:600; margin:0 0 4px; }
+/* 标题与右上角会话图标同一行，图标贴最右。标题 flex:1 吃掉剩余宽度，
+   长标题换行时图标不会被挤走。 */
+.tl-head-row { display:flex; align-items:flex-start; gap:8px; }
+.tl-title { flex:1 1 auto; min-width:0; font-size:17px; font-weight:600; margin:0 0 4px; }
 .tl-sub { font-size:12px; color:var(--dsw-alias-label-secondary); margin:0 0 14px; }
+.tl-icon-btn { appearance:none; flex:none; display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; padding:0; border-radius:6px; cursor:pointer; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-secondary); }
+.tl-icon-btn:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
+.tl-icon-btn[data-active="true"] { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); }
+.tl-icon-btn:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:1px; }
+/* 镜像栏：宽度按比例但夹在 320 与 560 之间，窄面板下不至于把看板压没了。
+   min-height:0 必须给，conversation.content 外层是 display:contents 不产盒子，
+   它自己的 .root 是 height:100%，这一格没有确定高度时正文会塌成 0。 */
+.tl-mirror { display:flex; flex-direction:column; flex:0 0 auto; width:clamp(320px, 42%, 560px); min-height:0; height:100%; border-left:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-base); }
+.tl-mirror-head { display:flex; align-items:center; gap:8px; flex:none; padding:10px 12px; border-bottom:1px solid var(--dsw-alias-border-l1); }
+.tl-mirror-t { flex:1 1 auto; min-width:0; font-size:12px; font-weight:500; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tl-mirror-body { flex:1 1 auto; min-height:0; height:100%; position:relative; overflow:hidden; }
 .tl-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:0 20px 12px; }
 .tl-tabs { display:flex; gap:2px; padding:0 20px; border-bottom:1px solid var(--dsw-alias-border-l1); }
 .tl-tab { appearance:none; background:none; border:none; border-bottom:2px solid transparent; color:var(--dsw-alias-label-secondary); font-size:13px; padding:8px 14px; cursor:pointer; font-family:inherit; }
@@ -3647,7 +3670,13 @@ window.__ModuleLoader__.load({
 
     // ---------- 主面板 ----------
 
-    function Panel() {
+    // 会话镜像渲染的是 DSH 自己的会话：局部 slot 里再取一次 conversation.session，
+    // 与原生对话是同一份对象，不是另一份需要同步的状态。
+    function FixedChatView(viewProps) {
+      return viewProps.renderSlot('conversation.session', { view: 'chat' })
+    }
+
+    function Panel(props) {
       useStyles()
       const [tab, setTab] = useState('pipeline')
       const [batchId, setBatchId] = useState('')
@@ -3657,6 +3686,8 @@ window.__ModuleLoader__.load({
       const [tick, setTick] = useState(0)
       const [refreshedAt, setRefreshedAt] = useState(null)
       const [refreshing, setRefreshing] = useState(false)
+      // 会话镜像默认收起：面板的主职是看数据，会话是临时摊开的一块。
+      const [mirrorOpen, setMirrorOpen] = useState(false)
       // 产品线只作显示：选项来自后端，用来把 key 翻成中文标签，不再提供切换入口
       const [lines, setLines] = useState(null)
       const [lineError, setLineError] = useState(null)
@@ -3664,6 +3695,11 @@ window.__ModuleLoader__.load({
       const [autoMs, setAutoMs] = useState(0)
       // 操作台有后台任务在跑或确认框开着时暂停自动刷新，否则定时重拉会打断手上这步
       const [opsBusy, setOpsBusy] = useState(false)
+
+      // renderFactorySlot 由 slot 入口固定拿到。拿不到时不画图标，
+      // 免得给一个点了没反应的按钮。
+      const renderFactorySlot = props && props.renderFactorySlot
+      const canMirror = typeof renderFactorySlot === 'function'
 
       const t = useCallback((key) => {
         const lang = (typeof navigator !== 'undefined' && navigator.language || 'zh').toLowerCase()
@@ -3731,89 +3767,125 @@ window.__ModuleLoader__.load({
         ops: ['docTitle4', 'docSub4'],
       }[tab] || ['docTitle', 'docSub']
 
+      // 镜像栏只在打开且入口给到 renderFactorySlot 时挂载：收起即卸载，
+      // 不留一个隐藏的空盒子占位，也不让会话在看不见时继续跑渲染。
+      // phase 传常量 active、hero 传 false：镜像要的是会话正文，不是首页。
+      const mirrorColumn = mirrorOpen && canMirror
+        ? h('div', { className: 'tl-mirror', 'data-mirror': 'open' },
+          h('div', { className: 'tl-mirror-head' },
+            h('span', { className: 'tl-mirror-t' }, t('mirrorOpen')),
+            h('button', {
+              className: 'tl-icon-btn',
+              onClick: () => setMirrorOpen(false),
+              title: t('mirrorClose'),
+              'aria-label': t('mirrorClose'),
+            }, h(CloseIcon, { size: 14 }))),
+          h('div', { className: 'tl-mirror-body' },
+            renderFactorySlot('conversation.content', {
+              variant: 'embedded',
+              phase: 'active',
+              hero: false,
+              // hero 为 false 时工作区选择器不渲染，这个回调不会被调用
+              onWorkspaceSelected: () => {},
+            }, { slots: { views: FixedChatView } })))
+        : null
+
       return h('div', { className: 'tl-root' },
-        h('div', { className: 'tl-head' },
-          h('h1', { className: 'tl-title' }, t('title')),
-          h('p', { className: 'tl-sub' }, t('subtitle'))),
+        h('div', { className: 'tl-col' },
+          h('div', { className: 'tl-head' },
+            h('div', { className: 'tl-head-row' },
+              h('h1', { className: 'tl-title' }, t('title')),
+              canMirror
+                ? h('button', {
+                  className: 'tl-icon-btn',
+                  'data-active': mirrorOpen ? 'true' : 'false',
+                  'aria-pressed': mirrorOpen ? 'true' : 'false',
+                  onClick: () => setMirrorOpen((open) => !open),
+                  title: mirrorOpen ? t('mirrorClose') : t('mirrorHint'),
+                  'aria-label': mirrorOpen ? t('mirrorClose') : t('mirrorOpen'),
+                }, h(ChatIcon, { size: 15 }))
+                : null),
+            h('p', { className: 'tl-sub' }, t('subtitle'))),
 
-        h('div', { className: 'tl-bar' },
-          // 产品线是显示值，不是筛选器：一轮只做一个产品线，切换要走配置，
-          // 放在顶部下拉里等于随时能换视角，容易把两个产品线的批次看混。
-          overview
-            ? h('span', {
-              className: 'tl-line-ro',
-              title: t('lineReadOnlyHint'),
+          h('div', { className: 'tl-bar' },
+            // 产品线是显示值，不是筛选器：一轮只做一个产品线，切换要走配置，
+            // 放在顶部下拉里等于随时能换视角，容易把两个产品线的批次看混。
+            overview
+              ? h('span', {
+                className: 'tl-line-ro',
+                title: t('lineReadOnlyHint'),
+              },
+                h('span', { className: 'tl-line-ro-k' }, `${t('productLine')}：`),
+                h('span', { className: 'tl-line-ro-v' }, lineLabel))
+              : null,
+            h('select', {
+              className: 'tl-select',
+              value: batchId,
+              onChange: (event) => setBatchId(event.target.value),
+              'aria-label': t('batch'),
             },
-              h('span', { className: 'tl-line-ro-k' }, `${t('productLine')}：`),
-              h('span', { className: 'tl-line-ro-v' }, lineLabel))
-            : null,
-          h('select', {
-            className: 'tl-select',
-            value: batchId,
-            onChange: (event) => setBatchId(event.target.value),
-            'aria-label': t('batch'),
-          },
-            h('option', { value: '' }, t('allBatches')),
-            // 归档批次不进顶部筛选：归档就是让列表清净，要看它们去操作台的已归档区。
-            // 账户本身没被藏起来，选「全部批次」仍然看得到，统计也不变。
-            (overview?.batches || [])
-              .filter((batch) => batch.archived !== true)
-              .map((batch) => h('option', { key: batch.id, value: batch.id },
-                `${batch.id} · ${batch.name}`))),
-          h('select', {
-            className: 'tl-select',
-            value: String(autoMs),
-            onChange: (event) => setAutoMs(Number(event.target.value)),
-            'aria-label': t('autoRefresh'),
-            title: t('autoRefresh'),
-          },
-            h('option', { value: '0' }, `${t('autoRefresh')}：${t('autoRefreshOff')}`),
-            [5000, 10000, 30000, 60000].map((ms) => h('option', { key: ms, value: String(ms) },
-              `${t('autoRefresh')}：${t('autoRefreshSeconds').replace('{n}', ms / 1000)}`))),
-          h('button', {
-            className: 'tl-btn',
-            onClick: () => setTick((n) => n + 1),
-            disabled: refreshing,
-          }, refreshing ? t('loading') : t('refresh')),
-          refreshedAt
-            ? h('span', { className: 'tl-card-x', style: { margin: 0 } },
-              `${t('updatedAt')} ${clockTime(refreshedAt)}`)
-            : null,
-          lineError ? h('span', { className: 'tl-ops-err', style: { margin: 0 } }, lineError) : null),
+              h('option', { value: '' }, t('allBatches')),
+              // 归档批次不进顶部筛选：归档就是让列表清净，要看它们去操作台的已归档区。
+              // 账户本身没被藏起来，选「全部批次」仍然看得到，统计也不变。
+              (overview?.batches || [])
+                .filter((batch) => batch.archived !== true)
+                .map((batch) => h('option', { key: batch.id, value: batch.id },
+                  `${batch.id} · ${batch.name}`))),
+            h('select', {
+              className: 'tl-select',
+              value: String(autoMs),
+              onChange: (event) => setAutoMs(Number(event.target.value)),
+              'aria-label': t('autoRefresh'),
+              title: t('autoRefresh'),
+            },
+              h('option', { value: '0' }, `${t('autoRefresh')}：${t('autoRefreshOff')}`),
+              [5000, 10000, 30000, 60000].map((ms) => h('option', { key: ms, value: String(ms) },
+                `${t('autoRefresh')}：${t('autoRefreshSeconds').replace('{n}', ms / 1000)}`))),
+            h('button', {
+              className: 'tl-btn',
+              onClick: () => setTick((n) => n + 1),
+              disabled: refreshing,
+            }, refreshing ? t('loading') : t('refresh')),
+            refreshedAt
+              ? h('span', { className: 'tl-card-x', style: { margin: 0 } },
+                `${t('updatedAt')} ${clockTime(refreshedAt)}`)
+              : null,
+            lineError ? h('span', { className: 'tl-ops-err', style: { margin: 0 } }, lineError) : null),
 
-        h('div', { className: 'tl-tabs' },
-          [['pipeline', 'tabPipeline'], ['score', 'tabScore'], ['people', 'tabPeople'], ['ops', 'tabOps']]
-            .map(([key, labelKey]) => h('button', {
-              key,
-              className: 'tl-tab',
-              'data-active': tab === key ? 'true' : 'false',
-              onClick: () => setTab(key),
-            }, t(labelKey)))),
+          h('div', { className: 'tl-tabs' },
+            [['pipeline', 'tabPipeline'], ['score', 'tabScore'], ['people', 'tabPeople'], ['ops', 'tabOps']]
+              .map(([key, labelKey]) => h('button', {
+                key,
+                className: 'tl-tab',
+                'data-active': tab === key ? 'true' : 'false',
+                onClick: () => setTab(key),
+              }, t(labelKey)))),
 
-        h('div', { className: 'tl-body', 'data-tab': tab },
-          h('div', { className: 'tl-section-t' }, t(tabDoc[0])),
-          h('div', { className: 'tl-card-x', style: { marginTop: 0, marginBottom: 14 } }, t(tabDoc[1])),
+          h('div', { className: 'tl-body', 'data-tab': tab },
+            h('div', { className: 'tl-section-t' }, t(tabDoc[0])),
+            h('div', { className: 'tl-card-x', style: { marginTop: 0, marginBottom: 14 } }, t(tabDoc[1])),
 
-          error ? h('div', { className: 'tl-err' },
-            `${t('error')}：${error}`,
-            h('div', { style: { marginTop: 10 } },
-              h('button', { className: 'tl-btn', onClick: () => setTick((n) => n + 1) }, t('retry')))) : null,
+            error ? h('div', { className: 'tl-err' },
+              `${t('error')}：${error}`,
+              h('div', { style: { marginTop: 10 } },
+                h('button', { className: 'tl-btn', onClick: () => setTick((n) => n + 1) }, t('retry')))) : null,
 
-          !error && tab === 'pipeline'
-            ? h(PipelineTab, { t, data: overview, onOpenAccount: openAccount }) : null,
-          !error && tab === 'score'
-            ? h(ScoreTab, { t, batchId, onOpenAccount: openAccount, tick }) : null,
-          !error && tab === 'people'
-            ? h(PeopleTab, {
-              t, batchId, openAccountId, onConsumeOpen: consumeOpen, onOpenAccount: openAccount, tick,
-              onBulk: noopBulk,
-            }) : null,
-          !error && tab === 'ops'
-            ? h(OpsTab, {
-              t,
-              onChanged: () => setTick((n) => n + 1),
-              onBusyChange: setOpsBusy,
-            }) : null))
+            !error && tab === 'pipeline'
+              ? h(PipelineTab, { t, data: overview, onOpenAccount: openAccount }) : null,
+            !error && tab === 'score'
+              ? h(ScoreTab, { t, batchId, onOpenAccount: openAccount, tick }) : null,
+            !error && tab === 'people'
+              ? h(PeopleTab, {
+                t, batchId, openAccountId, onConsumeOpen: consumeOpen, onOpenAccount: openAccount, tick,
+                onBulk: noopBulk,
+              }) : null,
+            !error && tab === 'ops'
+              ? h(OpsTab, {
+                t,
+                onChanged: () => setTick((n) => n + 1),
+                onBusyChange: setOpsBusy,
+              }) : null)),
+        mirrorColumn)
     }
 
     // ---------- 图标 ----------
@@ -3827,6 +3899,26 @@ window.__ModuleLoader__.load({
         h('path', { d: 'M3 6h18M3 12h12M3 18h7' }),
         h('circle', { cx: 19, cy: 17, r: 2.4 }),
         h('path', { d: 'M19 19.4V22' }))
+    }
+
+    // 右上角的会话图标：对话气泡，与侧栏那个列表图标区分开
+    function ChatIcon({ size = 16 }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round',
+        'aria-hidden': true,
+      },
+        h('path', { d: 'M20 12.5a7.5 7.5 0 0 1-7.5 7.5H8l-3.5 2V12.5A7.5 7.5 0 0 1 12 5h.5A7.5 7.5 0 0 1 20 12.5Z' }),
+        h('path', { d: 'M9 11h6M9 14.5h4' }))
+    }
+
+    function CloseIcon({ size = 16 }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
+        'aria-hidden': true,
+      },
+        h('path', { d: 'M6 6l12 12M18 6L6 18' }))
     }
 
     return {
