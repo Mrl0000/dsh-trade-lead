@@ -10,7 +10,7 @@
 |---|---|
 | 流水线看板 | S1–S6 各阶段数量、平均停留天数、停滞数；每条账户的所在阶段、停留天数、画像分、层级、人名/角色邮箱数；指标与目标告警 |
 | 画像评分卡 | A/B/C/D 四池分栏，按画像分排序，可点进账户看逐项得分与依据；多条产品线时按线分组统计 |
-| 关键人档案 | 按职能标签分区（拍板管钱 / 采购经办 / 技术把关 / 使用部门 / 前台窗口 / 未打标签），另标已确认与待确认的拍板人；每人显示可信度档位与能否发信两个标签、所有已找到的通道（邮箱、电话、WhatsApp、Zalo、Telegram、LINE、KakaoTalk、微信、LinkedIn）；每个邮箱带类型（人名/角色/公司/全收）与验证状态；带证据链与阶段历史 |
+| 关键人档案 | 按职能标签分区（拍板管钱 / 采购经办 / 技术把关 / 使用部门 / 前台窗口 / 未打标签），另标已确认与待确认的拍板人；每人显示可信度档位与能否发信两个标签、通道全貌（八档通道有哪些、缺哪些、本国标准是哪一档）、其他通道（Viber 等只记录不计分的）；每个邮箱带类型（人名/角色/公司/全收）与验证状态；带证据链与阶段历史 |
 | 操作台 | 16 条写操作按 `lib/operations.js` 的清单渲染成表单，分 5 组。导入原始行、从 Excel/CSV 导入、清洗、打分分层、生产属性核验五条走后台任务，卡片上显示任务号与进度 |
 
 顶栏三个下拉：产品线（切换写回 profile 配置，不重打分）、批次筛选（过滤归档批次）、自动刷新间隔（关闭 / 5 / 10 / 30 / 60 秒，操作在跑或确认框开着时挂起）。
@@ -55,6 +55,8 @@ score = round(tag × reach × completeness × 100)
 
 通道价值（`REACH_CHANNELS`）：人名邮箱 1.00 / 岗位邮箱 0.85 / 公司邮箱 0.70 / WhatsApp 0.70 / 电话 0.65 / LinkedIn 私信 0.60 / Zalo·LINE·Telegram·KakaoTalk 0.55 / 微信 0.50。
 
+这张表之上再叠一层**国家标准通道**，见下节。表本身不变。
+
 渠道可信度（`CONTACT_CHANNELS`）：工商登记库 0.95 / 官网 0.90 / LinkedIn 个人页 0.90 / 展会名录 0.75 / LinkedIn 公司员工列表 0.75 / 反查接口 0.60 / 谷歌定向检索 0.55 / 格式推测 0.25。
 
 验证是否决位，不是乘数：命中 `hard_bounce` 或 `smtp_invalid` 的通道直接剔除，`soft_bounce` 记 0.5，其余记 1。catch-all 不降权——样本里 catch-all 退信 4.0%，低于非 catch-all 的 8.3%。
@@ -66,6 +68,38 @@ score = round(tag × reach × completeness × 100)
 `phones` 接受两种形状：字符串数组（channel 记为 `unknown`），或 `{value, channel, verifiedAt}` 对象数组。后者让号码按真实来源渠道计权。
 
 完整公式推导与 17 个校准场景见仓库根目录 `25-联系人评分与渠道识别改造.md`。
+
+## 国家标准通道
+
+`REACH_CHANNELS` 里的 WhatsApp 0.70、Zalo 0.55 是固定值，回答「这个通道本身值多少」。但越南买家不用 WhatsApp，主用 Zalo；印尼反过来；泰国用 LINE；韩国用 KakaoTalk。同一张固定表把越南账户的 Zalo 判成 0.55，等于把当地唯一的即时通信通道记成次要渠道。
+
+所以在这张表之上叠第二层：本国标准软件取 `STANDARD_SOCIAL_VALUE` 0.70，非标准软件封顶 `NON_STANDARD_SOCIAL_VALUE` 0.55。
+
+| 国家 | 标准软件 |
+|---|---|
+| 越南 | Zalo |
+| 印尼、马来西亚、菲律宾、新加坡、印度、阿联酋、沙特 | WhatsApp |
+| 泰国、日本、台湾 | LINE |
+| 韩国 | KakaoTalk |
+| 中国、香港 | 微信 |
+
+国家不在表里时没有标准通道，所有社交通道按 0.55 封顶，即「这一国没声明主用哪个，一律算次要」。
+
+实测（同为只有一条社交通道的联系人，`tagConfidence` 0.8、有姓名有职位）：
+
+| 国家 | 软件 | 分数 | 通道价值 |
+|---|---|---|---|
+| 越南 | Zalo | 50 | 70 |
+| 越南 | WhatsApp | 40 | 55 |
+| 印尼 | WhatsApp | 50 | 70 |
+| 泰国 | LINE | 50 | 70 |
+| 韩国 | KakaoTalk | 50 | 70 |
+| 中国 | 微信 | 50 | 70 |
+| 未知国 | 任意 | 40 | 55 |
+
+判定用的是**软件名**，不是通道表的档位名。通道表只有 `zalo` 一档承载 Zalo、LINE、Telegram、KakaoTalk，而国家表分得更细；传档位名，泰国的 LINE 永远比不中标准通道。
+
+**Viber 只记录不计分**：存在 `contact.viber`，不进 `socials`、不进 `REACH_CHANNELS`、不影响 `reachReady` 与分数。样本里 14 个越南站点一个 Viber 都没有，给没有实证的通道定权重等于凭印象定价。
 
 ## 评分
 
@@ -156,7 +190,7 @@ G3 用**精确到 8 位的白名单**匹配，不用 4 位前缀黑名单。原�
 
 ## Agent 工具
 
-同一套 service 方法同时供面板和 Agent 调用，共 25 个：
+同一套 service 方法同时供面板和 Agent 调用，共 26 个：
 
 | 分组 | 工具 |
 |---|---|
@@ -164,9 +198,39 @@ G3 用**精确到 8 位的白名单**匹配，不用 4 位前缀黑名单。原�
 | 采集 | `trade_lead_create_crawl_plan` `trade_lead_record_probe` `trade_lead_record_crawl_page` `trade_lead_crawl_status` |
 | 评分 | `trade_lead_product_lines` `trade_lead_tune_scorecard` |
 | 账户 | `trade_lead_account_detail` `trade_lead_advance_stage` `trade_lead_set_dev_status` |
-| 联系人 | `trade_lead_upsert_contact` `trade_lead_contact_quality` `trade_lead_contact_channels` `trade_lead_verify_email` |
+| 联系人 | `trade_lead_upsert_contact` `trade_lead_contact_quality` `trade_lead_contact_channels` `trade_lead_verify_email` `trade_lead_repair_contact_summary` |
 | 深挖 | `trade_lead_research_domain` `trade_lead_harvest_site` `trade_lead_harvest_qhs` `trade_lead_verify_account_emails` `trade_lead_verify_production` |
 | 规则 | `trade_lead_rulebook` |
+
+`trade_lead_repair_contact_summary` 从实际联系人重算每个账户的 `contactSummary`、`tagCoverage`、`hasDecisionMaker`、`tagCount`，并报出哪些账户原来不一致。它只改派生字段，不动联系人、不打分、不移动分层；要反映到分数上再单独跑一次 `trade_lead_score`。
+
+不放进 `migrate` 的原因：`migrate` 每次读盘都跑，全库账户逐个重算质量分等于每次调用做一次全量打分。这是一次性修数据，由人决定什么时候跑。
+
+## 官网抓取的四态报告
+
+`trade_lead_harvest_site` 每个页面回一份 `extractorReport`，按通道（邮箱、电话、WhatsApp、Zalo、Telegram、LINE、KakaoTalk、微信、Viber）给计数与状态：
+
+| 状态 | 含义 |
+|---|---|
+| `found` | 抽到了值 |
+| `missed` | 页面有该通道的**账号形式**（`wa.me/`、`zalo.me/`、`data-oaid`、`viber://`），抽取器没匹配出值。这是缺口，要修代码 |
+| `mentioned` | 页面只提到名字（统计像素、按钮文案、CSS 类名），没有账号形式。改抽取器也拿不到东西 |
+| `absent` | 连名字都没有 |
+
+`mentioned` 单列的理由：实测 viettelstore.vn 的 3 处 zalo 全是 `<!-- Zalo pixel -->` 注释与 `.icon-zalo` 样式，fct.vn 的 2 处全是 JSON 里的 `"ctaZalo":"Chat qua Zalo"` 按钮文案，两处都没有账号。归 `missed` 会让人去修一个不存在的 bug。
+
+## 城市回填
+
+`extractContacts` 从页面正文认城市，写进 `account.city`，只在两种情形给值：
+
+1. 全文只提到一座城。
+2. 提到多座城，但地址标签（`Địa chỉ` / `Trụ sở` / `Address` / `Head office`）后面 120 字符里只有一座。
+
+其余留空。分店官网在页脚列一串门店城市，判不出总部在哪；按出现频次猜会把总部写成最大的门店（实测 hc.com.vn 判成广义省、carlsbergvietnam.vn 判成顺化市）。写错的城市会一路带进开发信，留空的代价小得多。
+
+地址标签不收 `Văn phòng`：越南电商站导航菜单里「Văn Phòng」是笔记本分类名（Laptop Văn Phòng），收进来 5 个站点全部命中错城。
+
+匹配在去声调、只留字母数字、前后补空格的串上做整词比对：`hue` 不命中 `hueston`，`vinh` 不命中 `vinh phuc`。
 
 ## 数据存在哪
 
