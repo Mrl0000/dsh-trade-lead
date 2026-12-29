@@ -5,9 +5,14 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { resolveConfig, lineScorecard, validateScorecardPatch, buildPatchedScorecard } from '../lib/config.js'
+import {
+  resolveConfig, lineScorecard, lineDictionaries, validateScorecardPatch, buildPatchedScorecard,
+} from '../lib/config.js'
 import { TradeLeadService } from '../lib/service.js'
 import { ENGINE_VERSION } from '../lib/profile.js'
+import {
+  scoreAccount, UNKNOWN_POLICIES, UNKNOWN_CAPABLE_RULES, gateSupportsUnknownPolicy,
+} from '../lib/scoring.js'
 
 const results = []
 const test = async (label, fn) => {
@@ -63,6 +68,104 @@ await test('合法改动能生成候选评分卡', () => {
   assert.equal(sum, 100)
   assert.equal(built.template.tierThresholds.A, 80)
   assert.equal(built.template.tierThresholds.B, 55)
+})
+
+// ===========================================================================
+// 一之二、门槛 unknown 策略的编辑
+//
+// 这一层守的是「界面能碰到、而且碰到的确实是它」：策略可以改，规则与 params
+// 不能跟着被界面覆盖，不会返回 unknown 的门槛不许配了白配。
+// ===========================================================================
+
+await test('门槛策略：改 unknownPolicy 不动 rule 与 params', () => {
+  const tpl = lineScorecard(config, 'eMMC')
+  const before = tpl.gates.find((g) => g.id === 'G6')
+  assert.ok(before.params, '这条用例要挑带 params 的门槛，取错了就证明不了什么')
+
+  const built = buildPatchedScorecard(tpl, { gates: { G2: 'cap_tier', G3: null } })
+  assert.deepEqual(built.errors, [])
+  const g2 = built.template.gates.find((g) => g.id === 'G2')
+  const g3 = built.template.gates.find((g) => g.id === 'G3')
+  assert.equal(g2.unknownPolicy, 'cap_tier', 'G2 的策略应被改成 cap_tier')
+  assert.equal(g3.unknownPolicy, undefined, 'null 表示撤掉显式设置，字段要整个去掉')
+  assert.equal(g2.rule, 'categoryMatch', '策略改动不能顺手改掉规则名')
+
+  const g6 = built.template.gates.find((g) => g.id === 'G6')
+  assert.deepEqual(g6.params, before.params, 'params 不在可编辑范围，必须原样带过去')
+  assert.equal(g6.rule, before.rule)
+})
+
+await test('门槛策略：不改 gates 时其它字段一个都不变', () => {
+  const tpl = lineScorecard(config, 'SATA-SSD')
+  const built = buildPatchedScorecard(tpl, { tierThresholds: { A: 80 } })
+  assert.deepEqual(built.errors, [])
+  // 门槛整块保持原样（引用同一批对象没关系，内容要一致）
+  assert.deepEqual(built.template.gates, tpl.gates, '没碰门槛就不该动它')
+})
+
+await test('门槛策略：未知取值、未知门槛编号都拒绝', () => {
+  const tpl = lineScorecard(config, 'SATA-SSD')
+  const bad = validateScorecardPatch(tpl, { gates: { G2: 'whatever' } })
+  assert.ok(bad.errors.some((e) => e.includes('只能是')), `应报取值非法，实际：${bad.errors.join('；')}`)
+
+  const unknown = validateScorecardPatch(tpl, { gates: { G99: 'cap_tier' } })
+  assert.ok(unknown.errors.some((e) => e.includes('G99')), `应报编号不存在，实际：${unknown.errors.join('；')}`)
+
+  const shape = validateScorecardPatch(tpl, { gates: ['G2'] })
+  assert.ok(shape.errors.some((e) => e.includes('映射')), '数组形状要拒绝，按顺序对齐会错配')
+})
+
+await test('门槛策略：不会返回 unknown 的门槛不许配', () => {
+  const tpl = lineScorecard(config, 'SATA-SSD')
+  // G1 主体可识别、G4 非同行、G5 非生产主体，都只出 pass/fail
+  for (const id of ['G1', 'G4', 'G5', 'G6']) {
+    const r = validateScorecardPatch(tpl, { gates: { [id]: 'require_evidence' } })
+    assert.ok(
+      r.errors.some((e) => e.includes('unknown')),
+      `${id} 不该接受策略，实际错误：${r.errors.join('；') || '（无）'}`,
+    )
+  }
+  // G7 是人工门槛，它的 unknown 走「待核生产属性」独立分支，同样不吃策略
+  const g7 = validateScorecardPatch(tpl, { gates: { G7: 'cap_tier' } })
+  assert.ok(g7.errors.length > 0, 'G7 是人工门槛，配策略没有作用，应拒绝')
+})
+
+await test('门槛策略：重复提交同一个值不算改动，也不报错', () => {
+  const tpl = lineScorecard(config, 'SATA-SSD')
+  // G2 现值就是 require_evidence，界面整表回传时这一行不该被判成错误
+  const same = validateScorecardPatch(tpl, { gates: { G2: 'require_evidence', G3: 'require_evidence' } })
+  assert.deepEqual(same.errors, [], '整表回传不该把没变的行报成错误')
+  assert.deepEqual(same.nextGates, {}, '没变就什么都不用写')
+})
+
+await test('门槛策略：能力判定与引擎实际行为一致', () => {
+  // UNKNOWN_CAPABLE_RULES 是一份手写清单，漏写一条就会让界面把一条
+  // 真的会 unknown 的门槛显示成「配了没用」。这里拿空账户跑一遍，
+  // 看哪些门槛实际会返回 unknown，与清单对账。
+  const blank = { name: 'X Sdn Bhd', hsCodes: [], descriptions: [], shipmentCount: null }
+  const seen = new Set()
+  for (const line of ['SATA-SSD', 'RDIMM', 'eMMC']) {
+    const tpl = lineScorecard(config, line)
+    const r = scoreAccount(blank, {
+      template: tpl, dictionaries: lineDictionaries(config, line), scoring: config.scoring,
+    })
+    for (const g of r.gates) {
+      if (g.verdict === 'unknown' && !g.manual) seen.add(tpl.gates.find((x) => x.id === g.id).rule)
+    }
+  }
+  assert.deepEqual(
+    [...seen].sort(),
+    [...UNKNOWN_CAPABLE_RULES].sort(),
+    '清单与实际会 unknown 的规则不一致：新增规则时要同步加上',
+  )
+
+  // 反过来说，清单里的每条规则都必须能配策略
+  for (const rule of UNKNOWN_CAPABLE_RULES) {
+    assert.equal(gateSupportsUnknownPolicy({ id: 'Gx', label: 'x', rule }), true, `${rule} 应可配`)
+  }
+  assert.equal(gateSupportsUnknownPolicy({ id: 'G7', label: 'x', manual: true }), false, '人工门槛不可配')
+  assert.equal(gateSupportsUnknownPolicy(null), false, '空值不能炸')
+  assert.deepEqual([...UNKNOWN_POLICIES].sort(), ['cap_tier', 'require_evidence'])
 })
 
 // ===========================================================================
@@ -583,6 +686,114 @@ await test('评估历史：超过 5 条时丢最老的，保留最近 5 条', as
     assert.equal(account.evalHistory.length, 5, '上限是 5 条')
     assert.equal(account.evalHistory[0].score, 11, '最老的那条被挤掉')
     assert.equal(account.evalHistory[4].at, account.evaluatedWith.at, '最新的在最后')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ===========================================================================
+// 六、门槛策略走完整链路：草稿 → 预览 → 发布
+//
+// 守的是「改了策略确实落进版本快照并生效」。只测纯函数不够：
+// 界面发的是 patch.gates，中间还有 resolveScorecard、snapshotScorecard、
+// 发布重算三道，任何一道吞掉这个字段，用户看到的都是「改了没反应」。
+// ===========================================================================
+
+await test('门槛策略：草稿带出可编辑标记与可选值', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-gate-draft-'))
+  try {
+    const service = await makeService(dir)
+    const draft = await service.getScorecardDraft('SATA-SSD')
+    assert.deepEqual([...draft.unknownPolicies].sort(), ['cap_tier', 'require_evidence'])
+    assert.equal(draft.editable.gatePolicies, true)
+    assert.equal(draft.editable.gateRules, false, '规则仍然不可改')
+
+    const byId = Object.fromEntries(draft.gates.map((g) => [g.id, g]))
+    assert.equal(byId.G2.policyEditable, true, 'G2 会 unknown，应可配')
+    assert.equal(byId.G3.policyEditable, true, 'G3 会 unknown，应可配')
+    assert.equal(byId.G1.policyEditable, false, 'G1 只出 pass/fail')
+    assert.equal(byId.G7.policyEditable, false, 'G7 是人工门槛')
+    assert.equal(byId.G2.unknownPolicy, 'require_evidence')
+    assert.equal(byId.G1.unknownPolicy, null, '没配过就是 null，不是空串')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('门槛策略：只改策略时预览回传候选策略，且分数与分层不漂移', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-gate-preview-'))
+  try {
+    const service = await makeService(dir)
+    await seedScored(service)
+    // 这条账户编码齐全，G3 不会 unknown 也不缺描述，G2 必过。
+    // 把 G2 从 require_evidence 改成 cap_tier：策略只在 unknown 时起作用，
+    // 而这家两条门槛都不是 unknown，所以分数与分层必须一模一样。
+    const preview = await service.previewScorecard('SATA-SSD', { gates: { G2: 'cap_tier' } })
+    assert.deepEqual(preview.errors, [])
+    assert.equal(preview.scored, 1)
+    assert.equal(preview.moved.length, 0, `不该有账户动层，实际：${JSON.stringify(preview.moved)}`)
+    assert.deepEqual(preview.before, preview.after, '分数结构不该变')
+
+    const g2 = preview.candidate.gates.find((g) => g.id === 'G2')
+    assert.equal(g2.unknownPolicy, 'cap_tier', '预览要回传候选策略，否则看不出改没改到')
+    // 没配过策略的门槛保持 null，不能被顺手补成缺省值：那会把
+    // 「配置文件里没写」变成「版本里写死了 cap_tier」，两回事
+    assert.equal(preview.candidate.gates.find((g) => g.id === 'G1').unknownPolicy, null)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('门槛策略：存草稿后发布，版本快照带着新策略，缺编码的账户被压到 B', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-gate-publish-'))
+  try {
+    const saved = []
+    const service = await makeService(dir, { saveScorecard: async (p) => { saved.push(p) } })
+    const batch = await seedScored(service)
+    const beforeState = JSON.parse(JSON.stringify(await service.state()))
+    const beforeAccount = Object.values(beforeState.accounts).find((a) => a.batchId === batch.id)
+    // 起点：G3 是 require_evidence，缺编码只进待补证，不压层
+    assert.equal(beforeAccount.tier, 'A', `起点应是 A，实际 ${beforeAccount.tier}`)
+
+    const draft = await service.saveScorecard('SATA-SSD', { gates: { G3: 'cap_tier' } })
+    assert.equal(saved.length, 0, '存草稿不该写配置文件')
+
+    // 草稿阶段的配置文件仍是旧策略
+    const cfgG3 = () => lineScorecard(service.config, 'SATA-SSD').gates.find((g) => g.id === 'G3')
+    assert.equal(cfgG3().unknownPolicy, 'require_evidence', '草稿不该改配置')
+
+    await service.publishProfileVersion('SATA-SSD', draft.draft.id)
+    assert.equal(saved.length, 1, '发布要写配置文件')
+    assert.equal(cfgG3().unknownPolicy, 'cap_tier', '发布后配置应带上新策略')
+
+    // 版本快照里存的是新策略，这是「事后能查当时用的什么策略」的唯一依据
+    const list = await service.listProfileVersions('SATA-SSD')
+    const version = list.lines['SATA-SSD'].versions.find((v) => v.id === draft.draft.id)
+    assert.equal(version.status, 'published')
+    assert.equal(version.gates.find((g) => g.id === 'G3').unknownPolicy, 'cap_tier')
+    assert.equal(
+      version.gates.find((g) => g.id === 'G2').unknownPolicy,
+      'require_evidence',
+      '没动过的门槛策略要保持原样',
+    )
+
+    // 磁盘上的快照才是权威记录，界面摘要可能裁字段，快照不能
+    const raw = await service.state()
+    const rawVersion = raw.profileVersions['SATA-SSD'].find((v) => v.id === draft.draft.id)
+    const snapG3 = rawVersion.scorecard.gates.find((g) => g.id === 'G3')
+    assert.equal(snapG3.unknownPolicy, 'cap_tier')
+    assert.equal(snapG3.rule, 'codeWhitelist', '快照里的规则名不该被改')
+
+    // 把编码清空再造一次 unknown，看新策略是否真的生效
+    await service.store.mutate((s) => {
+      for (const a of Object.values(s.accounts)) { a.hsCodes = [] }
+    })
+    await service.scoreBatch(batch.id)
+    const afterState = await service.state()
+    const afterAccount = Object.values(afterState.accounts).find((a) => a.batchId === batch.id)
+    assert.equal(afterAccount.tier, 'B', `cap_tier 应压到 B，实际 ${afterAccount.tier}`)
+    assert.match(afterAccount.tierReason, /最高 B/)
+    assert.equal(afterAccount.fitDetail.needsEvidence, false, 'cap_tier 不进待补证名单')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

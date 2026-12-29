@@ -99,8 +99,36 @@ export function checkCodeWhitelist(hsCodes, whitelist) {
  *   这种一次补录就能消掉的情况——把它当淘汰会永久丢掉客户。
  * cap_tier：最高 B。适用于缺这个字段时即使分数很高也不能直接当 A 的情形。
  */
-const DEFAULT_UNKNOWN_POLICY = 'cap_tier'
-const UNKNOWN_POLICIES = new Set(['require_evidence', 'cap_tier'])
+export const DEFAULT_UNKNOWN_POLICY = 'cap_tier'
+export const UNKNOWN_POLICIES = new Set(['require_evidence', 'cap_tier'])
+
+/**
+ * 能返回 unknown 的门槛规则。
+ *
+ * 只有能返回 unknown 的规则，unknownPolicy 才有作用；对它设策略是个空操作。
+ * 界面和校验都靠这个集合判断，所以**新增一条会返回 unknown 的规则时必须
+ * 同步加进来**，否则那张卡上这条门槛会被显示成「不影响」，而它其实会影响。
+ * `test/scorecard.mjs` 里有用例核对这个集合与「空账户跑一遍看谁会 unknown」
+ * 的结果一致，漏加会红。
+ *
+ * 为什么不在每条规则上挂个标记：规则是函数，函数属性在 JSON 往返里存不住，
+ * 而评分卡要落盘；集合是纯数据，一眼能看完。
+ */
+export const UNKNOWN_CAPABLE_RULES = new Set(['categoryMatch', 'codeWhitelist'])
+
+/**
+ * 这道门槛配 unknownPolicy 有没有实际作用。
+ *
+ * 人工门槛（G7 生产属性）虽然也可能 unknown，但它的 unknown 走的是
+ * 「待核生产属性」那条独立分支（`unknownBlocking` 会过滤 manual），
+ * 不读 unknownPolicy，所以配了也不生效——必须在这里挡掉，
+ * 不能让它显示成可配。
+ */
+export function gateSupportsUnknownPolicy(gate) {
+  if (!gate || gate.manual) return false
+  if (gate.rule === 'productionVerified') return false
+  return UNKNOWN_CAPABLE_RULES.has(gate.rule)
+}
 
 function unknownPolicyOf(gate) {
   const value = gate?.unknownPolicy

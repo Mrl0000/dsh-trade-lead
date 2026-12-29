@@ -331,7 +331,8 @@ export function buildToolDefinitions(service) {
         + '"preview" recomputes every scored account against a candidate WITHOUT saving and reports tier changes '
         + 'plus the base version it compared against. "draft" reads the active scorecard. Dimension maxima must '
         + 'sum to 100 and the A threshold must exceed B. Gate rules are not editable: changing what a gate checks '
-        + 'is a product-logic change, not a tuning change.',
+        + 'is a product-logic change, not a tuning change. A gate\u2019s unknown policy IS tunable via gatePolicies, '
+        + 'because it decides what happens when the evidence is missing rather than what the gate tests.',
       parameters: {
         type: 'object',
         properties: {
@@ -359,6 +360,15 @@ export function buildToolDefinitions(service) {
               + 'Only draft versions can be published; rollback accepts any version except the active one.',
           },
           reason: { type: 'string', description: 'Why the version is being retired.' },
+          gatePolicies: {
+            type: 'object',
+            additionalProperties: true,
+            description: 'Map of gate id to its unknown policy, for example {"G3": "require_evidence"}. '
+              + 'Allowed values are require_evidence (an unknown verdict keeps the tier and only queues the '
+              + 'account for evidence) and cap_tier (an unknown verdict caps the tier at B). Pass null to remove '
+              + 'an explicit policy and fall back to the default, which is cap_tier. Only gates that can actually '
+              + 'return unknown accept a policy, and the gate rule itself is never editable.',
+          },
         },
         required: ['action', 'productLine'],
       },
@@ -367,6 +377,7 @@ export function buildToolDefinitions(service) {
         const patch = {
           ...(args.weights ? { weights: args.weights } : {}),
           ...(args.tierThresholds ? { tierThresholds: args.tierThresholds } : {}),
+          ...(args.gatePolicies ? { gates: args.gatePolicies } : {}),
         }
         if (args.action === 'draft') return service.getScorecardDraft(args.productLine)
         if (args.action === 'preview') return service.previewScorecard(args.productLine, patch)

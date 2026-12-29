@@ -14,7 +14,7 @@ import {
   resolveEvidenceSource, buildProvenanceRef,
   rowFingerprint, rowFingerprintBase,
 } from './model.js'
-import { scoreAccount } from './scoring.js'
+import { scoreAccount, gateSupportsUnknownPolicy, UNKNOWN_POLICIES } from './scoring.js'
 import { lineDictionaries, buildPatchedScorecard } from './config.js'
 import {
   ENGINE_VERSION, snapshotScorecard, makeVersion, nextSeq, publishedOf, latestDraft,
@@ -3259,6 +3259,9 @@ export class TradeLeadService {
         rule: g.rule || (g.manual ? 'manual' : ''),
         manual: Boolean(g.manual),
         unknownPolicy: g.unknownPolicy || null,
+        // 这道门槛的 unknownPolicy 配了有没有作用。界面据此把不可配的行标灰，
+        // 而不是让用户选完保存时才被校验拒掉。
+        policyEditable: gateSupportsUnknownPolicy(g),
       })),
       // 当前生效版本。为 null 时界面要提示「配置文件兜底，这一版没有版本号」。
       profileVersionId: published?.id || null,
@@ -3268,11 +3271,15 @@ export class TradeLeadService {
       pendingDraft: draft
         ? { id: draft.id, seq: draft.seq, createdAt: draft.createdAt, note: draft.note || '' }
         : null,
+      // 可选的策略值，界面不用自己写死一份枚举
+      unknownPolicies: [...UNKNOWN_POLICIES],
       editable: {
-        // 门槛不支持在界面改（换门槛等于换产品逻辑），权重和阈值可以
+        // 门槛规则本身不能在界面改（换门槛等于换产品逻辑），
+        // 门槛的 unknown 策略可以，它属于口径参数，不动「判什么」。
         dimensions: true,
         tierThresholds: true,
         gateRules: false,
+        gatePolicies: true,
       },
     }
   }
@@ -3340,6 +3347,11 @@ export class TradeLeadService {
         tierThresholds: built.template.tierThresholds,
         dimensions: built.template.dimensions.map((d) => ({ key: d.key, label: d.label, max: d.max })),
         totalMax: built.template.dimensions.reduce((s, d) => s + d.max, 0),
+        // 门槛策略也是候选卡的一部分：只回维度的话，改了 unknownPolicy 的预览
+        // 看起来和没改一样，用户没法确认自己那一下改到哪去了。
+        gates: (built.template.gates || []).map((g) => ({
+          id: g.id, label: g.label, unknownPolicy: g.unknownPolicy || null,
+        })),
       },
       before,
       after,
@@ -3627,6 +3639,13 @@ export class TradeLeadService {
       retiredAt: version.retiredAt || null,
       supersededBy: version.supersededBy || null,
       tierThresholds: version.scorecard?.tierThresholds || null,
+      // 门槛策略也一起给：只回阈值的话，两个版本阈值相同、策略不同时
+      // 在界面上看起来一模一样，事后查「这家当时为什么被压在 B」查不出来。
+      gates: Array.isArray(version.scorecard?.gates)
+        ? version.scorecard.gates.map((g) => ({
+          id: g.id, label: g.label, unknownPolicy: g.unknownPolicy || null,
+        }))
+        : [],
       totalMax: Array.isArray(dims)
         ? dims.reduce((sum, d) => sum + (Number(d?.max) || 0), 0)
         : null,

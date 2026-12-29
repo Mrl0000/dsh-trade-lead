@@ -314,6 +314,27 @@ await test('面板源码确实用上了覆盖率与评估历史字段', () => {
   }
 })
 
+await test('微调面板的门槛分区：策略可改、规则不可改、不可配的行标灰', () => {
+  // 这一块只做源码级断言。整块面板要真渲染得先有 fetch 与环境，
+  // 而这里要守的恰恰是「有没有把 gates 接上」这件事，源码断言足够。
+  for (const needle of ['gatesTitle', 'gatesHint', 'gatePolicy', 'gatePolicyUnset', 'policies']) {
+    assert.ok(src.includes(needle), `client.js 缺 ${needle} 的渲染`)
+  }
+  // 提交载荷必须带 gates，否则改了下拉框也不会上传
+  assert.match(
+    src,
+    /patch: \{ weights, tierThresholds: thresholds, gates: policies \}/,
+    '提交的 patch 里没有 gates，界面改了也发不上去',
+  )
+  // 不可配的门槛要显示一行说明，而不是给个能点但无效的下拉
+  assert.ok(src.includes("t('gatePolicyNa')"), '不可配的门槛要有说明文案')
+  // 中英两份字典都要有这几个键
+  for (const key of ['gatesTitle', 'gatesHint', 'gatePolicy', 'gatePolicyNa', 'gateRulesFixed']) {
+    const hits = src.split(`        ${key}:`).length - 1
+    assert.ok(hits >= 2, `文案键 ${key} 中英未齐，只出现 ${hits} 次`)
+  }
+})
+
 await rm(home, { recursive: true, force: true })
 
 const failed = results.filter(([s]) => s === 'fail')

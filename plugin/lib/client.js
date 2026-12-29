@@ -177,10 +177,18 @@ window.__ModuleLoader__.load({
         autoRefreshOff: '关闭',
         autoRefreshSeconds: '{n} 秒',
         byProductLine: '按产品线分组',
-        tuneOpen: '调整评分卡权重…',
+        tuneOpen: '调整评分卡…',
         tuneTitle: '评分卡微调',
         tuneClose: '收起',
-        tuneHint: '只改维度和阈值；门槛规则改了等于换产品逻辑，不在这里改。保存只是存成草稿，不生效也不重算；发布之后这条线的账户才会按新版重算。',
+        tuneHint: '维度满分、分层阈值、门槛的 unknown 策略可以改；门槛规则本身不在这里改，换了等于换产品逻辑。保存只是存成草稿，不生效也不重算；发布之后这条线的账户才会按新版重算。',
+        gatesTitle: '硬门槛',
+        gatesHint: '门槛判不出来（缺编码、缺描述）时按这里的策略处置。require_evidence 不降层，只把账户放进待补证名单；cap_tier 最高压到 B。',
+        gatePolicy: 'unknown 策略',
+        gatePolicyUnset: '未设置（缺省 cap_tier）',
+        gatePolicyEvidence: 'require_evidence · 不降层',
+        gatePolicyCap: 'cap_tier · 最高 B',
+        gatePolicyNa: '这条门槛只出过或不过，策略对它没有作用',
+        gateRulesFixed: '规则不可改',
         dimension: '维度',
         current: '当前',
         newMax: '改为',
@@ -529,7 +537,15 @@ window.__ModuleLoader__.load({
         tuneOpen: 'Adjust scorecard weights…',
         tuneTitle: 'Scorecard tuning',
         tuneClose: 'Close',
-        tuneHint: 'Only dimension maxima and thresholds are editable here. Changing what a gate checks is a product-logic change. Saving only writes a draft: nothing is rescored until you publish.',
+        tuneHint: 'Dimension maxima, tier thresholds and each gate policy are editable here. The gate rules themselves are not: changing what a gate checks is a product-logic change. Saving only writes a draft: nothing is rescored until you publish.',
+        gatesTitle: 'Hard gates',
+        gatesHint: 'How a gate behaves when its input is missing (no HS code, no description). require_evidence keeps the tier and only queues the account for evidence; cap_tier caps it at B.',
+        gatePolicy: 'Pending policy',
+        gatePolicyUnset: 'Unset (defaults to cap_tier)',
+        gatePolicyEvidence: 'require_evidence, no tier cap',
+        gatePolicyCap: 'cap_tier, B at most',
+        gatePolicyNa: 'This gate only returns pass or fail; a policy has no effect',
+        gateRulesFixed: 'rule fixed',
         dimension: 'Dimension',
         current: 'Current',
         newMax: 'New max',
@@ -1365,6 +1381,9 @@ window.__ModuleLoader__.load({
       const [draft, setDraft] = useState(null)
       const [weights, setWeights] = useState({})
       const [thresholds, setThresholds] = useState({ A: 75, B: 60, C: 45 })
+      // 门槛策略：{ 门槛 id: 'require_evidence' | 'cap_tier' | null }。
+      // null 表示「不显式设置」，回到引擎缺省，与「设成 cap_tier」不是一回事。
+      const [policies, setPolicies] = useState({})
       const [preview, setPreview] = useState(null)
       const [versions, setVersions] = useState(null)
       const [retireNote, setRetireNote] = useState('')
@@ -1387,6 +1406,11 @@ window.__ModuleLoader__.load({
           B: next.tierThresholds?.B ?? 60,
           C: next.tierThresholds?.C ?? 45,
         })
+        // 门槛策略同样要整体重设：换产品线之后沿用上一条线的映射，
+        // 会出现「G3 上显示的是 SSD 的策略、实际保存的是 RDIMM 的卡」。
+        const p = {}
+        for (const g of next.gates || []) p[g.id] = g.unknownPolicy || null
+        setPolicies(p)
       }
 
       // 生效卡换版之后重读一次。失败不打断：版本列表已经刷新了，
@@ -1451,7 +1475,7 @@ window.__ModuleLoader__.load({
 
       const post = (path, onOk) => submit(
         path,
-        { patch: { weights, tierThresholds: thresholds } },
+        { patch: { weights, tierThresholds: thresholds, gates: policies } },
         onOk,
       )
 
@@ -1607,6 +1631,42 @@ window.__ModuleLoader__.load({
                 onChange: (e) => setWeights({ ...weights, [d.key]: Number(e.target.value) }),
               }))))))
           : h(Empty, { t: t('loading') }),
+
+        // 硬门槛分区。只开放 unknownPolicy 一列：规则与参数属于「这条线在判什么」，
+        // 换它等于换产品逻辑，只能改配置文件 + 测试，不给界面开口子。
+        // 不出 unknown 的门槛把下拉换成一行说明，否则用户会以为配了有效。
+        draft && draft.gates && draft.gates.length > 0
+          ? h('div', { className: 'tl-section', style: { marginTop: 12 } },
+            h('div', { className: 'tl-section-t' }, t('gatesTitle')),
+            h('div', { className: 'tl-card-x', style: { marginBottom: 8 } }, t('gatesHint')),
+            h('table', { className: 'tl-table' },
+              h('thead', null, h('tr', null,
+                h('th', { scope: 'col' }, 'ID'),
+                h('th', { scope: 'col' }, t('dimension')),
+                h('th', { scope: 'col' }, t('gatePolicy')))),
+              h('tbody', null, draft.gates.map((g) => h('tr', {
+                key: g.id,
+                // 不可配的行整行标灰：它和数据行长得一样的话，
+                // 「为什么这行没有下拉」会被当成界面坏了
+                'data-na': g.policyEditable ? undefined : 'true',
+                style: g.policyEditable ? undefined : { opacity: 0.55 },
+              },
+                h('td', { className: 'tl-mono' }, g.id),
+                h('td', null,
+                  g.label,
+                  h('span', { className: 'tl-card-x', style: { margin: 0, marginLeft: 6 } },
+                    `${g.rule} · ${t('gateRulesFixed')}`)),
+                h('td', null, g.policyEditable
+                  ? h('select', {
+                    className: 'tl-select',
+                    value: policies[g.id] || '',
+                    onChange: (e) => setPolicies({ ...policies, [g.id]: e.target.value || null }),
+                  },
+                    h('option', { value: '' }, t('gatePolicyUnset')),
+                    h('option', { value: 'require_evidence' }, t('gatePolicyEvidence')),
+                    h('option', { value: 'cap_tier' }, t('gatePolicyCap')))
+                  : h('span', { className: 'tl-card-x', style: { margin: 0 } }, t('gatePolicyNa'))))))))
+          : null,
 
         h('div', { className: 'tl-toolbar', style: { marginTop: 10 } },
           h('button', {

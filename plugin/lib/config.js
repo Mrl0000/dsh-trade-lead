@@ -4,6 +4,11 @@
 // - dictionaries：所有产品线共用的词表（同行、非生产主体）
 // - targets：管理目标，只告警不阻断
 
+// 门槛的 unknownPolicy 取值范围与「哪道门槛配了才有用」的判断都在打分引擎里，
+// 从那里取而不是在这里再抄一份常量：抄一份的结果是两边慢慢不一致，
+// 界面上能选的值和引擎实际认的值就会对不上。
+import { UNKNOWN_POLICIES, gateSupportsUnknownPolicy } from './scoring.js'
+
 export const DEFAULT_CONFIG = {
   activeProductLine: 'SATA-SSD',
 
@@ -358,11 +363,15 @@ export function lineScorecard(config, lineKey) {
 }
 
 /**
- * 校验一份评分卡改动：维度满分 + 阈值。
+ * 校验一份评分卡改动：维度满分 + 阈值 + 门槛 unknown 策略。
  * 返回错误清单（空 = 通过）和归一化后的值。
  *
  * 为什么强制满分合计 100：不同产品线的总分不同会让 A/B 池之间不可比。
  * 如果你确实想要不同满分，改这条规则同时也要改界面上的"分数/满分"显示口径。
+ *
+ * 门槛部分只允许改 unknownPolicy，这不是保守，是分界：换 rule 或换 params
+ * 等于换这条产品线在判什么，属于产品逻辑，改它要动配置文件和测试，不该让
+ * 一个界面下拉框顺手改掉。所以这里按 id 匹配模板，只合入策略一个字段。
  */
 export function validateScorecardPatch(template, patch = {}) {
   const errors = []
@@ -403,13 +412,69 @@ export function validateScorecardPatch(template, patch = {}) {
     if (A > 100) errors.push('A 阈值不能大于 100')
   }
 
-  return { errors, nextMax, tierThresholds: { A, B, C }, sum }
+  return { errors, nextMax, tierThresholds: { A, B, C }, sum, nextGates: patchGates(template, patch, errors) }
+}
+
+/**
+ * 门槛 unknown 策略的合入。
+ *
+ * patch.gates 是「门槛 id → 策略」的映射，形状与 weights 一致。写法上用映射
+ * 而不是数组：数组要靠顺序对齐，界面少发一个元素就会把策略错配到下一道门槛上。
+ *
+ * 传 null 或空串表示「撤掉显式设置」，回到引擎缺省。这条要留着：把 G2 从
+ * require_evidence 改回默认，除了删配置没有第二种表达。
+ */
+function patchGates(template, patch, errors) {
+  const gates = Array.isArray(template?.gates) ? template.gates : []
+  const byId = new Map(gates.map((g) => [g.id, g]))
+  const next = {}
+  const requested = patch.gates
+  if (requested === undefined || requested === null) return next
+  if (typeof requested !== 'object' || Array.isArray(requested)) {
+    errors.push('门槛策略必须是「门槛 id → 策略」的映射')
+    return next
+  }
+  for (const [id, raw] of Object.entries(requested)) {
+    const gate = byId.get(id)
+    if (!gate) {
+      errors.push(`没有编号为「${id}」的门槛`)
+      continue
+    }
+    const value = raw === null || raw === '' ? null : String(raw)
+    if (value !== null && !UNKNOWN_POLICIES.has(value)) {
+      errors.push(`门槛「${gate.label || id}」的策略只能是 ${[...UNKNOWN_POLICIES].join(' 或 ')}`)
+      continue
+    }
+    // 没变的一律放过：界面可能整张表都发上来，把「本来就对」的行报成错误
+    // 会让每一次保存都失败。
+    const current = gate.unknownPolicy ?? null
+    if (value === current) continue
+    if (!gateSupportsUnknownPolicy(gate)) {
+      // 这条门槛不会返回 unknown，或者它的 unknown 不走这条策略（人工门槛）。
+      // 收下它等于让界面显示一个「配了也没用」的值，所以直接拒，并说清原因。
+      errors.push(
+        `门槛「${gate.label || id}」的判定不会落到 unknown，策略对它没有作用，不能设置`,
+      )
+      continue
+    }
+    next[id] = value
+  }
+  return next
 }
 
 /** 用改动生成一份候选评分卡（不落盘，用于预览与保存）。 */
 export function buildPatchedScorecard(template, patch = {}) {
-  const { errors, nextMax, tierThresholds } = validateScorecardPatch(template, patch)
+  const { errors, nextMax, tierThresholds, nextGates } = validateScorecardPatch(template, patch)
   if (errors.length > 0) return { errors }
   const dimensions = template.dimensions.map((d) => ({ ...d, max: nextMax[d.key] }))
-  return { errors: [], template: { ...template, dimensions, tierThresholds } }
+  const gates = (template.gates || []).map((g) => {
+    if (!(g.id in nextGates)) return g
+    // 只换策略，rule 与 params 原样带过去：params 属于「这条门槛判什么」，
+    // 不在可编辑范围内，被界面覆盖掉就是产品逻辑被悄悄改了。
+    const merged = { ...g }
+    if (nextGates[g.id] === null) delete merged.unknownPolicy
+    else merged.unknownPolicy = nextGates[g.id]
+    return merged
+  })
+  return { errors: [], template: { ...template, dimensions, tierThresholds, gates } }
 }
