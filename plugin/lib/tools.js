@@ -613,7 +613,9 @@ export function buildToolDefinitions(service) {
       description:
         'Read one account: the record, its contacts grouped by function tag plus the confirmed and pending '
         + 'decision makers, recorded touches, and the stage '
-        + 'history used to compute time in stage.',
+        + 'history used to compute time in stage. Also returns coverage (how many scoring dimensions have '
+        + 'evidence; null means never scored, not 0%) and evalHistory (at most 5 entries, oldest first, '
+        + 'one per distinct scoring outcome with gates and dimensions but no reason text).',
       parameters: {
         type: 'object',
         properties: {

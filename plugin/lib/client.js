@@ -209,6 +209,27 @@ window.__ModuleLoader__.load({
         versionTotalMax: '满分',
         supersededBy: '被替换为',
         fallbackConfig: '配置文件兜底',
+        // 覆盖率与「未评估」标记是两件事：分数回答「拿到多少分」，
+        // 覆盖率回答「有几个维度真算过」。只看分数读不出低分是规模小还是没材料。
+        dimUnknown: '未评估',
+        dimPartial: '部分数据',
+        coverage: '覆盖',
+        // 占位符沿用文件里现有的 .replace('{n}', ...) 写法；语序按中文来写，
+        // 英文那边另写一句，不要在代码里拼词。
+        // 括号里那句必须写明是「按权重」，否则读者会拿 {known}/{all} 去除百分比：
+        // coverage 的分母是权重合计，不是维度个数，3/5 与 80% 同时出现看着像算错。
+        coverageHint: '覆盖率 {pct}%（按权重计；{all} 个维度里 {known} 个有据可查）',
+        // 单位放在文案里带占位符，中英各写各的语序；拼在调用处会出现
+        // 英文句尾多一个「分」。
+        normalizedScore: '按已评估维度归一 {n} 分',
+        evalHistory: '评估历史',
+        evalHistoryHint: '每次重算留一条，最多 5 条；内容完全相同的连续重算只更新时间',
+        evalTime: '时间',
+        evalVersion: '版本',
+        evalScore: '分数',
+        evalCoverage: '覆盖',
+        evalTier: '层级',
+        avgCoverage: '平均覆盖',
         retireReason: '退休原因（可留空）',
         confirmPublish: '发布后这条线所有账户会按新版重算，确认发布？',
         confirmRetire: '退休后这条线退回配置文件兜底，确认退休？',
@@ -528,6 +549,19 @@ window.__ModuleLoader__.load({
         versionTotalMax: 'Total max',
         supersededBy: 'Replaced by',
         fallbackConfig: 'Config fallback',
+        dimUnknown: 'not assessed',
+        dimPartial: 'partial data',
+        coverage: 'coverage',
+        coverageHint: 'coverage {pct}% (by weight; {known} of {all} dimensions assessed)',
+        normalizedScore: 'normalized over assessed dimensions: {n}',
+        evalHistory: 'Evaluation history',
+        evalHistoryHint: 'One entry per rescore, at most 5; identical consecutive rescores only update the time',
+        evalTime: 'When',
+        evalVersion: 'Version',
+        evalScore: 'Score',
+        evalCoverage: 'Coverage',
+        evalTier: 'Tier',
+        avgCoverage: 'avg coverage',
         retireReason: 'Retire reason (optional)',
         confirmPublish: 'Publishing rescores every account on this line. Continue?',
         confirmRetire: 'Retiring falls back to the config scorecard. Continue?',
@@ -735,7 +769,9 @@ window.__ModuleLoader__.load({
 .tl-section { margin-bottom:18px; }
 .tl-section-t { font-size:12px; font-weight:600; margin:0 0 8px; color:var(--dsw-alias-label-primary); }
 .tl-gates { display:flex; flex-wrap:wrap; gap:6px; }
-.tl-part { display:grid; grid-template-columns:1fr 60px 70px; gap:8px; align-items:center; padding:6px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); font-size:12px; }
+/* 第 4 列放「未评估 / 部分数据」小标记。标记要留在同一行末尾：
+   挪到下一行会被读成另一条维度的说明，而它回答的是「这一行的分从哪来」。 */
+.tl-part { display:grid; grid-template-columns:1fr 60px 70px auto; gap:8px; align-items:center; padding:6px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); font-size:12px; }
 .tl-part-basis { grid-column:1/-1; font-size:11px; color:var(--dsw-alias-label-secondary); padding-bottom:4px; }
 .tl-check { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-1); padding:10px 12px; }
 .tl-check-h { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
@@ -933,6 +969,11 @@ window.__ModuleLoader__.load({
 
     // ---------- 工具函数 ----------
     const pct = (v, digits = 1) => `${((v || 0) * 100).toFixed(digits)}%`
+    /**
+     * 覆盖率转整数百分比。覆盖率和 pct() 分开：它只用来回答「几个维度有据可查」，
+     * 小数位没有信息量，80.0% 与 80% 同义却占宽度，抽屉和表格里都放不下。
+     */
+    const covPct = (v) => `${Math.round((Number(v) || 0) * 100)}%`
     const EMAIL_TYPE_KEY = {
       personal: 'typePersonal', role: 'typeRole', company: 'typeCompany', unknown: 'typeUnknown',
     }
@@ -1164,7 +1205,14 @@ window.__ModuleLoader__.load({
           row.stale
             ? h(Tag, { tone: 'err' }, `${row.days}${t('days')} / ${t('threshold')} ${row.staleLimit}${t('days')}`)
             : `${row.days}${t('days')}`),
-        h('td', { className: 'tl-mono' }, row.fitScore === null ? '—' : row.fitScore),
+        // 分数下面挂覆盖率：同一列里「分低」和「没材料」要能分开读。
+        // 用 tl-card-x 这个既有的次要说明 class，样式由宿主注入，不新增 CSS。
+        h('td', { className: 'tl-mono' },
+          row.fitScore === null ? '—' : row.fitScore,
+          row.coverage === null || row.coverage === undefined
+            ? null
+            : h('div', { className: 'tl-card-x', style: { marginTop: 0 } },
+              `${t('coverage')} ${covPct(row.coverage)}`)),
         h('td', null, row.tier ? h(Tag, { tone: row.tier }, row.tier) : '—'),
         h('td', { className: 'tl-mono' }, row.personalEmails),
         h('td', { className: 'tl-mono' }, row.roleEmails),
@@ -1234,14 +1282,22 @@ window.__ModuleLoader__.load({
                 h('th', { scope: 'col' }, 'B'),
                 h('th', { scope: 'col' }, 'C'),
                 h('th', { scope: 'col' }, 'D'),
-                h('th', { scope: 'col' }, t('total')))),
+                h('th', { scope: 'col' }, t('total')),
+                h('th', { scope: 'col' }, t('avgCoverage')))),
               h('tbody', null, lineKeys.map((key) => h('tr', { key },
                 h('td', null, lineRules[key].label),
                 h('td', { className: 'tl-mono' }, data.byLine[key].A),
                 h('td', { className: 'tl-mono' }, data.byLine[key].B),
                 h('td', { className: 'tl-mono' }, data.byLine[key].C),
                 h('td', { className: 'tl-mono' }, data.byLine[key].D),
-                h('td', { className: 'tl-mono' }, data.byLine[key].total))))))
+                h('td', { className: 'tl-mono' }, data.byLine[key].total),
+                // 平均覆盖紧挨着账户数：家数多但平均覆盖低，说明这条线的高分
+                // 大量来自缺失维度的中性兜底，只看家数与分层读不出来。
+                // null 表示这条线还没有算过覆盖率的账户，不给 0%——那是另一个结论。
+                h('td', { className: 'tl-mono' },
+                  typeof lineRules[key].avgCoverage === 'number'
+                    ? covPct(lineRules[key].avgCoverage)
+                    : '—'))))))
           : null,
 
         h('div', { className: 'tl-pools' },
@@ -2093,6 +2149,17 @@ window.__ModuleLoader__.load({
         ? `${t('leadDevUpdatedAt')} ${localDate(account.devStatusAt)}`
         : ''
 
+      // 覆盖率后半句要用真实的已知维度数算，不另造字段：分母取 parts 总数，
+      // 分子数 known 为真的项——与后端算 coverage 的口径一致，两个数字才能对上。
+      // 改造前存下的 fitDetail 没有 known 字段，这时按同一条 coverage 反推个数，
+      // 而不是按 0 或按全算：那两个极端值都会让括号里的数和前面的百分比互相矛盾。
+      const dimParts = account.fitDetail?.parts || []
+      const anyKnownFlag = dimParts.some((part) => typeof part.known === 'boolean')
+      const allDims = dimParts.length
+      const knownDims = anyKnownFlag
+        ? dimParts.filter((part) => part.known === true).length
+        : (typeof account.coverage === 'number' ? Math.round(account.coverage * allDims) : allDims)
+
       return h('div', null,
         h('div', { className: 'tl-lead-kv' },
           kv(t('accountList'), account.id),
@@ -2127,6 +2194,24 @@ window.__ModuleLoader__.load({
           account.tierReason
             ? h('div', { className: 'tl-lead-note' }, `${t('leadTierBasis')}：${account.tierReason}`)
             : null,
+          // 覆盖率紧跟在分数下面：分数低要能一眼分清「规模小」和「维度压根没数据」。
+          // coverage 为 null 表示这版之前打的账户还没算过覆盖率，显示 0% 会读成
+          // 「一个维度都没依据」，那是另一个结论，所以整行不渲染。
+          account.coverage === null || account.coverage === undefined
+            ? null
+            : h('div', { className: 'tl-lead-note' },
+              t('coverageHint')
+                .replace('{pct}', String(Math.round(account.coverage * 100)))
+                .replace('{known}', String(knownDims))
+                .replace('{all}', String(allDims))),
+          // 覆盖率 100% 时归一分离原分一致，并排显示只是噪声，所以只在有缺项时补一句。
+          account.coverage !== null && account.coverage !== undefined
+            && account.fitDetail?.normalizedScore !== null
+            && account.fitDetail?.normalizedScore !== undefined
+            && account.coverage < 1
+            ? h('div', { className: 'tl-lead-note' },
+              t('normalizedScore').replace('{n}', String(account.fitDetail.normalizedScore)))
+            : null,
           // 这一分按哪版评分卡算的。不显示的话，改过权重之后看到旧分数
           // 无法判断是「还没重算」还是「算错了」。
           account.fitScore !== null && account.fitScore !== undefined
@@ -2144,7 +2229,20 @@ window.__ModuleLoader__.load({
                   h('span', {
                     className: 'tl-bar-fill',
                     style: { width: `${part.max ? (part.score / part.max) * 100 : 0}%`, display: 'block', height: '100%' },
-                  }))),
+                  })),
+                // 缺数据只在行尾加标记，不动进度条颜色：条的长度反映实际拿到的分，
+                // 改颜色会让人以为分数算错了，而这里要说的是「这分是兜底分」。
+                // 未评估与部分数据分开标：前者整条没材料，后者只靠一半材料。
+                // 两者不互斥，同一个维度同时成立时都显示，否则会漏掉一种缺数据的方式。
+                part.known === false || part.basisKey === 'partial'
+                  ? h('span', { style: { display: 'inline-flex', gap: 4, flexWrap: 'wrap' } },
+                    part.known === false
+                      ? h(Tag, { key: 'unknown', tone: 'warn' }, t('dimUnknown'))
+                      : null,
+                    part.basisKey === 'partial'
+                      ? h(Tag, { key: 'partial', tone: 'idle' }, t('dimPartial'))
+                      : null)
+                  : null),
               h('div', { className: 'tl-part-basis' }, part.basis))))
             : null),
 
@@ -2175,7 +2273,51 @@ window.__ModuleLoader__.load({
                 .map((g) => `${g.id}: ${g.detail}`).join('；') || '—'))
           : null,
 
-        h(ProductionCheckPanel, { t, account }))
+        h(ProductionCheckPanel, { t, account }),
+
+        // 历史有两个可能的位置：档案接口顶层透传的 detail.evalHistory，
+        // 以及账户对象上的 account.evalHistory。取到哪个用哪个，免得接口
+        // 收窄返回字段时整节静默消失。
+        h(EvalHistoryPanel, { t, history: detail.evalHistory || account.evalHistory }))
+    }
+
+    /**
+     * 评估历史。回答「上次重算之前是多少分」——只留最近几次，所以不做分页。
+     *
+     * 后端按时间升序存，这里倒序显示：看历史时最关心的是上一次改了什么。
+     * 时间用 localTime，只到分钟：秒级变化说明不了任何结论，只占宽度。
+     */
+    function EvalHistoryPanel({ t, history }) {
+      const list = Array.isArray(history) ? history : []
+      // 空历史整节不渲染：老账户没这个字段，留一个空表格等于让人以为数据丢了。
+      if (list.length === 0) return null
+
+      // 倒序但遇到无法解析的时间不回退成随机顺序：解析失败时保持原有相对次序。
+      const rows = list.slice().sort((a, b) => {
+        const ta = Date.parse(a?.at)
+        const tb = Date.parse(b?.at)
+        if (!Number.isFinite(ta) || !Number.isFinite(tb)) return 0
+        return tb - ta
+      })
+
+      return h('div', { className: 'tl-section', style: { marginTop: 16 } },
+        h('div', { className: 'tl-section-t' }, t('evalHistory')),
+        h('div', { className: 'tl-card-x', style: { marginBottom: 8 } }, t('evalHistoryHint')),
+        h('table', { className: 'tl-table' },
+          h('thead', null, h('tr', null,
+            h('th', { scope: 'col' }, t('evalTime')),
+            h('th', { scope: 'col' }, t('evalVersion')),
+            h('th', { scope: 'col' }, t('evalScore')),
+            h('th', { scope: 'col' }, t('evalCoverage')),
+            h('th', { scope: 'col' }, t('evalTier')))),
+          h('tbody', null, rows.map((item, i) => h('tr', { key: `${item?.at || ''}-${i}` },
+            h('td', { className: 'tl-mono' }, localTime(item?.at)),
+            h('td', null, item?.profileVersionId || t('leadNoVersion')),
+            h('td', { className: 'tl-mono' },
+              `${item?.score ?? '—'}${item?.scoreMax && item.scoreMax !== 100 ? `/${item.scoreMax}` : ''}`),
+            h('td', { className: 'tl-mono' },
+              typeof item?.coverage === 'number' ? covPct(item.coverage) : '—'),
+            h('td', null, item?.tier ? h(Tag, { tone: item.tier }, item.tier) : '—'))))))
     }
 
     function LeadContactsPane({ t, detail }) {

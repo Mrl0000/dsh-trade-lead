@@ -6,6 +6,11 @@
 //
 // 换产品线 = 换评分卡，不改这里的代码。G6「非软件载体」之所以只适用于 SSD，
 // 是因为它写在 SSD 的评分卡里，不是写死在引擎里。
+//
+// 置信度单独放在 confidence.js：口径逻辑与评分引擎分开，换置信度算法不动评分规则，
+// 反过来改维度权重也不影响置信度。
+
+import { assessConfidence } from './confidence.js'
 
 export const DEFAULT_SCORING = {
   tierThresholds: { A: 75, B: 60, C: 45 },
@@ -165,11 +170,24 @@ export const GATE_RULES = {
 
 // ---------------------------------------------------------------------------
 // 维度规则（返回 0..max 的得分 + 依据）
+//
+// 返回值除 score / basis 外还带两个可选字段：
+//   known    这条结论是不是「测出来的」。缺省 true。
+//   basisKey 'measured' | 'partial' | 'unknown_neutral'，缺省 'measured'。
+//
+// 为什么不能只看分数：缺数据时给的中性分和真算出来的同分看起来一模一样，
+// 调用方分不出「12 分是规模一般」还是「12 分是没数据兜底」。known 为 false
+// 的维度不参与覆盖率，判决按已知权重归一，缺数据的账户不至于被中性分拉进
+// 或拉出某个层级。
 // ---------------------------------------------------------------------------
 
 export const DIMENSION_RULES = {
   categoryStrength(account, dicts, params, max) {
+    if (String(account.description ?? '').trim() === '') {
+      return { score: 0, known: false, basisKey: 'unknown_neutral', basis: '描述为空，无法判定品类' }
+    }
     const hit = hitsAny(account.description, dicts.categoryWords)
+    // 描述读了但没命中，是测出来的 0，不是缺数据
     return { score: hit ? max : 0, basis: hit ? `命中「${hit}」` : '未命中品类词' }
   },
 
@@ -196,8 +214,17 @@ export const DIMENSION_RULES = {
     }
     // 两项都缺失时给中性分，而不是 0
     const score = weight === 0 ? Math.round(max * 0.5) : Math.round((ratio / weight) * max)
-    if (weight === 0) basis.push('两项都缺失，按中性计分')
-    return { score, basis: basis.join('；') }
+    if (weight === 0) {
+      basis.push('两项都缺失，按中性计分')
+      return { score, known: false, basisKey: 'unknown_neutral', basis: basis.join('；') }
+    }
+    // 只有一项缺失时分数按现有权重折算，仍然承认这是测出来的结论，
+    // 但标 partial 让调用方知道它只靠一半材料
+    return {
+      score,
+      basisKey: weight < 1 ? 'partial' : 'measured',
+      basis: basis.join('；'),
+    }
   },
 
   entityNature(account, dicts, params, max) {
@@ -205,10 +232,12 @@ export const DIMENSION_RULES = {
     const key = account.entityNature || 'unknown'
     // 表外取值按中性算，不按第一条兜底。手填 'Terminal'、'terminal ' 这类写法
     // 会静默落到中性 10 分，看不出是写错了，所以 basis 里点名。
-    const known = Object.hasOwn(map, key)
+    const known = Object.hasOwn(map, key) && key !== 'unknown'
     const ratio = known ? map[key] : map.unknown
     return {
       score: Math.round(max * ratio),
+      known,
+      basisKey: known ? 'measured' : 'unknown_neutral',
       basis: key === 'unknown'
         ? '主体性质未判定，按中性计分'
         : known
@@ -220,7 +249,10 @@ export const DIMENSION_RULES = {
   productMix(account, dicts, params, max) {
     const include = (dicts.codeWhitelist?.include || []).map(String)
     const codes = (account.hsCodes || []).filter(Boolean)
-    if (codes.length === 0) return { score: 0, basis: '无编码' }
+    // 缺编码不给分：这里保守比中性分更安全，白送分会让未采集的账户虚高
+    if (codes.length === 0) {
+      return { score: 0, known: false, basisKey: 'unknown_neutral', basis: '无编码' }
+    }
     const matched = codes.filter((code) => include.some((x) => code.startsWith(x)))
     return {
       score: Math.round(max * (matched.length / codes.length)),
@@ -236,10 +268,33 @@ export const DIMENSION_RULES = {
    * 只是走不了邮件，把它算成"没有联系方式"会让这类线索永远进不了 A/B 池。
    */
   reachability(account, dicts, params, max) {
+    const summary = account.contactSummary
+    // 联系人是另一条流水线采回来的。导入时会给账户填一份全零的 contactSummary，
+    // 只看对象在不在，会把「还没采联系人」当成「采了，确实一个也没有」，
+    // 于是 reachability 以 0 分进分母，把归一化分压低，还把覆盖率算成满的。
+    //
+    //
+    // 判「采过没有」不能看计数是否大于 0：采过了、确实一个也没找到，计数也是 0，
+    // 那是一个结论，不该跟「还没采」混为一谈。看得出区别的是这份汇总的形状：
+    // 导入时填的是一份只有 personalEmailCount / roleEmailCount / total 三项的模板，
+    // 而真正重算出来的汇总一定带 whatsappCount、breakdown 这些额外的键。
+    // 只要出现任何一个模板以外的键，就是这条流水线跑过了。
+    const shapeOk = summary !== null && typeof summary === 'object' && !Array.isArray(summary)
+    const HARVESTED_MARKS = ['whatsappCount', 'phoneCount', 'linkedinCount', 'socialCount',
+      'emailReadyCount', 'reachReadyCount', 'breakdown', 'contactsCheckedAt']
+    const checked = shapeOk && HARVESTED_MARKS.some((key) => Object.hasOwn(summary, key))
+    if (!checked) {
+      return {
+        score: Math.round(max * 0.5),
+        known: false,
+        basisKey: 'unknown_neutral',
+        basis: '联系人未采集，按中性计分',
+      }
+    }
     let ratio = 0
     const basis = []
     if (account.domain) { ratio += 0.5; basis.push('有域名') } else { basis.push('无域名') }
-    const c = account.contactSummary || {}
+    const c = summary
     if ((c.emailReadyCount || 0) > 0) {
       ratio += 0.5
       basis.push(`可发开发信的联系人 ${c.emailReadyCount} 个`)
@@ -268,6 +323,16 @@ export const DIMENSION_RULES = {
   levelMatch(account, dicts, params = {}, max) {
     const moduleWords = params.moduleWords || []
     const componentWords = params.componentWords || []
+    // 描述为空时看不出层级，这是缺数据；描述非空但读不出信号是另一回事，
+    // 那种情况给了 0.4 的中性分，因为没说层级不等于只买颗粒
+    if (String(account.description ?? '').trim() === '') {
+      return {
+        score: Math.round(max * 0.4),
+        known: false,
+        basisKey: 'unknown_neutral',
+        basis: '描述为空，无法判定层级',
+      }
+    }
     const moduleHits = hitsCount(account.description, moduleWords)
     const componentHits = hitsCount(account.description, componentWords)
     if (moduleHits > 0 && moduleHits >= componentHits) {
@@ -288,7 +353,14 @@ export const DIMENSION_RULES = {
    */
   supplierStructure(account, dicts, params, max) {
     const n = account.shipment?.supplierCount
-    if (!Number.isFinite(n)) return { score: Math.round(max * 0.5), basis: '供应商数量缺失，按中性计分' }
+    if (!Number.isFinite(n)) {
+      return {
+        score: Math.round(max * 0.5),
+        known: false,
+        basisKey: 'unknown_neutral',
+        basis: '供应商数量缺失，按中性计分',
+      }
+    }
     if (n >= 3) return { score: max, basis: `现有 ${n} 家供应商，切换意愿较高` }
     if (n === 2) return { score: Math.round(max * 0.7), basis: `现有 ${n} 家供应商` }
     if (n === 1) return { score: Math.round(max * 0.4), basis: `仅 ${n} 家供应商，关系可能已锁定` }
@@ -382,22 +454,56 @@ export function scoreAccount(account, { template, dictionaries = {}, scoring = D
   for (const dim of template.dimensions) {
     const rule = DIMENSION_RULES[dim.rule]
     if (!rule) {
-      parts.push({ key: dim.key, label: dim.label, score: 0, max: dim.max, basis: `未知维度规则：${dim.rule}` })
+      // 规则名写错属于配置错误，不该被当成有据可查，也不该拿中性分占权重
+      parts.push({
+        key: dim.key,
+        label: dim.label,
+        score: 0,
+        max: dim.max,
+        basis: `未知维度规则：${dim.rule}`,
+        known: false,
+        neutral: true,
+        basisKey: 'unknown_neutral',
+      })
       continue
     }
     const outcome = rule(view, dictionaries, dim.params, dim.max)
     const clamped = Math.max(0, Math.min(dim.max, Math.round(outcome.score)))
-    parts.push({ key: dim.key, label: dim.label, score: clamped, max: dim.max, basis: outcome.basis })
+    const known = outcome.known !== false
+    parts.push({
+      key: dim.key,
+      label: dim.label,
+      score: clamped,
+      max: dim.max,
+      basis: outcome.basis,
+      known,
+      neutral: !known,
+      basisKey: outcome.basisKey || (known ? 'measured' : 'unknown_neutral'),
+    })
   }
 
   const total = parts.reduce((sum, p) => sum + p.score, 0)
   const templateMax = parts.reduce((sum, p) => sum + p.max, 0)
 
+  // 覆盖率与归一化分：缺数据的维度不进分母。原始分留着，它还是层级判定的依据；
+  // normalizedScore 是「只看有材料的那几项，这个账户的表现折成百分制」，
+  // 用来区分「分低因为规模小」和「分低因为没采到数据」。
+  const knownParts = parts.filter((p) => p.known)
+  const knownMax = knownParts.reduce((s, p) => s + p.max, 0)
+  const knownScore = knownParts.reduce((s, p) => s + p.score, 0)
+  const coverage = templateMax > 0 ? Number((knownMax / templateMax).toFixed(2)) : 0
+  // 分子必须只取已知维度的分。用 total 会算进未知维度的中性分，
+  // 而分母已经把它们的满分扣掉了，两边口径不一致时结果能超过 100
+  // （实测缺三维的账户算出 162 分），一个百分制分数不能大于 100。
+  const normalizedScore = knownMax > 0 ? Math.round((knownScore / knownMax) * 100) : null
+  const unknownDims = parts
+    .filter((p) => !p.known)
+    .map((p) => ({ key: p.key, label: p.label, reason: p.basis }))
+
   // ---------- 第 3 层：置信度（独立轴） ----------
-  const evidence = account.evidence || []
-  const strong = evidence.filter((e) => e.strength === 'strong').length
-  const weak = evidence.filter((e) => e.strength !== 'strong').length
-  const confidence = Math.min(100, strong * 25 + weak * 10)
+  // 传归一后的视图：下面还要读 contactSummary 等字段，视图与原件同源，
+  // 但描述已经按引擎口径统一过，避免两处各拼一遍出现分歧。
+  const trust = assessConfidence(view)
 
   // ---------- 分层（四层） ----------
   //
@@ -495,8 +601,13 @@ export function scoreAccount(account, { template, dictionaries = {}, scoring = D
     })),
     needsEvidence,
     parts,
-    confidence,
-    confidenceNote: confidence < (scoring.confidenceFloor ?? 40) ? '未核，不得直接联系' : '可进入下一步',
+    coverage,
+    knownMax,
+    normalizedScore,
+    unknownDims,
+    confidence: trust.value,
+    confidenceDetail: trust,
+    confidenceNote: trust.value < (scoring.confidenceFloor ?? 40) ? '未核，不得直接联系' : '可进入下一步',
     hardFail: failedBlocking.length > 0,
     blockedBy: failedBlocking.map((g) => g.id),
     pendingProductionReview: productionState === 'pending',

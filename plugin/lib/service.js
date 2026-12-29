@@ -55,6 +55,11 @@ const EMAIL_READY_STATUSES = ['smtp_valid', 'mx_ok', 'catchall']
 // 它只会让少数账户回退到「重导一次不加倍」，不丢数据、不报错。
 const ROW_FINGERPRINT_LIMIT = 500
 
+// 每个账户保留的评估历史条数。
+// 历史回答的是「这家怎么变过来的」，给的是最近几次结论，不是完整审计流水；
+// 不设上限则每重算一次就多一条，state.json 会随重算次数无限变长。
+const EVAL_HISTORY_LIMIT = 5
+
 // 邮箱类型 → 触达通道。判不出类型的按公司邮箱算，不按人名邮箱算。
 const EMAIL_TYPE_TO_REACH = {
   personal: 'email_personal',
@@ -390,6 +395,51 @@ function nextActionFor(account, { personalEmails, roleEmails, hasDecisionMaker, 
   return ''
 }
 
+/**
+ * 一条评估历史的可比对指纹。
+ *
+ * 字段顺序在这里写死，不依赖对象字面量的书写顺序：JSON.stringify 按属性插入顺序
+ * 输出，若 fingerprint 取自随手拼出的对象，两次内容相同、顺序不同的记录会判成
+ * 「变了」，去重就失效。gates 与 dims 也在这一层裁剪成固定字段，
+ * 于是「理由文案换了写法」不会被当成结论变化。
+ */
+function evalHistoryFingerprint(record) {
+  return JSON.stringify({
+    profileVersionId: record.profileVersionId ?? null,
+    engineVersion: record.engineVersion ?? null,
+    score: record.score ?? null,
+    scoreMax: record.scoreMax ?? null,
+    coverage: record.coverage ?? null,
+    tier: record.tier ?? null,
+    gates: (record.gates || []).map((gate) => ({ id: gate.id, verdict: gate.verdict })),
+    dims: (record.dims || []).map((dim) => ({
+      key: dim.key, score: dim.score, max: dim.max, known: dim.known ?? null,
+    })),
+  })
+}
+
+/**
+ * 往账户追加一条评估历史。
+ *
+ * 与最后一条除 at 外完全相同就只更新时间、不追加：连续重算而不改任何输入时，
+ * 5 个名额会在 5 次操作里被挤满，真正的那次变化反而被挤掉。
+ * 老账户没有这个字段，按空数组读，不做批量回填。
+ */
+function appendEvalHistory(account, record) {
+  const list = Array.isArray(account.evalHistory) ? account.evalHistory.slice() : []
+  const last = list[list.length - 1]
+  if (last && evalHistoryFingerprint(last) === evalHistoryFingerprint(record)) {
+    // 就地改时间即可：内容没变，写死的时间比多一条重复记录有用。
+    last.at = record.at
+  } else {
+    list.push(record)
+  }
+  account.evalHistory = list.length > EVAL_HISTORY_LIMIT
+    ? list.slice(-EVAL_HISTORY_LIMIT)
+    : list
+  return account.evalHistory
+}
+
 export class TradeLeadService {
   /**
    * @param {object} config 已解析的插件配置
@@ -583,6 +633,9 @@ export class TradeLeadService {
               at: now,
               method: 'import',
               strength: resolved.strength,
+              // 显式写 claim 是为了让置信度算法不必解析 note 文案；
+              // 老证据没有这个字段，读侧会按 method 推断。
+              claim: 'trade',
             }],
             contactSummary: { personalEmailCount: 0, roleEmailCount: 0, total: 0 },
             rawRowCount: 1,
@@ -624,7 +677,13 @@ export class TradeLeadService {
             const first = (account.evidence || [])[0]
             if (!first) {
               account.evidence = [{
-                source: resolved.source, at: now, method: 'import', strength: resolved.strength,
+                source: resolved.source,
+                at: now,
+                method: 'import',
+                strength: resolved.strength,
+                // 显式写 claim 是为了让置信度算法不必解析 note 文案；
+                // 老证据没有这个字段，读侧会按 method 推断。
+                claim: 'trade',
               }]
             } else if (!first.source) {
               first.source = resolved.source
@@ -991,7 +1050,34 @@ export class TradeLeadService {
         account.tierReason = result.tierReason
         account.fitDetail = result
         account.confidence = result.confidence
-        account.evaluatedWith = makeEvaluatedWith(versionId, isoNow())
+        // 覆盖率是画像维度的主存字段：看板与档案都读它，不再各自从 fitDetail 里挖。
+        // 落 null 而不是留 undefined：tool 输出要过 lossless JSON 校验，
+        // 值为 undefined 的属性会被判成不可序列化。null 表示「还没算过」，与 0 不同。
+        account.coverage = result.coverage ?? null
+
+        // 时间戳只取一次，evaluatedWith 与评估历史末条共用同一个值。
+        // 取两次会让同一次打分留下两个不同时刻的「这次」，事后对齐得多做一次判断。
+        const evaluatedWith = makeEvaluatedWith(versionId, isoNow())
+        account.evaluatedWith = evaluatedWith
+
+        // 评估历史只存结论本身，不留 gate 的 detail 与 dim 的 basis：
+        // 理由文案会随规则改动而变，存全量文案会让「同一结论」在历史里变成两种写法。
+        appendEvalHistory(account, {
+          at: evaluatedWith.at,
+          profileVersionId: evaluatedWith.profileVersionId,
+          engineVersion: evaluatedWith.engineVersion,
+          score: result.score,
+          scoreMax: result.scoreMax,
+          coverage: result.coverage ?? null,
+          tier: result.tier,
+          gates: (result.gates || []).map((gate) => ({ id: gate.id, verdict: gate.verdict })),
+          dims: (result.parts || []).map((part) => ({
+            key: part.key,
+            score: part.score,
+            max: part.max,
+            known: part.known ?? null,
+          })),
+        })
 
         summary[result.tier] += 1
         summary.scored += 1
@@ -1205,6 +1291,9 @@ export class TradeLeadService {
           method: 'official_site',
           strength: 'strong',
           note: `域名判定 confirmed（${confirmed.reason}）：${confirmed.basis}`,
+          // 显式写 claim 是为了让置信度算法不必解析 note 文案；
+          // 老证据没有这个字段，读侧会按 method 推断。
+          claim: 'domain',
         }
       } else if (likely) {
         // likely 只补 website：domain 会加到评分里，没确认的不能白送分
@@ -1215,6 +1304,9 @@ export class TradeLeadService {
           method: 'official_site',
           strength: 'weak',
           note: `域名判定 likely（${likely.reason}），未确认，仅补 website：${likely.basis}`,
+          // 显式写 claim 是为了让置信度算法不必解析 note 文案；
+          // 老证据没有这个字段，读侧会按 method 推断。
+          claim: 'domain',
         }
       }
       if (evidence) {
@@ -1431,6 +1523,9 @@ export class TradeLeadService {
         method: 'official_site',
         strength: check.verdict === 'verified' ? 'strong' : 'weak',
         note: `生产属性 ${check.verdict}：${check.basis}；主体性质 ${check.entityNature}：${check.entityBasis}`,
+        // 显式写 claim 是为了让置信度算法不必解析 note 文案；
+        // 老证据没有这个字段，读侧会按 method 推断。
+        claim: 'production',
       }
       target.evidence = Array.isArray(target.evidence) ? target.evidence : []
       const dup = target.evidence.some((e) => e && e.source === evidence.source
@@ -2131,6 +2226,11 @@ export class TradeLeadService {
           at: isoNow(),
           method: input.method || 'manual',
           strength: input.sourceUrl || input.linkedin ? 'strong' : 'weak',
+          // 显式写 claim 是为了让置信度算法不必解析 note 文案；
+          // 老证据没有这个字段，读侧会按 method 推断。
+          // 带 LinkedIn 的按社交计：社交页本身是强证据，但证的是「这个人存在」，
+          // 不是「他能收信」，两者在置信度里权重不同。
+          claim: input.linkedin ? 'social' : 'contact',
         }],
       }
       state.contacts[contact.id] = contact
@@ -2226,6 +2326,10 @@ export class TradeLeadService {
       // 两个独立的就绪口径：能发开发信 vs 能触达
       emailReadyCount: contacts.filter((c) => assessContactQuality(c).emailReady).length,
       reachReadyCount: contacts.filter((c) => assessContactQuality(c).reachReady).length,
+      // 这一份汇总算于何时。导入时建的账户也带一个全零的 contactSummary，
+      // 光凭「对象在不在」分不出「还没采联系人」和「采了，确实一个也没有」。
+      // 评分里 reachability 靠这个字段判断它手上那份零值是不是真的结论。
+      contactsCheckedAt: isoNow(),
       breakdown: { ...breakdown, catchall },
     }
     // 账户级决策人覆盖度：界面和 KPI 都用这个，不再各算各的。
@@ -2413,6 +2517,10 @@ export class TradeLeadService {
           }
           : null,
         confidence: account.confidence ?? null,
+        // 覆盖率与置信度是两个问题，不能互相替代：
+        // 覆盖率说「画像有几个维度有据可查」，置信度说「手上的证据有多可信」。
+        // 一家证据来源很硬但只覆盖两个维度的公司，覆盖率低、置信度高，两列一起看才读得出。
+        coverage: account.coverage ?? null,
         nextAction: nextActionFor(account, { personalEmails, roleEmails, hasDecisionMaker, decisionMakerPending }),
         failReason: account.fitDetail?.blockedBy?.join(', ') || '',
         // 待补证：编码或描述没采回来，门槛判不了。这类账户的层级是真的，
@@ -2548,6 +2656,12 @@ export class TradeLeadService {
 
     return {
       account,
+      // 覆盖率：画像有几个维度有据可查。null 表示还没算过，不表示覆盖 0%。
+      coverage: account.coverage ?? null,
+      // 评估历史最多 5 条，新的在后。老账户没有这个字段，按空数组读。
+      evalHistory: Array.isArray(account.evalHistory) ? account.evalHistory : [],
+      // 缺哪个维度、为什么缺。存在 fitDetail 里，档案页直接透传，不另存一份。
+      unknownDims: account.fitDetail?.unknownDims || [],
       contacts,
       touches,
       stageLogs: logs,
@@ -2569,6 +2683,11 @@ export class TradeLeadService {
 
     // 按产品线分别统计，便于界面上看清「哪些是 SSD 的、哪些是 RDIMM 的」
     const byLine = {}
+    // 覆盖率的均值单独累加，不挂在 bucket 上：bucket 整个返回给界面，
+    // 混进 _sum/_count 这类中间量，前端就得开始过滤私有字段。
+    // 分母只算有 coverage 的账户：本字段上线前打的账户没有这个值，
+    // 把它们当 0 计入会把整条线的均值拉低，读起来像「这条线普遍没依据」。
+    const coverageAcc = {}
     for (const account of accounts) {
       const key = account.productLine || '(未指定)'
       const bucket = byLine[key] || (byLine[key] = { total: 0, A: 0, B: 0, C: 0, D: 0, pending: 0, needsEvidence: 0 })
@@ -2576,6 +2695,21 @@ export class TradeLeadService {
       bucket[account.tier] = (bucket[account.tier] || 0) + 1
       if (account.fitDetail?.pendingProductionReview) bucket.pending += 1
       if (account.fitDetail?.needsEvidence === true) bucket.needsEvidence += 1
+      if (typeof account.coverage === 'number') {
+        const acc = coverageAcc[key] || (coverageAcc[key] = { sum: 0, count: 0 })
+        acc.sum += account.coverage
+        acc.count += 1
+      }
+    }
+
+    // 这条线的账户是不是普遍靠兜底分堆起来的：均值越低，越多的分数来自
+    // 缺失维度按中性计的兜底值。没有可算的账户时给 null，不给 0——
+    // 0 会被读成「覆盖率 0%」，那是另一个结论。
+    for (const [key, bucket] of Object.entries(byLine)) {
+      const acc = coverageAcc[key]
+      bucket.avgCoverage = acc && acc.count > 0
+        ? Math.round((acc.sum / acc.count) * 100) / 100
+        : null
     }
 
     const rules = {}
@@ -2601,6 +2735,10 @@ export class TradeLeadService {
         // 这一版面规则出自哪一版。为空表示还在用配置文件兜底，界面上要提示。
         profileVersionId: published?.id || null,
         total: bucket.total,
+        // 同一条线的平均覆盖率，与 byLine[key].avgCoverage 同源同值。
+        // 规则版面要能回答「这条线的高分是不是普遍靠兜底分堆起来的」，
+        // 只看阈值与总分答不了这个问题。
+        avgCoverage: bucket.avgCoverage ?? null,
       }
     }
 

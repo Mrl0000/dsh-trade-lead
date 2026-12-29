@@ -75,6 +75,10 @@ function migrate(state) {
     if (!account || typeof account !== 'object') continue
     if (!DEV_STATUSES.includes(account.devStatus)) account.devStatus = 'new'
     if (typeof account.devStatusAt !== 'string') account.devStatusAt = ''
+    // 评估历史是后加的字段：不是数组就归空数组，与打分侧的读取形状保持一致。
+    // 这里不给 coverage 补默认值：null 本身就是「还没算过」的合法值，
+    // 填 0 会被读成「覆盖率 0%」，那是一个不同的结论。
+    if (!Array.isArray(account.evalHistory)) account.evalHistory = []
   }
   return merged
 }

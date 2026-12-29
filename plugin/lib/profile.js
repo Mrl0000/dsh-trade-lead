@@ -16,8 +16,10 @@
 // 本版权重口径的标识。口径指分数的算法含义，不是权重数值：
 // 「门槛三态（过/不过/不知道）+ 描述归一」之后，同样的记录算出来的分数
 // 含义已经变了，所以换一个新的口径标识，把口径前后算出的分数分开。
+// scoring-3 是置信度口径变更（按 claim 取最强证据、按独立来源去重、字段覆盖计权），
+// 与 scoring-2 分数含义不同。
 // 只改权重、改阈值不动这个值，那种差异由 profileVersionId 区分。
-export const ENGINE_VERSION = 'scoring-2'
+export const ENGINE_VERSION = 'scoring-3'
 
 // draft 可改可弃；published 正在给新分数使用；retired 是退场的历史档案。
 export const VERSION_STATUSES = ['draft', 'published', 'retired']
