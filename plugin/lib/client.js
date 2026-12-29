@@ -783,13 +783,23 @@ window.__ModuleLoader__.load({
 .tl-icon-btn:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
 .tl-icon-btn[data-active="true"] { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); }
 .tl-icon-btn:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:1px; }
-/* 镜像栏：宽度按比例但夹在 320 与 560 之间，窄面板下不至于把看板压没了。
-   min-height:0 必须给，conversation.content 外层是 display:contents 不产盒子，
-   它自己的 .root 是 height:100%，这一格没有确定高度时正文会塌成 0。 */
-.tl-mirror { display:flex; flex-direction:column; flex:0 0 auto; width:clamp(320px, 42%, 560px); min-height:0; height:100%; border-left:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-base); }
+/* 镜像栏：宽度写死像素而不是百分比。百分比宽度加上 scrollbar-gutter 会让
+   容器宽度随内容高度来回跳：消息变长出滚动条、宽度变窄、正文换行、内容更高，
+   再触发一轮 ResizeObserver 回写 CSS 变量。定宽之后这条回路消失。 */
+.tl-mirror { display:flex; flex-direction:column; flex:0 0 420px; width:420px; max-width:52%; min-height:0; height:100%; border-left:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-base); }
 .tl-mirror-head { display:flex; align-items:center; gap:8px; flex:none; padding:10px 12px; border-bottom:1px solid var(--dsw-alias-border-l1); }
 .tl-mirror-t { flex:1 1 auto; min-width:0; font-size:12px; font-weight:500; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tl-mirror-body { flex:1 1 auto; min-height:0; height:100%; position:relative; overflow:hidden; }
+/* 这一格必须是 flex 列。conversation.content 的外层锚点是 display:contents，
+   不产生盒子，它的 .body 靠 flex:1 + min-height:0 从父级拿高度。父级若只是普通
+   block，.body 就退成内容高度，.scrollBody 不再内部滚动，而 composerSeat 是
+   scrollBody 的第二个子元素（sticky bottom:0 只在滚动容器里才贴底），于是被推到
+   整段消息之后，被 overflow:hidden 裁掉——现象就是「只有消息记录，底部没有输入框」。
+   顺带修掉卡顿：高度跟着内容走时，每次流式输出都改尺寸并回写 CSS 变量。 */
+.tl-mirror-body { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; height:100%; position:relative; overflow:hidden; }
+/* 会话根节点自己有 height:100%，但中间隔着一层 display:contents 的工厂锚点。
+   这条把它按父容器高度钉住，不依赖百分比在 flex item 里的解析细节。
+   缺了它，正文会按内容撑开，composerSeat 被挤到可视区之外。 */
+.tl-mirror-body [data-conversation-content] { height:100%; min-height:0; }
 .tl-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:0 20px 12px; }
 .tl-tabs { display:flex; gap:2px; padding:0 20px; border-bottom:1px solid var(--dsw-alias-border-l1); }
 .tl-tab { appearance:none; background:none; border:none; border-bottom:2px solid transparent; color:var(--dsw-alias-label-secondary); font-size:13px; padding:8px 14px; cursor:pointer; font-family:inherit; }
@@ -3676,6 +3686,19 @@ window.__ModuleLoader__.load({
       return viewProps.renderSlot('conversation.session', { view: 'chat' })
     }
 
+    // 入参与局部 slot 都提到模块级：每次渲染新建对象，会让 FactoryOutlet 收到的
+    // inputProps 与 slots 引用每帧都变，整棵会话树跟着重渲染。定成常量之后，
+    // 面板自己的 tick（自动刷新、勾选、切页签）不再传导进会话区。
+    // hero 为 false 时工作区选择器不渲染，这个回调不会被调用。
+    const MIRROR_OPTIONS = { slots: { views: FixedChatView } }
+
+    const MIRROR_INPUT = {
+      variant: 'embedded',
+      phase: 'active',
+      hero: false,
+      onWorkspaceSelected: () => {},
+    }
+
     function Panel(props) {
       useStyles()
       const [tab, setTab] = useState('pipeline')
@@ -3769,8 +3792,12 @@ window.__ModuleLoader__.load({
 
       // 镜像栏只在打开且入口给到 renderFactorySlot 时挂载：收起即卸载，
       // 不留一个隐藏的空盒子占位，也不让会话在看不见时继续跑渲染。
-      // phase 传常量 active、hero 传 false：镜像要的是会话正文，不是首页。
-      const mirrorColumn = mirrorOpen && canMirror
+      //
+      // 整个元素用 useMemo 固定住：面板自己的状态一变（自动刷新、勾选账户、
+      // 切页签、操作台回报忙碌）就会整体重渲染，若每次都新建这个元素，React 会
+      // 认为子树要更新，把整棵会话树跟着重跑一遍。元素引用不变时 React 直接跳过
+      // 该子树，会话区只在会话本身变化时才渲染。
+      const mirrorColumn = useMemo(() => (mirrorOpen && canMirror
         ? h('div', { className: 'tl-mirror', 'data-mirror': 'open' },
           h('div', { className: 'tl-mirror-head' },
             h('span', { className: 'tl-mirror-t' }, t('mirrorOpen')),
@@ -3781,14 +3808,8 @@ window.__ModuleLoader__.load({
               'aria-label': t('mirrorClose'),
             }, h(CloseIcon, { size: 14 }))),
           h('div', { className: 'tl-mirror-body' },
-            renderFactorySlot('conversation.content', {
-              variant: 'embedded',
-              phase: 'active',
-              hero: false,
-              // hero 为 false 时工作区选择器不渲染，这个回调不会被调用
-              onWorkspaceSelected: () => {},
-            }, { slots: { views: FixedChatView } })))
-        : null
+            renderFactorySlot('conversation.content', MIRROR_INPUT, MIRROR_OPTIONS)))
+        : null), [mirrorOpen, canMirror, t, renderFactorySlot])
 
       return h('div', { className: 'tl-root' },
         h('div', { className: 'tl-col' },

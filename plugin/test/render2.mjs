@@ -474,11 +474,28 @@ await test('会话镜像：容器样式给足高度，左列不被挤', () => {
   // conversation.content 外层是 display:contents 不产盒子，它自己的 root 是
   // height:100%，所以镜像那一格必须显式带 min-height:0 + flex 链，否则空白。
   assert.match(src, /\.tl-mirror \{[^}]*min-height:0/, '.tl-mirror 缺 min-height:0')
+  assert.match(src, /\.tl-mirror-body \{[^}]*display:flex/, '.tl-mirror-body 不是 flex 列，会话正文拿不到高度')
   assert.match(src, /\.tl-mirror-body \{[^}]*flex:1 1 auto/, '.tl-mirror-body 缺 flex')
   assert.match(src, /\.tl-mirror-body \{[^}]*min-height:0/, '.tl-mirror-body 缺 min-height:0')
   assert.match(src, /\.tl-col \{[^}]*flex:1 1 auto/, '.tl-col 不占满剩余宽度')
-  // 镜像宽度按比例但设了上下限，窄面板下不会把看板压没
-  assert.match(src, /\.tl-mirror \{[^}]*width:clamp\(/, '镜像宽度没有上下限')
+  // 镜像宽度写死像素：百分比宽度叠 scrollbar-gutter 会让宽度随内容高度反复跳
+  assert.match(src, /\.tl-mirror \{[^}]*width:420px/, '镜像宽度没有定死')
+  assert.ok(!/\.tl-mirror \{[^}]*width:clamp\(/.test(src), '镜像宽度又回到随内容变化的写法')
+})
+
+await test('会话镜像：入参与局部 slot 是稳定引用，面板重渲染不重建会话树', () => {
+  // 每次渲染新建 inputProps / slots 对象，FactoryOutlet 收到的引用每帧都变，
+  // 整棵会话树跟着重跑。这里连开两次，比较两次拿到的引用必须是同一个。
+  const first = []
+  const second = []
+  renderWithMirror(true, first)
+  renderWithMirror(true, second)
+  assert.equal(first.length, 1)
+  assert.equal(second.length, 1)
+  assert.equal(first[0].inputProps, second[0].inputProps, 'inputProps 每次渲染都是新对象')
+  assert.equal(first[0].options, second[0].options, 'slots 每次渲染都是新对象')
+  // 镜像元素本身也要被 memo 住，否则面板状态一变就整棵子树重跑
+  assert.match(src, /const mirrorColumn = useMemo\(/, '镜像元素没有用 useMemo 固定')
 })
 
 await rm(home, { recursive: true, force: true })
