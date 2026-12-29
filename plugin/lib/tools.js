@@ -318,19 +318,29 @@ export function buildToolDefinitions(service) {
     {
       name: 'trade_lead_tune_scorecard',
       description:
-        'Read, preview or save one product line\'s scorecard weights and tier thresholds. Action "draft" returns '
-        + 'the current dimensions and thresholds. Action "preview" recomputes every already-scored account of that '
-        + 'line against the candidate values WITHOUT saving, and reports which accounts would change tier. Action '
-        + '"save" persists the change through the profile config editor and rescores. Dimension maxima must sum to '
-        + '100 and the A threshold must exceed B, so invalid candidates are rejected with the reason. Gate rules '
-        + 'are not editable here: changing what a gate checks is a product-logic change, not a tuning change.',
+        'Versioned scorecard tuning for one product line. A scorecard change is not live when saved: "save" '
+        + 'writes it as a draft version, so existing scores and tiers stay exactly as they are. "publish" makes a '
+        + 'draft the active version, mirrors it into the profile config and rescores that line, stamping every '
+        + 'account with evaluatedWith={profileVersionId, engineVersion, at} so a score can always be traced back '
+        + 'to the weights that produced it. The previously active version is retired in the same step and records '
+        + 'supersededBy. "retire" takes a version out of service without rescoring: already-scored accounts keep '
+        + 'pointing at it, and the line falls back to the scorecard in the profile config (no version id). '
+        + '"list" shows all versions per line with status, thresholds and whether the line is on config fallback. '
+        + '"rollback" republishes a past version by copying its snapshot into a fresh version, so the old record '
+        + 'keeps its retirement date instead of coming back to life. '
+        + '"preview" recomputes every scored account against a candidate WITHOUT saving and reports tier changes '
+        + 'plus the base version it compared against. "draft" reads the active scorecard. Dimension maxima must '
+        + 'sum to 100 and the A threshold must exceed B. Gate rules are not editable: changing what a gate checks '
+        + 'is a product-logic change, not a tuning change.',
       parameters: {
         type: 'object',
         properties: {
           action: {
             type: 'string',
-            enum: ['draft', 'preview', 'save'],
-            description: 'draft reads current values, preview computes impact without saving, save persists.',
+            enum: ['draft', 'preview', 'save', 'publish', 'retire', 'rollback', 'list'],
+            description: 'draft reads active values, preview computes impact, save writes a draft version, '
+              + 'publish activates a draft and rescores, retire deactivates a version, '
+              + 'rollback re-publishes a past version as a new one, list shows versions.',
           },
           productLine: { type: 'string', description: 'Product line key, for example SATA-SSD.' },
           weights: {
@@ -343,6 +353,12 @@ export function buildToolDefinitions(service) {
             additionalProperties: true,
             description: 'Candidate thresholds, for example {"A": 75, "B": 50}.',
           },
+          versionId: {
+            type: 'string',
+            description: 'Target version for publish, retire or rollback, for example SATA-SSD-v2. '
+              + 'Only draft versions can be published; rollback accepts any version except the active one.',
+          },
+          reason: { type: 'string', description: 'Why the version is being retired.' },
         },
         required: ['action', 'productLine'],
       },
@@ -355,6 +371,12 @@ export function buildToolDefinitions(service) {
         if (args.action === 'draft') return service.getScorecardDraft(args.productLine)
         if (args.action === 'preview') return service.previewScorecard(args.productLine, patch)
         if (args.action === 'save') return service.saveScorecard(args.productLine, patch)
+        if (args.action === 'publish') return service.publishProfileVersion(args.productLine, args.versionId)
+        if (args.action === 'retire') {
+          return service.retireProfileVersion(args.productLine, args.versionId, args.reason)
+        }
+        if (args.action === 'rollback') return service.rollbackProfileVersion(args.productLine, args.versionId)
+        if (args.action === 'list') return service.listProfileVersions(args.productLine)
         throw new Error(`未知 action：${args.action}`)
       },
     },

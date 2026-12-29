@@ -15,7 +15,12 @@ import {
   rowFingerprint, rowFingerprintBase,
 } from './model.js'
 import { scoreAccount } from './scoring.js'
-import { lineDictionaries, lineScorecard, buildPatchedScorecard } from './config.js'
+import { lineDictionaries, buildPatchedScorecard } from './config.js'
+import {
+  ENGINE_VERSION, snapshotScorecard, makeVersion, nextSeq, publishedOf, latestDraft,
+  resolveScorecard, resolveVersionId, makeEvaluatedWith,
+  ensureLegacyVersions, publishVersion, retireVersion, isMutable,
+} from './profile.js'
 import {
   createCrawlPlan, recordProbe, recordPage,
   summarizePlan, nextPendingWindow, crawlInstruction,
@@ -928,6 +933,9 @@ export class TradeLeadService {
   /**
    * 按产品线打分。每个账户用**自己所属产品线**的评分卡，不是全局配置。
    * 这样同一次打分里可以有 SSD 批和 RDIMM 批，各自用各自的七道门槛与维度。
+   *
+   * 评分卡来源是画像版本：有已发布版本就用版本快照，没有才退回配置文件。
+   * 每个账户打完分都记下 evaluatedWith，答出「这一分是按哪版权重算的」。
    */
   async scoreBatch(batchId) {
     return this.store.mutate((state) => {
@@ -937,15 +945,24 @@ export class TradeLeadService {
       }
       const summary = { A: 0, B: 0, C: 0, D: 0, scored: 0, skipped: [], byLine: {} }
 
+      // 先补版本记录再打分。顺序反过来会让「首次打分的这一批账户」的
+      // evaluatedWith.profileVersionId 是 null：版本是打完才建出来的，
+      // 那批分明明就是按它算的，却记成「配置文件兜底」，追溯链从头就断一节。
+      // 补出来的 v1 内容来自配置文件，与这次打分原本要用的卡完全一致，不改变任何分数。
+      this.applyLegacyVersions(state)
+
       for (const account of Object.values(state.accounts)) {
         if (batchId && account.batchId !== batchId) continue
 
         const lineKey = account.productLine || this.config.activeProductLine
-        const template = lineScorecard(this.config, lineKey)
+        // 每条线每次循环都解析一次，不做缓存：让落盘后的版本状态立刻生效，
+        // 缓存会让「发布完再重算」在同一个进程里读到上一次的结果。
+        const template = resolveScorecard(state, this.config, lineKey)
         if (!template) {
           summary.skipped.push({ accountId: account.id, name: account.name, reason: `产品线 ${lineKey} 没有评分卡` })
           continue
         }
+        const versionId = resolveVersionId(state, this.config, lineKey)
 
         const dicts = lineDictionaries(this.config, lineKey)
         // 这行拼接在 scoring.js 加了 descriptionText 归一之后已经冗余，留着无害：
@@ -956,7 +973,15 @@ export class TradeLeadService {
         // 层级变化留痕：旧 tier 存进 tierHistory，便于回溯「改造前是几层」
         if (account.tier && account.tier !== result.tier) {
           if (!Array.isArray(account.tierHistory)) account.tierHistory = []
-          account.tierHistory.push({ from: account.tier, to: result.tier, at: isoNow(), reason: result.tierReason })
+          // 版本 id 一起记进历史：只存理由文案的话，回看时能读到「总分 79 ≥ 75」，
+          // 却不知道当时 75 这个阈值属于哪一版，等于还是查不清。
+          account.tierHistory.push({
+            from: account.tier,
+            to: result.tier,
+            at: isoNow(),
+            reason: result.tierReason,
+            profileVersionId: versionId,
+          })
           if (account.tierHistory.length > 20) account.tierHistory = account.tierHistory.slice(-20)
         }
 
@@ -966,6 +991,7 @@ export class TradeLeadService {
         account.tierReason = result.tierReason
         account.fitDetail = result
         account.confidence = result.confidence
+        account.evaluatedWith = makeEvaluatedWith(versionId, isoNow())
 
         summary[result.tier] += 1
         summary.scored += 1
@@ -976,6 +1002,21 @@ export class TradeLeadService {
       }
       return summary
     })
+  }
+
+  /**
+   * 老库补版本记录。首次运行时把 config 里三条线的评分卡各存一份为 v1，
+   * 之后的调用是空操作。
+   *
+   * 只写版本记录，不回填账户的 evaluatedWith：存档的分数是历史事实，
+   * 强行给它们挂上「按 legacy-v1 算的」等于编造，因为那些分可能是在
+   * 权重被改过好几轮之后算出来的，而库里的 v1 只是迁移这一刻的配置。
+   */
+  applyLegacyVersions(state) {
+    const { versions, created } = ensureLegacyVersions(state, this.config, isoNow())
+    if (created.length === 0) return created
+    state.profileVersions = versions
+    return created
   }
 
   // ---------- S4 深挖：域名定位 / 邮箱验证 / 联系人收割 ----------
@@ -2362,6 +2403,15 @@ export class TradeLeadService {
         fitScore: account.fitScore ?? null,
         tier: account.tier || null,
         tierReason: account.tierReason || '',
+        // 这一分按哪版评分卡算的。界面据此区分「按老版权重算的」与「刚重算过」，
+        // 为 null 表示打分时还在配置文件兜底，属于兼容期的账。
+        evaluatedWith: account.evaluatedWith
+          ? {
+            profileVersionId: account.evaluatedWith.profileVersionId || null,
+            engineVersion: account.evaluatedWith.engineVersion || null,
+            at: account.evaluatedWith.at || null,
+          }
+          : null,
         confidence: account.confidence ?? null,
         nextAction: nextActionFor(account, { personalEmails, roleEmails, hasDecisionMaker, decisionMakerPending }),
         failReason: account.fitDetail?.blockedBy?.join(', ') || '',
@@ -2530,11 +2580,14 @@ export class TradeLeadService {
 
     const rules = {}
     for (const [key, bucket] of Object.entries(byLine)) {
-      const template = lineScorecard(this.config, key)
+      // 规则文案要与实际打分用的卡一致：有发布版本时用版本快照的阈值，
+      // 否则界面会显示「A ≥ 75」而账户实际是按版本里的 80 分层的。
+      const template = resolveScorecard(state, this.config, key)
       const t = template?.tierThresholds || this.config.scoring.tierThresholds
       const gateText = (template?.doubleGate || [])
         .map((g) => `${g.label} ≥ ${g.min}`)
         .join(' 且 ')
+      const published = this.publishedVersionOf(state, key)
       rules[key] = {
         label: this.config.productLines?.[key]?.label || key,
         A: `画像分 ≥ ${t.A}${gateText ? ` 且 ${gateText}` : ''} 且生产属性已核`,
@@ -2545,6 +2598,8 @@ export class TradeLeadService {
         // 待补证与待核是两件事：待核是生产属性要人去核，待补证是编码或描述还没采回来。
         // 分开报，否则「补材料」和「打电话核实」会混成同一个动作。
         needsEvidence: bucket.needsEvidence,
+        // 这一版面规则出自哪一版。为空表示还在用配置文件兜底，界面上要提示。
+        profileVersionId: published?.id || null,
         total: bucket.total,
       }
     }
@@ -2557,6 +2612,23 @@ export class TradeLeadService {
       total: accounts.length,
       byLine,
       rules,
+    }
+  }
+
+  /**
+   * 取某条线当前生效版本，供展示用；读不到或数据非法时返回 null。
+   *
+   * 和 profile.js 的 publishedOf 的区别是这里不抛：界面上少显示一个版本号，
+   * 总好过整张评分卡页签打不开。写路径（发布、打分）仍然走 publishedOf，
+   * 那里遇到两条 published 必须停下来。
+   */
+  publishedVersionOf(state, lineKey) {
+    const list = state?.profileVersions?.[lineKey]
+    if (!Array.isArray(list)) return null
+    try {
+      return publishedOf(list)
+    } catch {
+      return null
     }
   }
 
@@ -2862,16 +2934,40 @@ export class TradeLeadService {
 
   // ---------- 评分卡编辑（方案 B） ----------
 
-  /** 某条产品线当前生效的评分卡，供编辑界面拉初始值。 */
+  /**
+   * 某条产品线当前生效的评分卡，供编辑界面拉初始值。
+   *
+   * 「生效」指已发布版本，没有版本才退回配置文件。同时回传有没有未发布的
+   * 草稿：界面上要能看出「我已经改过但还没生效」，否则改完不发布会以为没保存上。
+   */
   async getScorecardDraft(lineKey) {
-    const template = lineScorecard(this.config, lineKey)
+    const state = await this.store.read()
+    const template = resolveScorecard(state, this.config, lineKey)
     if (!template) throw new Error(`产品线 ${lineKey} 没有评分卡`)
+    const published = this.publishedVersionOf(state, lineKey)
+    const draft = latestDraft(this.versionsOf(state, lineKey))
     return {
       productLine: lineKey,
       label: this.config.productLines?.[lineKey]?.label || lineKey,
       tierThresholds: template.tierThresholds,
       dimensions: template.dimensions.map((d) => ({ key: d.key, label: d.label, max: d.max, rule: d.rule })),
-      gates: template.gates.map((g) => ({ id: g.id, label: g.label, rule: g.rule || (g.manual ? 'manual' : ''), manual: Boolean(g.manual) })),
+      // unknownPolicy 一起回传：门槛三态之后它是评分卡的一部分，
+      // 不给出来界面就无从解释「为什么这家缺编码没落 D」。
+      gates: template.gates.map((g) => ({
+        id: g.id,
+        label: g.label,
+        rule: g.rule || (g.manual ? 'manual' : ''),
+        manual: Boolean(g.manual),
+        unknownPolicy: g.unknownPolicy || null,
+      })),
+      // 当前生效版本。为 null 时界面要提示「配置文件兜底，这一版没有版本号」。
+      profileVersionId: published?.id || null,
+      engineVersion: ENGINE_VERSION,
+      publishedAt: published?.publishedAt || null,
+      // 未发布的草稿：有就说明上次改完没发布。
+      pendingDraft: draft
+        ? { id: draft.id, seq: draft.seq, createdAt: draft.createdAt, note: draft.note || '' }
+        : null,
       editable: {
         // 门槛不支持在界面改（换门槛等于换产品逻辑），权重和阈值可以
         dimensions: true,
@@ -2881,17 +2977,27 @@ export class TradeLeadService {
     }
   }
 
+  /** 某条线的版本数组。读侧容错：形状不对当没有版本，不让界面打不开。 */
+  versionsOf(state, lineKey) {
+    const list = state?.profileVersions?.[lineKey]
+    return Array.isArray(list) ? list : []
+  }
+
   /**
    * 预览改动后的效果：不落盘，用候选评分卡重算这条线所有已打分的账户，
    * 返回分层变化。让用户先看到"改了会怎样"再决定是否保存。
+   *
+   * 基准是当前生效版本（或配置文件兜底），结果里带上基准版本 id：
+   * 不给的话「这次预览比的是哪一版」说不清，两个版本各预览一次数字无法对照。
    */
   async previewScorecard(lineKey, patch) {
-    const current = lineScorecard(this.config, lineKey)
+    const state = await this.store.read()
+    const current = resolveScorecard(state, this.config, lineKey)
     if (!current) throw new Error(`产品线 ${lineKey} 没有评分卡`)
     const built = buildPatchedScorecard(current, patch)
     if (built.errors.length > 0) return { errors: built.errors }
 
-    const state = await this.store.read()
+    const baseVersionId = resolveVersionId(state, this.config, lineKey)
     const dicts = lineDictionaries(this.config, lineKey)
     const scoring = {
       tierThresholds: built.template.tierThresholds,
@@ -2927,6 +3033,8 @@ export class TradeLeadService {
     return {
       errors: [],
       productLine: lineKey,
+      // 对比基准：这一轮预览是拿哪一版当参照算出来的变化
+      baseVersionId,
       scored,
       candidate: {
         tierThresholds: built.template.tierThresholds,
@@ -2978,9 +3086,18 @@ export class TradeLeadService {
     return { productLine: key, previous, changed, lines: this.productLines() }
   }
 
-  /** 保存评分卡改动：先校验、再走 Host 提供的落盘回调，最后重算这条线的所有账户。 */
+  /**
+   * 保存评分卡改动 → 存成草稿，不生效。
+   *
+   * 为什么不让保存直接生效：改了权重立刻重算全库，改错的代价是整库层级被覆盖
+   * 一遍，而 tierHistory 只留理由文案、没留当时的卡，事后想解释为什么掉层都做不到。
+   * 存成草稿之后，改权重变成可以反悔的事：先预览看影响，满意再发布。
+   *
+   * 旧行为（直接落配置并重算）挪到 publishProfileVersion 里。
+   */
   async saveScorecard(lineKey, patch) {
-    const current = lineScorecard(this.config, lineKey)
+    const state = await this.store.read()
+    const current = resolveScorecard(state, this.config, lineKey)
     if (!current) throw new Error(`产品线 ${lineKey} 没有评分卡`)
     const built = buildPatchedScorecard(current, patch)
     if (built.errors.length > 0) {
@@ -2988,17 +3105,231 @@ export class TradeLeadService {
       error.status = 400
       throw error
     }
+
+    const now = isoNow()
+    const saved = await this.store.mutate((draftState) => {
+      this.applyLegacyVersions(draftState)
+      const list = this.versionsOf(draftState, lineKey)
+      const version = makeVersion({
+        lineKey,
+        seq: nextSeq(list),
+        scorecard: built.template,
+        status: 'draft',
+        origin: 'created',
+        note: '由评分卡微调保存',
+        at: now,
+      })
+      draftState.profileVersions[lineKey] = [...list, version]
+      return { id: version.id, seq: version.seq, createdAt: version.createdAt }
+    })
+
+    // 明说没生效：界面拿这个字段提示，用户才不会以为分数已经变了。
+    return {
+      productLine: lineKey,
+      draft: saved,
+      scorecard: built.template,
+      published: false,
+      rescored: null,
+    }
+  }
+
+  /**
+   * 发布草稿：写进配置文件，再改版本状态，最后重算。
+   *
+   * 两处都写是刻意的。state 里的快照是历史存档，配置文件是重启后要恢复的当前值。
+   * 只写 state 的话，重启后新版本照样生效（版本优先），但配置文件还是旧卡，
+   * 长期不一致，去改配置文件的人会以为改动丢了。
+   *
+   * 顺序：先落盘配置，再改 state。配置失败时 state 里不能留下一个已发布版本，
+   * 否则重启后版本生效而配置文件是旧的，恰恰是最难查的那种不一致。
+   */
+  async publishProfileVersion(lineKey, versionId) {
+    const target = String(versionId || '').trim()
+    if (!target) {
+      const error = new Error('缺少 versionId')
+      error.status = 400
+      throw error
+    }
+    const state = await this.store.read()
+    const list = this.versionsOf(state, lineKey)
+    if (list.length === 0) {
+      const error = new Error(`产品线 ${lineKey} 没有任何画像版本`)
+      error.status = 404
+      throw error
+    }
+    const version = list.find((v) => v?.id === target)
+    if (!version) {
+      const error = new Error(`找不到版本：${target}`)
+      error.status = 404
+      throw error
+    }
+    if (!isMutable(version)) {
+      const error = new Error(`只有草稿能发布，${target} 当前是 ${version.status}`)
+      error.status = 400
+      throw error
+    }
     if (!this.scorecardSaver) {
       throw new Error('当前环境不支持保存配置（未接入 configEditor）')
     }
 
-    await this.scorecardSaver({ productLine: lineKey, scorecard: built.template })
-
-    // 配置改动会触发插件重启；这里同步更新内存里的配置，让返回前的重算用新值
+    const snapshot = snapshotScorecard(version.scorecard)
+    await this.scorecardSaver({ productLine: lineKey, scorecard: snapshot })
     if (this.config.productLines?.[lineKey]) {
-      this.config.productLines[lineKey].scorecard = built.template
+      this.config.productLines[lineKey].scorecard = snapshot
     }
+
+    const now = isoNow()
+    const published = await this.store.mutate((publishedState) => {
+      const current = this.versionsOf(publishedState, lineKey)
+      publishedState.profileVersions[lineKey] = publishVersion(current, target, now)
+      return publishedState.profileVersions[lineKey]
+    })
+
     const rescored = await this.scoreBatch()
-    return { productLine: lineKey, scorecard: built.template, rescored }
+    return {
+      productLine: lineKey,
+      versionId: target,
+      versions: published.map((v) => this.versionSummary(v)),
+      rescored,
+    }
+  }
+
+  /**
+   * 退休一个版本。退休后这条线若没有生效版本，打分退回配置文件兜底。
+   *
+   * 不删版本记录：账户上的 evaluatedWith 还指着它，删了那些分就再也查不到
+   * 按哪份卡算的。退休只是把它从「生效」变成「历史」。
+   *
+   * 也不重算：已打的分是历史事实，重算等于把它们抹成「按配置文件算的」，那条账反而失真。
+   */
+  async retireProfileVersion(lineKey, versionId, reason) {
+    const target = String(versionId || '').trim()
+    if (!target) {
+      const error = new Error('缺少 versionId')
+      error.status = 400
+      throw error
+    }
+    const now = isoNow()
+    const versions = await this.store.mutate((state) => {
+      const current = this.versionsOf(state, lineKey)
+      state.profileVersions[lineKey] = retireVersion(current, target, now)
+      return state.profileVersions[lineKey]
+    })
+    const published = this.publishedVersionOf({ profileVersions: { [lineKey]: versions } }, lineKey)
+    return {
+      productLine: lineKey,
+      versionId: target,
+      reason: String(reason || '').trim(),
+      retiredAt: now,
+      // 退休后是否还有生效版本，界面据此提示「已退回配置文件兜底」
+      activeVersionId: published?.id || null,
+      fallbackToConfig: !published,
+      versions: versions.map((v) => this.versionSummary(v)),
+    }
+  }
+
+  /** 列某条线或全部产品线的版本记录，给界面与 Agent 查历史。 */
+  async listProfileVersions(lineKey) {
+    const state = await this.store.read()
+    const keys = lineKey ? [lineKey] : Object.keys(this.config.productLines || {})
+    const lines = {}
+    for (const key of keys) {
+      const list = this.versionsOf(state, key)
+      const published = this.publishedVersionOf(state, key)
+      lines[key] = {
+        label: this.config.productLines?.[key]?.label || key,
+        activeVersionId: published?.id || null,
+        // 没有生效版本时明确标出来：此时打分走配置文件兜底，分上没有版本号
+        fallbackToConfig: !published,
+        versions: list
+          .slice()
+          .sort((a, b) => (Number(b?.seq) || 0) - (Number(a?.seq) || 0))
+          .map((v) => this.versionSummary(v)),
+      }
+    }
+    return { lines, engineVersion: ENGINE_VERSION }
+  }
+
+  /**
+   * 回滚到某个历史版本：把它的评分卡快照复制成一条新草稿并立即发布。
+   *
+   * 为什么不直接把旧版本改回 published：published 一旦被账户引用就是历史证据，
+   * 把它改回生效状态会让「什么时候退休的、什么时候又回来了」这段历史消失，
+   * 同一份记录的 retiredAt 也要被抹掉。复制成新版本（seq 递增，note 记下来源）
+   * 之后，v1 仍然是「2026-12-28 退休」，v5 是「2027-01-09 从 v1 回滚」，
+   * 两条都在，账能对上。
+   *
+   * 回滚之后照常重算这条线，账户的 evaluatedWith 指向新版本号。
+   */
+  async rollbackProfileVersion(lineKey, versionId) {
+    const target = String(versionId || '').trim()
+    if (!target) {
+      const error = new Error('缺少 versionId')
+      error.status = 400
+      throw error
+    }
+    const state = await this.store.read()
+    const list = this.versionsOf(state, lineKey)
+    const source = list.find((v) => v?.id === target)
+    if (!source) {
+      const error = new Error(`找不到版本：${target}`)
+      error.status = 404
+      throw error
+    }
+    if (!source.scorecard) {
+      const error = new Error(`版本 ${target} 没有评分卡快照，无法回滚`)
+      error.status = 400
+      throw error
+    }
+    // 回滚到当前已生效的那一版是无意义操作，直接挡掉，免得库里多一条
+    // 「从 v3 回滚」的新版本把版本号虚增。
+    const active = this.publishedVersionOf(state, lineKey)
+    if (active && active.id === target) {
+      const error = new Error(`${target} 已经是生效版本，不需要回滚`)
+      error.status = 400
+      throw error
+    }
+
+    const now = isoNow()
+    const created = await this.store.mutate((rollbackState) => {
+      this.applyLegacyVersions(rollbackState)
+      const current = this.versionsOf(rollbackState, lineKey)
+      const version = makeVersion({
+        lineKey,
+        seq: nextSeq(current),
+        scorecard: source.scorecard,
+        status: 'draft',
+        origin: 'created',
+        note: `回滚自 ${target}`,
+        at: now,
+      })
+      rollbackState.profileVersions[lineKey] = [...current, version]
+      return version.id
+    })
+    // 建完草稿立刻走正常发布路径：发布只认 draft，这里造的就是 draft，
+    // 复制一份发布逻辑会让「发布时要重算」这件事有两处实现。
+    const result = await this.publishProfileVersion(lineKey, created)
+    return { ...result, rolledBackFrom: target }
+  }
+
+  /** 版本记录 → 界面要的摘要。不带 scorecard 全文，列表页用不着那么多数据。 */
+  versionSummary(version) {
+    if (!version || typeof version !== 'object') return null
+    const dims = version.scorecard?.dimensions
+    return {
+      id: version.id,
+      seq: version.seq,
+      status: version.status,
+      origin: version.origin || 'created',
+      note: version.note || '',
+      createdAt: version.createdAt || null,
+      publishedAt: version.publishedAt || null,
+      retiredAt: version.retiredAt || null,
+      supersededBy: version.supersededBy || null,
+      tierThresholds: version.scorecard?.tierThresholds || null,
+      totalMax: Array.isArray(dims)
+        ? dims.reduce((sum, d) => sum + (Number(d?.max) || 0), 0)
+        : null,
+    }
   }
 }

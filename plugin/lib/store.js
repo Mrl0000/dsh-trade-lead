@@ -40,6 +40,10 @@ export function emptyState() {
     batches: {},
     accounts: {},
     contacts: {},
+    // 画像版本：每条产品线一个数组，存评分卡的历史快照。
+    // 放 state 不放配置文件，理由见 profile.js：改权重不该触发插件重启，
+    // 而且账户上只存版本 id，版本必须和账户活在同一份数据里才能一起备份、一起回退。
+    profileVersions: {},
     touches: {},
     stageLogs: [],
     settings: {},
@@ -58,6 +62,13 @@ function migrate(state) {
   if (!Array.isArray(merged.stageLogs)) merged.stageLogs = []
   if (!merged.cursor || typeof merged.cursor !== 'object') merged.cursor = base.cursor
   if (!merged.settings || typeof merged.settings !== 'object') merged.settings = {}
+  // 画像版本是后加的键。老库没有这一项，写空对象而不是留 undefined：
+  // 上层的 resolveScorecard 会把「没有版本」当兼容期兜底，但那是它的判断，
+  // 存储层只保证形状对。脏值（数组、字符串）同样归空对象，不去猜原意。
+  if (!merged.profileVersions || typeof merged.profileVersions !== 'object'
+    || Array.isArray(merged.profileVersions)) {
+    merged.profileVersions = {}
+  }
   // 开发状态是后加的字段：存量账户补默认值，不能让界面显示 undefined。
   // 先判空再判成员，脏值（改过 state 或换过枚举）一律归 new，不做猜测映射。
   for (const account of Object.values(merged.accounts)) {

@@ -176,6 +176,13 @@ await test('四层池：A/B/C/D 四个池都在，且规则文案齐全', () => 
   // 待补证与待核要分开报：前者是材料没采回来，后者是属性要人去核实，动作不同
   assert.equal(typeof scorecard.rules['SATA-SSD'].needsEvidence, 'number', '按线统计缺待补证计数')
   assert.equal(typeof scorecard.byLine['SATA-SSD'].needsEvidence, 'number', 'byLine 缺待补证计数')
+  // 规则文案与打分必须出自同一版：界面写着「A ≥ 75」而账户按版本里的 80 分层，
+  // 用户会以为分数算错了。没有生效版本时这里是 null，表示配置文件兜底。
+  assert.equal(typeof scorecard.rules['SATA-SSD'], 'object')
+  assert.ok(
+    'profileVersionId' in scorecard.rules['SATA-SSD'],
+    '规则文案要标出出自哪一版',
+  )
 })
 
 await test('四层池：池里账户数与 counts 一致，且每个账户都有落层理由', () => {

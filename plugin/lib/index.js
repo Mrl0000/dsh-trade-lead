@@ -197,6 +197,30 @@ export function apply(ctx, rawConfig) {
         return
       }
 
+      if (method === 'GET' && path === '/profile-versions') {
+        const line = url.searchParams.get('line') || undefined
+        json(res, 200, { ok: true, ...(await service.listProfileVersions(line)) })
+        return
+      }
+
+      if (method === 'POST' && path === '/profile-version-publish') {
+        const body = await readBody(req)
+        json(res, 200, { ok: true, ...(await service.publishProfileVersion(body.productLine, body.versionId)) })
+        return
+      }
+
+      if (method === 'POST' && path === '/profile-version-retire') {
+        const body = await readBody(req)
+        json(res, 200, { ok: true, ...(await service.retireProfileVersion(body.productLine, body.versionId, body.reason)) })
+        return
+      }
+
+      if (method === 'POST' && path === '/profile-version-rollback') {
+        const body = await readBody(req)
+        json(res, 200, { ok: true, ...(await service.rollbackProfileVersion(body.productLine, body.versionId)) })
+        return
+      }
+
       if (method === 'GET' && path === '/rules') {
         const category = url.searchParams.get('category') || undefined
         json(res, 200, { ok: true, ...(await service.rulebook({ category })) })

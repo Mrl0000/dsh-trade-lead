@@ -180,17 +180,42 @@ window.__ModuleLoader__.load({
         tuneOpen: '调整评分卡权重…',
         tuneTitle: '评分卡微调',
         tuneClose: '收起',
-        tuneHint: '只改维度和阈值；门槛规则改了等于换产品逻辑，不在这里改。改动先预览、再保存。',
+        tuneHint: '只改维度和阈值；门槛规则改了等于换产品逻辑，不在这里改。保存只是存成草稿，不生效也不重算；发布之后这条线的账户才会按新版重算。',
         dimension: '维度',
         current: '当前',
         newMax: '改为',
         sumLabel: '合计',
         previewBtn: '预览影响',
-        saveBtn: '保存并重算',
-        mustPreview: '先预览才能保存',
+        saveBtn: '存为草稿',
+        publishBtn: '发布并重算',
+        retireBtn: '退休此版本',
+        rollbackBtn: '回滚到此版本',
+        mustPreview: '先预览才能存草稿',
         previewDone: '预览完成',
         accountsScored: '家已打分账户参与计算',
-        savedHint: '已保存，正在按新权重重算这条线的所有账户',
+        savedHint: '已存为草稿，尚未生效。发布之后这条线的账户才会按新版重算。',
+        publishedHint: '已发布，正在按新权重重算这条线的所有账户',
+        retiredHint: '已退休。这条线退回配置文件兜底，已打的分不改。',
+        rolledBackHint: '已回滚并发布为新版本，正在重算这条线',
+        activeVersion: '生效版本',
+        noVersion: '配置文件兜底（分上没有版本号）',
+        pendingDraft: '未发布草稿',
+        versionsTitle: '版本历史',
+        versionsHint: '发布过的版本权重不可改，要改只能新建草稿。已打的分记着当时用的版本，改权重不会追溯改写。',
+        statusDraft: '草稿',
+        statusPublished: '生效中',
+        statusRetired: '已退休',
+        engineVersion: '引擎口径',
+        versionTotalMax: '满分',
+        supersededBy: '被替换为',
+        fallbackConfig: '配置文件兜底',
+        retireReason: '退休原因（可留空）',
+        confirmPublish: '发布后这条线所有账户会按新版重算，确认发布？',
+        confirmRetire: '退休后这条线退回配置文件兜底，确认退休？',
+        confirmRollback: '回滚会把这一版复制成新版本并立即发布，这条线会按它重算，确认回滚？',
+        actions: '操作',
+        savedAt: '时间',
+        statusCol: '状态',
         impactTitle: '分层变化',
         noMove: '没有账户改变分层',
         tunerSaved: '已保存',
@@ -287,6 +312,8 @@ window.__ModuleLoader__.load({
         leadTabSource: '来源',
         leadProfile: '画像与层级',
         leadTierBasis: '判定依据',
+        leadEvaluatedWith: '评分版本',
+        leadNoVersion: '配置文件兜底（无版本号）',
         leadReach: '联系能力',
         leadContacts: '联系人',
         leadDmConfirmed: '已确认拍板',
@@ -472,17 +499,42 @@ window.__ModuleLoader__.load({
         tuneOpen: 'Adjust scorecard weights…',
         tuneTitle: 'Scorecard tuning',
         tuneClose: 'Close',
-        tuneHint: 'Only dimension maxima and thresholds are editable here. Changing what a gate checks is a product-logic change. Preview first, then save.',
+        tuneHint: 'Only dimension maxima and thresholds are editable here. Changing what a gate checks is a product-logic change. Saving only writes a draft: nothing is rescored until you publish.',
         dimension: 'Dimension',
         current: 'Current',
         newMax: 'New max',
         sumLabel: 'Total',
         previewBtn: 'Preview impact',
-        saveBtn: 'Save and rescore',
-        mustPreview: 'Preview before saving',
+        saveBtn: 'Save as draft',
+        publishBtn: 'Publish and rescore',
+        retireBtn: 'Retire this version',
+        rollbackBtn: 'Roll back to this version',
+        mustPreview: 'Preview before saving a draft',
         previewDone: 'Preview ready',
         accountsScored: 'scored accounts included',
-        savedHint: 'Saved; rescoring every account of this line with the new weights',
+        savedHint: 'Saved as a draft. Not in effect yet; publish it to rescore this line.',
+        publishedHint: 'Published; rescoring every account of this line with the new weights',
+        retiredHint: 'Retired. This line falls back to the config scorecard; existing scores unchanged.',
+        rolledBackHint: 'Rolled back and published as a new version; rescoring this line',
+        activeVersion: 'Active version',
+        noVersion: 'Config fallback (scores carry no version id)',
+        pendingDraft: 'Unpublished draft',
+        versionsTitle: 'Version history',
+        versionsHint: 'A published version is immutable; changing weights means creating a new draft. Existing scores keep the version they were computed with.',
+        statusDraft: 'draft',
+        statusPublished: 'active',
+        statusRetired: 'retired',
+        engineVersion: 'Engine',
+        versionTotalMax: 'Total max',
+        supersededBy: 'Replaced by',
+        fallbackConfig: 'Config fallback',
+        retireReason: 'Retire reason (optional)',
+        confirmPublish: 'Publishing rescores every account on this line. Continue?',
+        confirmRetire: 'Retiring falls back to the config scorecard. Continue?',
+        confirmRollback: 'Rolling back copies this version into a new one and publishes it, rescoring the line. Continue?',
+        actions: 'Actions',
+        savedAt: 'When',
+        statusCol: 'Status',
         impactTitle: 'Tier changes',
         noMove: 'No account changes tier',
         tunerSaved: 'Saved',
@@ -578,6 +630,8 @@ window.__ModuleLoader__.load({
         leadTabSource: 'Source',
         leadProfile: 'Fit and tier',
         leadTierBasis: 'Basis',
+        leadEvaluatedWith: 'Scored with',
+        leadNoVersion: 'config fallback (no version id)',
         leadReach: 'Reachability',
         leadContacts: 'Contacts',
         leadDmConfirmed: 'Confirmed deciders',
@@ -1240,10 +1294,34 @@ window.__ModuleLoader__.load({
       const [weights, setWeights] = useState({})
       const [thresholds, setThresholds] = useState({ A: 75, B: 60, C: 45 })
       const [preview, setPreview] = useState(null)
+      const [versions, setVersions] = useState(null)
+      const [retireNote, setRetireNote] = useState('')
       const [message, setMessage] = useState(null)
       const [busy, setBusy] = useState(false)
+      // 版本列表要能在保存草稿后单独重拉，用一个计数触发 effect。
+      const [versionTick, setVersionTick] = useState(0)
 
       const activeLine = line || (lines[0] ? lines[0].key : '')
+
+      // 把评分卡拉进界面状态。发布、回滚、首次打开都要做同一件事，
+      // 三处各写一遍的话，哪天改了其中一个字段就会有一处停留在旧值上。
+      const applyDraft = (next) => {
+        setDraft(next)
+        const w = {}
+        for (const d of next.dimensions || []) w[d.key] = d.max
+        setWeights(w)
+        setThresholds({
+          A: next.tierThresholds?.A ?? 75,
+          B: next.tierThresholds?.B ?? 60,
+          C: next.tierThresholds?.C ?? 45,
+        })
+      }
+
+      // 生效卡换版之后重读一次。失败不打断：版本列表已经刷新了，
+      // 界面上少一步重读不该弹一个错误盖掉「发布成功」的提示。
+      const reloadDraft = () => get(`/scorecard-draft?line=${encodeURIComponent(activeLine)}`)
+        .then((res) => applyDraft(res.draft))
+        .catch(() => {})
 
       // 打开或换线时拉草稿
       useEffect(() => {
@@ -1254,26 +1332,32 @@ window.__ModuleLoader__.load({
         get(`/scorecard-draft?line=${encodeURIComponent(activeLine)}`)
           .then((body) => {
             if (abandoned) return
-            setDraft(body.draft)
-            const w = {}
-            for (const d of body.draft.dimensions) w[d.key] = d.max
-            setWeights(w)
-            setThresholds({
-              A: body.draft.tierThresholds?.A ?? 75,
-              B: body.draft.tierThresholds?.B ?? 60,
-              C: body.draft.tierThresholds?.C ?? 45,
-            })
+            applyDraft(body.draft)
           })
           .catch((e) => { if (!abandoned) setMessage({ tone: 'err', text: e.message }) })
         return () => { abandoned = true }
       }, [open, activeLine])
+
+      // 版本历史单独拉：草稿里只有「当前生效」和「待发布」，历史要另一条路由。
+      useEffect(() => {
+        if (!open || !activeLine) return
+        let abandoned = false
+        get(`/profile-versions?line=${encodeURIComponent(activeLine)}`)
+          .then((body) => {
+            if (!abandoned) setVersions(body.lines?.[activeLine] || null)
+          })
+          .catch(() => { if (!abandoned) setVersions(null) })
+        return () => { abandoned = true }
+      }, [open, activeLine, versionTick])
 
       const total = draft
         ? draft.dimensions.reduce((s, d) => s + (Number(weights[d.key]) || 0), 0)
         : 0
       const totalOk = total === 100
 
-      const post = async (path, onOk) => {
+      // 一次性把写请求收在一处：POST 的载荷形状不同（改卡 / 发布 / 退休），
+      // 但错误处理与 busy 收尾完全一样，分开写三份只会三份走偏。
+      const submit = async (path, payload, onOk) => {
         if (!draft) return
         setBusy(true)
         setMessage(null)
@@ -1281,10 +1365,7 @@ window.__ModuleLoader__.load({
           const res = await fetch(`${API}${path}`, {
             method: 'POST',
             headers: { 'content-type': 'application/json', accept: 'application/json' },
-            body: JSON.stringify({
-              productLine: activeLine,
-              patch: { weights, tierThresholds: thresholds },
-            }),
+            body: JSON.stringify({ productLine: activeLine, ...payload }),
           })
           const body = await res.json().catch(() => ({}))
           if (!res.ok || body.ok === false) throw new Error(body.error || `HTTP ${res.status}`)
@@ -1295,6 +1376,12 @@ window.__ModuleLoader__.load({
           setBusy(false)
         }
       }
+
+      const post = (path, onOk) => submit(
+        path,
+        { patch: { weights, tierThresholds: thresholds } },
+        onOk,
+      )
 
       const doPreview = () => post('/scorecard-preview', (body) => {
         if (body.errors && body.errors.length > 0) {
@@ -1309,8 +1396,49 @@ window.__ModuleLoader__.load({
       const doSave = () => post('/scorecard-save', (body) => {
         setMessage({ tone: 'ok', text: t('savedHint') })
         setPreview(null)
+        // 草稿的 id 变了，版本表要重拉，否则「存了但列表里看不到」
+        setVersionTick((n) => n + 1)
+        setDraft((prev) => (prev ? { ...prev, pendingDraft: body.draft || null } : prev))
         if (onChanged) onChanged()
       })
+
+      const doPublish = (versionId) => {
+        if (typeof window !== 'undefined' && !window.confirm(t('confirmPublish'))) return
+        submit('/profile-version-publish', { versionId }, () => {
+          setMessage({ tone: 'ok', text: t('publishedHint') })
+          setPreview(null)
+          setVersionTick((n) => n + 1)
+          // 生效卡换了一版，维度和阈值都要重读，否则界面还停在旧值上
+          reloadDraft()
+          if (onChanged) onChanged()
+        })
+      }
+
+      const doRetire = (versionId) => {
+        if (typeof window !== 'undefined' && !window.confirm(t('confirmRetire'))) return
+        submit('/profile-version-retire', { versionId, reason: retireNote }, () => {
+          setMessage({ tone: 'ok', text: t('retiredHint') })
+          setRetireNote('')
+          setVersionTick((n) => n + 1)
+          if (onChanged) onChanged()
+        })
+      }
+
+      // 回滚 = 把旧版本的卡复制成新版本再发布。旧记录保持退休状态，
+      // 界面上会多出一行「回滚自 xxx」，两份记录都在。
+      const doRollback = (versionId) => {
+        if (typeof window !== 'undefined' && !window.confirm(t('confirmRollback'))) return
+        submit('/profile-version-rollback', { versionId }, (body) => {
+          setMessage({
+            tone: 'ok',
+            text: `${t('rolledBackHint')}（${t('activeVersion')} ${body.versionId}）`,
+          })
+          setPreview(null)
+          setVersionTick((n) => n + 1)
+          reloadDraft()
+          if (onChanged) onChanged()
+        })
+      }
 
       if (!open) {
         return h('div', { className: 'tl-section' },
@@ -1324,6 +1452,22 @@ window.__ModuleLoader__.load({
           h('button', { className: 'tl-btn', onClick: () => setOpen(false) }, t('tuneClose'))),
 
         h('div', { className: 'tl-card-x', style: { marginTop: 0, marginBottom: 10 } }, t('tuneHint')),
+
+        // 当前生效版本与待发布草稿分两行显示。合成一行的话，「改过但没发布」
+        // 这种状态就看不出来，改完不发布会以为已经生效了。
+        h('div', { className: 'tl-toolbar', style: { marginBottom: 8 } },
+          h('span', { className: 'tl-field' },
+            h('span', null, t('activeVersion')),
+            h('b', { className: 'tl-mono' },
+              draft && draft.profileVersionId ? draft.profileVersionId : t('noVersion'))),
+          draft && draft.engineVersion
+            ? h('span', { className: 'tl-card-x', style: { margin: 0 } },
+              `${t('engineVersion')} ${draft.engineVersion}`)
+            : null,
+          draft && draft.pendingDraft
+            ? h('span', { className: 'tl-field', 'data-bad': 'true' },
+              `${t('pendingDraft')} ${draft.pendingDraft.id}`)
+            : null),
 
         h('div', { className: 'tl-toolbar' },
           h('label', { className: 'tl-field' },
@@ -1399,7 +1543,80 @@ window.__ModuleLoader__.load({
           h('button', {
             className: 'tl-btn', disabled: busy || !totalOk || !preview, onClick: doSave,
           }, t('saveBtn')),
+          // 发布按钮直接给当前草稿：草稿是刚存下的那一版，
+          // 让用户先去历史表里再点一次，是把两步并成一步的地方又拆开。
+          draft && draft.pendingDraft
+            ? h('button', {
+              className: 'tl-btn',
+              disabled: busy,
+              onClick: () => doPublish(draft.pendingDraft.id),
+            }, t('publishBtn'))
+            : null,
           h('span', { className: 'tl-card-x', style: { margin: 0 } }, t('mustPreview'))),
+
+        // 版本历史。草稿可以发布，生效中的可以退休，已退休的可以回滚
+        // （回滚造一条新版本，不复活旧记录）。
+        versions
+          ? h('div', { className: 'tl-section', style: { marginTop: 12 } },
+            h('div', { className: 'tl-section-t' }, t('versionsTitle')),
+            h('div', { className: 'tl-card-x', style: { marginBottom: 8 } }, t('versionsHint')),
+            h('table', { className: 'tl-table' },
+              h('thead', null, h('tr', null,
+                h('th', { scope: 'col' }, t('versionsTitle')),
+                h('th', { scope: 'col' }, t('statusCol')),
+                h('th', { scope: 'col' }, t('threshold')),
+                h('th', { scope: 'col' }, t('versionTotalMax')),
+                h('th', { scope: 'col' }, t('savedAt')),
+                h('th', { scope: 'col' }, t('actions')))),
+              h('tbody', null, versions.versions.map((v) => h('tr', { key: v.id },
+                h('td', null,
+                  h('span', { className: 'tl-mono' }, v.id),
+                  v.origin === 'legacy'
+                    ? h('span', { className: 'tl-card-x', style: { marginLeft: 6 } }, 'legacy')
+                    : null,
+                  v.note ? h('div', { className: 'tl-card-x' }, v.note) : null,
+                  v.supersededBy
+                    ? h('div', { className: 'tl-card-x' }, `${t('supersededBy')} ${v.supersededBy}`)
+                    : null),
+                h('td', null,
+                  h('span', {
+                    className: v.status === 'published' ? 'tl-ok' : 'tl-card-x',
+                  }, t(`status${v.status.charAt(0).toUpperCase()}${v.status.slice(1)}`))),
+                h('td', { className: 'tl-mono' },
+                  v.tierThresholds
+                    ? `A${v.tierThresholds.A}/B${v.tierThresholds.B}/C${v.tierThresholds.C}`
+                    : '—'),
+                h('td', { className: 'tl-mono' }, v.totalMax === null ? '—' : String(v.totalMax)),
+                h('td', { className: 'tl-mono', style: { fontSize: 11 } },
+                  (v.publishedAt || v.createdAt || '').slice(0, 16).replace('T', ' ')),
+                h('td', null,
+                  v.status === 'draft'
+                    ? h('button', {
+                      className: 'tl-btn', disabled: busy, onClick: () => doPublish(v.id),
+                    }, t('publishBtn'))
+                    : null,
+                  v.status === 'published'
+                    ? h('button', {
+                      className: 'tl-btn', disabled: busy, onClick: () => doRetire(v.id),
+                    }, t('retireBtn'))
+                    : null,
+                  // 已退休的可以回滚：回滚造一条新版本，不复活旧记录
+                  v.status === 'retired'
+                    ? h('button', {
+                      className: 'tl-btn', disabled: busy, onClick: () => doRollback(v.id),
+                    }, t('rollbackBtn'))
+                    : null)))))
+            ,
+            // 退休原因可留空。留空也允许：写不出原因的时候强行要求填，
+            // 只会得到一堆「不需要了」。
+            h('input', {
+              className: 'tl-input',
+              style: { marginTop: 8 },
+              placeholder: t('retireReason'),
+              value: retireNote,
+              onChange: (e) => setRetireNote(e.target.value),
+            }))
+          : null,
 
         preview
           ? h('div', { className: 'tl-section' },
@@ -1909,6 +2126,14 @@ window.__ModuleLoader__.load({
             h('div', { className: 'tl-lead-dots' }, dots)),
           account.tierReason
             ? h('div', { className: 'tl-lead-note' }, `${t('leadTierBasis')}：${account.tierReason}`)
+            : null,
+          // 这一分按哪版评分卡算的。不显示的话，改过权重之后看到旧分数
+          // 无法判断是「还没重算」还是「算错了」。
+          account.fitScore !== null && account.fitScore !== undefined
+            ? h('div', { className: 'tl-lead-note' },
+              `${t('leadEvaluatedWith')}：${account.evaluatedWith?.profileVersionId
+                || t('leadNoVersion')}${account.evaluatedWith?.engineVersion
+                ? ` · ${account.evaluatedWith.engineVersion}` : ''}`)
             : null,
           account.fitDetail
             ? h('div', null, account.fitDetail.parts.map((part) => h('div', { key: part.key },

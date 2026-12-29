@@ -97,6 +97,33 @@ await test('/dev-status 是独立 POST 路由，不混进 /stage', async () => {
   assert.ok(stageAt > 0 && statusAt > 0 && stageAt !== statusAt, '/stage 与 /dev-status 指向同一分支')
 })
 
+await test('画像版本四条路由都在，且都走 service 而不是直写 state', async () => {
+  const source = await readFile(new URL('../lib/index.js', import.meta.url), 'utf8')
+  const routes = [
+    ['/profile-versions', 'service.listProfileVersions'],
+    ['/profile-version-publish', 'service.publishProfileVersion'],
+    ['/profile-version-retire', 'service.retireProfileVersion'],
+    ['/profile-version-rollback', 'service.rollbackProfileVersion'],
+  ]
+  for (const [path, call] of routes) {
+    assert.ok(source.includes(`'${path}'`), `index.js 里找不到路由 ${path}`)
+    assert.ok(source.includes(call), `${path} 没调用 ${call}`)
+  }
+  // 保存评分卡在 M2 之后只写草稿，不再直接落配置：路由不能接 configEditor 那条老回调
+  assert.ok(source.includes('service.saveScorecard('), '/scorecard-save 未接到 saveScorecard')
+})
+
+await test('评分卡工具的动作覆盖草稿、发布、退休、回滚、列表', () => {
+  const tool = tools.find((t) => t.name === 'trade_lead_tune_scorecard')
+  assert.ok(tool, '缺 trade_lead_tune_scorecard')
+  const actions = tool.parameters.properties.action.enum
+  for (const action of ['draft', 'preview', 'save', 'publish', 'retire', 'rollback', 'list']) {
+    assert.ok(actions.includes(action), `action 缺少 ${action}`)
+  }
+  // versionId 是发布/退休/回滚的唯一标识，缺它这几个动作都点不动
+  assert.ok(tool.parameters.properties.versionId, '参数缺 versionId')
+})
+
 await test('注册了 25 个 Agent 工具', () => {
   const names = tools.map((t) => t.name)
   assert.deepEqual(names, [

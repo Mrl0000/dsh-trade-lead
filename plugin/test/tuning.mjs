@@ -165,20 +165,53 @@ await test('预览：非法改动返回 errors 而不是抛异常', async () => 
   }
 })
 
-await test('保存：没有接入 configEditor 时明确失败，不假装成功', async () => {
+// 造一组「已经打过分、已经写好 legacy v1」的账户，后面几条用例共用这个起点。
+const seedScored = async (service, patch = {}) => {
+  const batch = await service.createBatch({ name: 't', productLine: 'SATA-SSD', country: 'MY', ...patch })
+  await service.importRows(batch.id, [{
+    name: 'Buyer Sdn Bhd', domain: 'buyer.example', hsCode: '85235111',
+    description: 'SATA SOLID STATE DRIVE', shipmentCount: 18, daysSinceLastShipment: 20, supplierCount: 4,
+  }])
+  await service.store.mutate((s) => {
+    for (const a of Object.values(s.accounts)) { a.productionVerified = true; a.entityNature = 'terminal' }
+  })
+  await service.scoreBatch(batch.id)
+  return batch
+}
+
+await test('保存：存成草稿，不生效、不重算，也不需要 configEditor', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'sc-save-'))
   try {
-    const service = await makeService(dir) // 不传 saveScorecard
-    await assert.rejects(
-      () => service.saveScorecard('SATA-SSD', { weights: { categoryStrength: 20, scaleActivity: 35 } }),
-      /不支持保存配置/,
-    )
+    // 不传 saveScorecard：草稿不进配置文件，所以这一步不该依赖它
+    const service = await makeService(dir)
+    const batch = await seedScored(service)
+    const before = await service.state()
+    const beforeTier = Object.values(before.accounts).find((a) => a.batchId === batch.id).tier
+
+    const result = await service.saveScorecard('SATA-SSD', {
+      weights: { categoryStrength: 20, scaleActivity: 35 },
+      tierThresholds: { A: 80, B: 55 },
+    })
+    assert.equal(result.published, false, '保存不该直接生效')
+    assert.equal(result.rescored, null, '草稿不该触发重算')
+    assert.ok(result.draft && result.draft.id, '应返回草稿版本 id')
+
+    // 关键：分层与配置文件都还是原样
+    const after = await service.state()
+    const afterTier = Object.values(after.accounts).find((a) => a.batchId === batch.id).tier
+    assert.equal(afterTier, beforeTier, '草稿不该改变账户分层')
+    assert.equal(lineScorecard(service.config, 'SATA-SSD').tierThresholds.A, 75, '草稿不该写进配置文件')
+
+    // 草稿本身要读得到，否则发布了也没法引用
+    const draft = await service.getScorecardDraft('SATA-SSD')
+    assert.equal(draft.pendingDraft.id, result.draft.id, '草稿未出现在待发布提示里')
+    assert.equal(draft.profileVersionId, 'SATA-SSD-v1', '生效版本应仍是迁移来的 v1')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
 })
 
-await test('保存：非法改动被校验拦下，不调用落盘回调', async () => {
+await test('保存：非法改动被校验拦下，不留草稿', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'sc-save2-'))
   try {
     let called = 0
@@ -188,54 +221,242 @@ await test('保存：非法改动被校验拦下，不调用落盘回调', async
       /必须大于/,
     )
     assert.equal(called, 0, '校验失败不该触发落盘')
+    const list = await service.listProfileVersions('SATA-SSD')
+    assert.equal(list.lines['SATA-SSD'].versions.length, 0, '校验失败不该留下草稿')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
 })
 
-await test('保存：合法改动走回调并重算', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'sc-save3-'))
+await test('发布：写进配置文件、重算、账户记下新版本', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-pub-'))
   try {
     const saved = []
     const service = await makeService(dir, { saveScorecard: async (patch) => { saved.push(patch) } })
+    const batch = await seedScored(service)
 
-    const batch = await service.createBatch({ name: 't', productLine: 'SATA-SSD', country: 'MY' })
-    await service.importRows(batch.id, [{
-      name: 'Buyer Sdn Bhd', domain: 'buyer.example', hsCode: '85235111',
-      description: 'SATA SOLID STATE DRIVE', shipmentCount: 18, daysSinceLastShipment: 20, supplierCount: 4,
-    }])
-    await service.store.mutate((s) => {
-      for (const a of Object.values(s.accounts)) { a.productionVerified = true; a.entityNature = 'terminal' }
-    })
-    await service.scoreBatch(batch.id)
+    const draft = await service.saveScorecard('SATA-SSD', { tierThresholds: { A: 80, B: 55 } })
+    assert.equal(saved.length, 0, '存草稿不该写配置文件')
 
-    const result = await service.saveScorecard('SATA-SSD', {
-      weights: { categoryStrength: 20, scaleActivity: 35 },
-      tierThresholds: { A: 80, B: 55 },
-    })
-    assert.equal(saved.length, 1, '应调用一次落盘回调')
+    const result = await service.publishProfileVersion('SATA-SSD', draft.draft.id)
+    assert.equal(saved.length, 1, '发布应写一次配置文件')
     assert.equal(saved[0].productLine, 'SATA-SSD')
-    const dims = saved[0].scorecard.dimensions
-    assert.equal(dims.reduce((s, d) => s + d.max, 0), 100)
     assert.equal(saved[0].scorecard.tierThresholds.A, 80)
-    assert.ok(result.rescored, '保存后应返回重算结果')
+    assert.ok(result.rescored, '发布后应返回重算结果')
+    assert.equal(lineScorecard(service.config, 'SATA-SSD').tierThresholds.A, 80, '内存配置应同步到新卡')
 
-    // 内存配置也应同步，否则重算用的还是旧卡
-    const tpl = lineScorecard(service.config, 'SATA-SSD')
-    assert.equal(tpl.tierThresholds.A, 80)
+    // 账户上要能答出「这一分按哪版算的」
+    const after = await service.state()
+    const account = Object.values(after.accounts).find((a) => a.batchId === batch.id)
+    assert.equal(account.evaluatedWith.profileVersionId, draft.draft.id, '账户未记下打分用的版本')
+    assert.ok(account.evaluatedWith.at, 'evaluatedWith 缺时间')
+
+    // 旧版被顶掉，并且记下被谁顶掉
+    const old = result.versions.find((v) => v.id === 'SATA-SSD-v1')
+    assert.equal(old.status, 'retired')
+    assert.equal(old.supersededBy, draft.draft.id, '旧版没记下替换者')
+    const now = result.versions.find((v) => v.id === draft.draft.id)
+    assert.equal(now.status, 'published')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
 })
 
-await test('保存后其它产品线不受影响', async () => {
+await test('发布：只有草稿能发，重复发布与未知版本都报错', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-pub2-'))
+  try {
+    const service = await makeService(dir, { saveScorecard: async () => {} })
+    await seedScored(service)
+    const draft = await service.saveScorecard('SATA-SSD', { tierThresholds: { A: 80, B: 55 } })
+    await service.publishProfileVersion('SATA-SSD', draft.draft.id)
+
+    // 已发布的版本不能再发一次：再发等于绕过「改内容必须新建草稿」这条约束
+    await assert.rejects(
+      () => service.publishProfileVersion('SATA-SSD', draft.draft.id),
+      /只有草稿能发布/,
+    )
+    // 迁移来的 v1 现在是 retired，同样发不了
+    await assert.rejects(
+      () => service.publishProfileVersion('SATA-SSD', 'SATA-SSD-v1'),
+      /只有草稿能发布/,
+    )
+    await assert.rejects(
+      () => service.publishProfileVersion('SATA-SSD', 'SATA-SSD-v99'),
+      /找不到版本/,
+    )
+    await assert.rejects(
+      () => service.publishProfileVersion('SATA-SSD', ''),
+      /缺少 versionId/,
+    )
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('发布：没有 configEditor 时明确失败，版本状态不变', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-pub3-'))
+  try {
+    const service = await makeService(dir) // 不传 saveScorecard
+    await seedScored(service)
+    const draft = await service.saveScorecard('SATA-SSD', { tierThresholds: { A: 80, B: 55 } })
+    await assert.rejects(
+      () => service.publishProfileVersion('SATA-SSD', draft.draft.id),
+      /不支持保存配置/,
+    )
+    // 落盘失败时不能留下一个已发布版本：那会让重启后版本生效而配置文件是旧的
+    const list = await service.listProfileVersions('SATA-SSD')
+    assert.equal(list.lines['SATA-SSD'].activeVersionId, 'SATA-SSD-v1', '落盘失败却改了版本状态')
+    assert.equal(
+      list.lines['SATA-SSD'].versions.find((v) => v.id === draft.draft.id).status,
+      'draft',
+    )
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('退休：退回配置文件兜底，已打的分仍记着原版本', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-retire-'))
+  try {
+    const service = await makeService(dir, { saveScorecard: async () => {} })
+    const batch = await seedScored(service)
+    const draft = await service.saveScorecard('SATA-SSD', { tierThresholds: { A: 80, B: 55 } })
+    await service.publishProfileVersion('SATA-SSD', draft.draft.id)
+
+    const result = await service.retireProfileVersion('SATA-SSD', draft.draft.id, '试一版不合适')
+    assert.equal(result.activeVersionId, null, '退休后不该还有生效版本')
+    assert.equal(result.fallbackToConfig, true)
+    assert.equal(result.reason, '试一版不合适')
+
+    // 退休不删记录、也不重算：账户上那一分仍然是按已退休的那版算的
+    const after = await service.state()
+    const account = Object.values(after.accounts).find((a) => a.batchId === batch.id)
+    assert.equal(account.evaluatedWith.profileVersionId, draft.draft.id, '退休不该改写历史版本引用')
+    assert.ok(
+      result.versions.some((v) => v.id === draft.draft.id && v.status === 'retired'),
+      '退休后版本记录不该被删',
+    )
+
+    // 兜底路径要能查得到，且不编版本号
+    const list = await service.listProfileVersions('SATA-SSD')
+    assert.equal(list.lines['SATA-SSD'].fallbackToConfig, true)
+    assert.equal(list.lines['SATA-SSD'].activeVersionId, null)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('草稿只影响自己那条线，其它线不动', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'sc-save4-'))
   try {
     const service = await makeService(dir, { saveScorecard: async () => {} })
     await service.saveScorecard('RDIMM', { tierThresholds: { A: 82, B: 60 } })
-    assert.equal(lineScorecard(service.config, 'RDIMM').tierThresholds.A, 82)
+    assert.equal(lineScorecard(service.config, 'RDIMM').tierThresholds.A, 75, '草稿阶段配置文件不该变')
     assert.equal(lineScorecard(service.config, 'SATA-SSD').tierThresholds.A, 75, 'SSD 卡不该被改')
     assert.equal(lineScorecard(service.config, 'eMMC').tierThresholds.A, 70, 'eMMC 卡不该被改')
+
+    const list = await service.listProfileVersions()
+    // 存草稿会先补迁移来的 v1，所以 RDIMM 是「v1 已发布 + v2 草稿」两条
+    const rdimm = list.lines.RDIMM.versions
+    assert.equal(rdimm.length, 2, `RDIMM 该有 v1 与草稿两条，实际 ${rdimm.length} 条`)
+    assert.equal(rdimm.filter((v) => v.status === 'draft').length, 1, 'RDIMM 该恰好一条草稿')
+    // 迁移是整库一次性的：给 RDIMM 存草稿会顺带把三条线的 v1 一起补上，
+    // 所以 SSD 有一条已发布的 v1 才算对，多出草稿才是串线。
+    const ssd = list.lines['SATA-SSD'].versions
+    assert.equal(ssd.length, 1, `SSD 该只有迁移来的 v1，实际 ${ssd.length} 条`)
+    assert.equal(ssd[0].status, 'published')
+    assert.equal(ssd[0].origin, 'legacy')
+    assert.equal(list.engineVersion, 'scoring-2')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('首次打分：老库补出的 v1 要盖在账户上，不能记成兜底', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-legacy-'))
+  try {
+    const service = await makeService(dir)
+    const batch = await seedScored(service)
+    const state = await service.state()
+    // 版本记录先建、再打分：顺序反过来，这一批账户会被记成「配置文件兜底」，
+    // 而它们的分明明就是按 v1 算的，追溯链从第一条记录起就断了。
+    assert.deepEqual(
+      Object.keys(state.profileVersions).sort(),
+      ['RDIMM', 'SATA-SSD', 'eMMC'],
+      '首次打分应顺带补齐三条线的 v1',
+    )
+    const account = Object.values(state.accounts).find((a) => a.batchId === batch.id)
+    assert.equal(account.evaluatedWith.profileVersionId, 'SATA-SSD-v1', '老库首次打分应盖上 v1 版本号')
+    assert.equal(account.evaluatedWith.engineVersion, 'scoring-2')
+
+    // 每个打过分的账户都要有版本号，漏一个就有一笔账查不清
+    const missing = Object.values(state.accounts)
+      .filter((a) => a.fitDetail && !a.evaluatedWith?.profileVersionId)
+    assert.equal(missing.length, 0, `${missing.length} 个已打分账户没记下版本`)
+
+    // 再打一次分不该多出版本
+    await service.scoreBatch()
+    const again = await service.state()
+    assert.deepEqual(
+      Object.entries(again.profileVersions).map(([k, v]) => `${k}:${v.length}`).sort(),
+      ['RDIMM:1', 'SATA-SSD:1', 'eMMC:1'],
+      '重复打分不该重复补版本',
+    )
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('回滚：旧版记录保持退休，回滚造出新版本并重算', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-rollback-'))
+  try {
+    const service = await makeService(dir, { saveScorecard: async () => {} })
+    const batch = await seedScored(service)
+    // v1（A≥75）→ v2（A≥80）→ 回滚到 v1
+    const draft = await service.saveScorecard('SATA-SSD', { tierThresholds: { A: 80, B: 55 } })
+    await service.publishProfileVersion('SATA-SSD', draft.draft.id)
+    assert.equal(service.config.productLines['SATA-SSD'].scorecard.tierThresholds.A, 80)
+
+    const back = await service.rollbackProfileVersion('SATA-SSD', 'SATA-SSD-v1')
+    assert.equal(back.rolledBackFrom, 'SATA-SSD-v1')
+    // 回滚出的是新版本号，不是把 v1 改回 published
+    assert.notEqual(back.versionId, 'SATA-SSD-v1')
+    assert.equal(service.config.productLines['SATA-SSD'].scorecard.tierThresholds.A, 75, '回滚后配置应回到 v1 的阈值')
+
+    const list = await service.listProfileVersions('SATA-SSD')
+    const v1 = list.lines['SATA-SSD'].versions.find((v) => v.id === 'SATA-SSD-v1')
+    assert.equal(v1.status, 'retired', 'v1 不该被复活成 published')
+    assert.ok(v1.retiredAt, 'v1 的退休时间不该被抹掉')
+    assert.equal(list.lines['SATA-SSD'].activeVersionId, back.versionId)
+    const rolled = list.lines['SATA-SSD'].versions.find((v) => v.id === back.versionId)
+    assert.ok(rolled.note.includes('SATA-SSD-v1'), '回滚出的版本要记下来源')
+
+    // 回滚也走发布路径，所以账户要记上新版本号
+    const after = await service.state()
+    const account = Object.values(after.accounts).find((a) => a.batchId === batch.id)
+    assert.equal(account.evaluatedWith.profileVersionId, back.versionId)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('回滚：回到当前生效版、未知版本、缺版本号都报错', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-rollback2-'))
+  try {
+    const service = await makeService(dir, { saveScorecard: async () => {} })
+    await seedScored(service)
+    await assert.rejects(
+      () => service.rollbackProfileVersion('SATA-SSD', 'SATA-SSD-v1'),
+      /已经是生效版本/,
+    )
+    await assert.rejects(
+      () => service.rollbackProfileVersion('SATA-SSD', 'SATA-SSD-v98'),
+      /找不到版本/,
+    )
+    await assert.rejects(
+      () => service.rollbackProfileVersion('SATA-SSD', ''),
+      /缺少 versionId/,
+    )
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
