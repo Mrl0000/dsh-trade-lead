@@ -189,6 +189,27 @@ window.__ModuleLoader__.load({
         gatePolicyCap: 'cap_tier · 最高 B',
         gatePolicyNa: '这条门槛只出过或不过，策略对它没有作用',
         gateRulesFixed: '规则不可改',
+        // 词典分区。五个文本域一行一条，与从表格里整段粘贴的方式一致：这里改的是
+        // 几十上百个词，逐个输入框排下来既占地方，也没法整段贴进来。
+        dictTitle: '词典',
+        dictHint: '一行一条。品类词决定 G2，编码白名单决定 G3，改完发布就会改变这条线的分层，所以词表与权重存在同一个版本里，能追溯。',
+        dictCategory: '品类词（G2 用它判断描述里有没有本品类）',
+        dictCodeInclude: '编码白名单 include（G3 只认这些 8 位编码）',
+        dictCodeExclude: '编码白名单 exclude（命中即排除）',
+        dictSoftware: '软件载体词（描述里有这些词说明不是买硬件）',
+        dictPeer: '同行/原厂词（清洗时剔除）',
+        dictNonBusiness: '非生产主体词（物流、地产、档口等）',
+        dictFromVersion: '词表来自生效版本',
+        dictFromConfig: '词表来自配置文件（这条线还没存过词表的版本）',
+        dictEmptyForbidden: '品类词与白名单 include 不能清空：清空等于把 G2、G3 关掉',
+        // 关键人策略分区。这里只读：它回答「先找谁」，实现上是岗位词表加五条
+        // 优先序列，改它要动配置文件和测试。之所以展示，是因为档案页的联系人
+        // 顺序按它排，不显示的话「为什么采购排在老板前面」解释不了。
+        roleTitle: '关键人策略',
+        roleHint: '按主体性质决定先联系哪一类岗位。档案页与线索池的联系人顺序按这张表排，这里只读，改词表要动配置文件。',
+        roleNature: '主体性质',
+        rolePriorityOrder: '联系顺序',
+        roleAccountNature: '本账户按「{n}」排',
         dimension: '维度',
         current: '当前',
         newMax: '改为',
@@ -546,6 +567,24 @@ window.__ModuleLoader__.load({
         gatePolicyCap: 'cap_tier, B at most',
         gatePolicyNa: 'This gate only returns pass or fail; a policy has no effect',
         gateRulesFixed: 'rule fixed',
+        dictTitle: 'Word lists',
+        dictHint: 'One entry per line. Category words drive G2 and the code whitelist drives G3, so publishing a '
+          + 'change moves tiers; that is why the lists are snapshotted into the same version as the weights.',
+        dictCategory: 'Category words (G2 looks for these in the description)',
+        dictCodeInclude: 'Code whitelist include (G3 accepts only these 8-digit codes)',
+        dictCodeExclude: 'Code whitelist exclude (a hit is excluded)',
+        dictSoftware: 'Software-carrier words (a hit means hardware is not what they buy)',
+        dictPeer: 'Peer / original-manufacturer words (dropped by cleaning)',
+        dictNonBusiness: 'Non-producer words (logistics, property, market stalls)',
+        dictFromVersion: 'Word lists come from the active version',
+        dictFromConfig: 'Word lists come from the config file (this line has no version carrying lists yet)',
+        dictEmptyForbidden: 'Category words and whitelist include cannot be empty: that switches G2 and G3 off',
+        roleTitle: 'Contact-first policy',
+        roleHint: 'Which job function to contact first, by entity nature. The contact order in the account and the '
+          + 'lead list follows this table; it is read-only here, editing the word lists means editing the config file.',
+        roleNature: 'Entity nature',
+        rolePriorityOrder: 'Contact order',
+        roleAccountNature: 'This account is ordered by "{n}"',
         dimension: 'Dimension',
         current: 'Current',
         newMax: 'New max',
@@ -965,6 +1004,11 @@ window.__ModuleLoader__.load({
 .tl-ops-field .tl-input, .tl-ops-field .tl-select { width:100%; box-sizing:border-box; }
 .tl-ops-hint { font-size:10px; color:var(--dsw-alias-label-secondary); line-height:1.4; }
 .tl-ops-json { font-family:monospace; min-height:96px; width:100%; box-sizing:border-box; resize:vertical; }
+/* 词典文本域：两列网格，窄屏自动落成一列。高度给够但不超过一屏，
+   词表可能上百行，全靠同一个 textarea 滚动。 */
+.tl-dict-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; }
+.tl-dict-cell { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.tl-dict-area { font-family:monospace; font-size:11px; min-height:104px; width:100%; box-sizing:border-box; resize:vertical; }
 .tl-ops-foot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
 .tl-ops-modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; z-index:50; }
 .tl-ops-dialog { background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1); border-radius:10px; max-width:520px; width:calc(100% - 40px); padding:16px 18px; box-shadow:0 8px 28px rgba(0,0,0,.28); }
@@ -1022,6 +1066,9 @@ window.__ModuleLoader__.load({
       terminal: 'natureTerminal', channel_a: 'natureChannelA',
       channel_b: 'natureChannelB', trader: 'natureTrader', unknown: 'natureUnknown',
     }
+    // 主体性质五态的固定顺序。表格与优先级列表都按它排，不按对象键序：
+    // 键序是配置文件的书写顺序，改一次配置就换一遍列顺序。
+    const NATURE_ORDER = ['terminal', 'channel_a', 'channel_b', 'trader', 'unknown']
     // 核验结论用三态色：通过/未通过/待定，和 Tag 的 tone 约定一致
     const VERDICT_TONE = { verified: 'ok', rejected: 'err', pending: 'warn' }
     // 硬门槛的三态色。fail 与 unknown 必须分开：前者是「证明不合格」，
@@ -1384,6 +1431,12 @@ window.__ModuleLoader__.load({
       // 门槛策略：{ 门槛 id: 'require_evidence' | 'cap_tier' | null }。
       // null 表示「不显式设置」，回到引擎缺省，与「设成 cap_tier」不是一回事。
       const [policies, setPolicies] = useState({})
+      // 词典：六个文本域的编辑态，一行一条。存成字符串而不是数组，是因为中途会有
+      // 空行与首尾空格，边输边转数组会让光标位置在每次回车后跳走。
+      const [dictText, setDictText] = useState({
+        categoryWords: '', codeInclude: '', codeExclude: '',
+        softwareWords: '', peerWords: '', nonBusinessWords: '',
+      })
       const [preview, setPreview] = useState(null)
       const [versions, setVersions] = useState(null)
       const [retireNote, setRetireNote] = useState('')
@@ -1411,7 +1464,23 @@ window.__ModuleLoader__.load({
         const p = {}
         for (const g of next.gates || []) p[g.id] = g.unknownPolicy || null
         setPolicies(p)
+        // 词表同样按行铺进文本域。换产品线时不重设，文本框里留的是上一条线的词，
+        // 一保存就把 SSD 的品类词写进 RDIMM 那一版。
+        const d = next.dictionaries || {}
+        const join = (list) => (Array.isArray(list) ? list.join('\n') : '')
+        setDictText({
+          categoryWords: join(d.categoryWords),
+          codeInclude: join(d.codeWhitelist?.include),
+          codeExclude: join(d.codeWhitelist?.exclude),
+          softwareWords: join(d.softwareWords),
+          peerWords: join(d.peerWords),
+          nonBusinessWords: join(d.nonBusinessWords),
+        })
       }
+
+      // 文本域 → 词表数组。空行与首尾空格在这里就清掉，与后端 normalizeWordList
+      // 的规则一致；后端仍然会再清一遍，因为工具调用不经过这个界面。
+      const splitWords = (text) => text.split('\n').map((s) => s.trim()).filter((s) => s !== '')
 
       // 生效卡换版之后重读一次。失败不打断：版本列表已经刷新了，
       // 界面上少一步重读不该弹一个错误盖掉「发布成功」的提示。
@@ -1473,9 +1542,28 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // 载荷形状：权重、阈值、门槛策略、词典各一块。词典始终整份发出去，不按
+      // 「改过哪一项」挑着发——挑着发的判断要在前端做一遍，做错的后果是某次保存
+      // 静默丢了一整份词表。
       const post = (path, onOk) => submit(
         path,
-        { patch: { weights, tierThresholds: thresholds, gates: policies } },
+        {
+          patch: {
+            weights,
+            tierThresholds: thresholds,
+            gates: policies,
+            dictionaries: {
+              categoryWords: splitWords(dictText.categoryWords),
+              codeWhitelist: {
+                include: splitWords(dictText.codeInclude),
+                exclude: splitWords(dictText.codeExclude),
+              },
+              softwareWords: splitWords(dictText.softwareWords),
+              peerWords: splitWords(dictText.peerWords),
+              nonBusinessWords: splitWords(dictText.nonBusinessWords),
+            },
+          },
+        },
         onOk,
       )
 
@@ -1495,6 +1583,11 @@ window.__ModuleLoader__.load({
         // 草稿的 id 变了，版本表要重拉，否则「存了但列表里看不到」
         setVersionTick((n) => n + 1)
         setDraft((prev) => (prev ? { ...prev, pendingDraft: body.draft || null } : prev))
+        // 后端清过的词表要回填：粘贴进来的空行、重复项在保存时被清掉，
+        // 界面不回填就与草稿里真正存下的内容不一致。
+        if (Array.isArray(body.dictionaryWarnings) && body.dictionaryWarnings.length > 0) {
+          setMessage({ tone: 'ok', text: `${t('savedHint')} ${body.dictionaryWarnings.join('；')}` })
+        }
         if (onChanged) onChanged()
       })
 
@@ -1666,6 +1759,44 @@ window.__ModuleLoader__.load({
                     h('option', { value: 'require_evidence' }, t('gatePolicyEvidence')),
                     h('option', { value: 'cap_tier' }, t('gatePolicyCap')))
                   : h('span', { className: 'tl-card-x', style: { margin: 0 } }, t('gatePolicyNa'))))))))
+          : null,
+
+        // 词典分区。四个词表加两个编码表，都是文本域：改的是几十上百条，
+        // 一条一个输入框排下来既占地方，也没法从表格或文档里整段贴进来。
+        draft && draft.dictionaries
+          ? h('div', { className: 'tl-section', style: { marginTop: 12 } },
+            h('div', { className: 'tl-section-t' }, t('dictTitle')),
+            h('div', { className: 'tl-card-x', style: { marginBottom: 8 } },
+              `${t('dictHint')} ${draft.dictionariesFromVersion ? t('dictFromVersion') : t('dictFromConfig')}`),
+            h('div', { className: 'tl-dict-grid' },
+              [['categoryWords', 'dictCategory'], ['codeInclude', 'dictCodeInclude'],
+                ['codeExclude', 'dictCodeExclude'], ['softwareWords', 'dictSoftware'],
+                ['peerWords', 'dictPeer'], ['nonBusinessWords', 'dictNonBusiness']]
+                .map(([key, labelKey]) => h('label', { key, className: 'tl-dict-cell' },
+                  h('span', { className: 'tl-check-k' }, t(labelKey)),
+                  h('textarea', {
+                    className: 'tl-input tl-dict-area',
+                    spellCheck: false,
+                    value: dictText[key],
+                    onChange: (e) => setDictText({ ...dictText, [key]: e.target.value }),
+                  })))),
+            h('div', { className: 'tl-card-x' }, t('dictEmptyForbidden')))
+          : null,
+
+        // 关键人策略分区，只读。它解释档案页的联系人为什么按这个顺序排；
+        // 顺序本身由配置文件的 rolePolicy 决定，改它要动配置和测试。
+        draft && draft.rolePolicy && draft.rolePolicy.rolePriority
+          ? h('div', { className: 'tl-section', style: { marginTop: 12 } },
+            h('div', { className: 'tl-section-t' }, t('roleTitle')),
+            h('div', { className: 'tl-card-x', style: { marginBottom: 8 } }, t('roleHint')),
+            h('table', { className: 'tl-table' },
+              h('thead', null, h('tr', null,
+                h('th', { scope: 'col' }, t('roleNature')),
+                h('th', { scope: 'col' }, t('rolePriorityOrder')))),
+              h('tbody', null, NATURE_ORDER.map((nature) => h('tr', { key: nature },
+                h('td', null, t(NATURE_KEY[nature] || 'natureUnknown')),
+                h('td', null, (draft.rolePolicy.rolePriority[nature] || [])
+                  .map((tag) => t(tag)).join(' › ')))))))
           : null,
 
         h('div', { className: 'tl-toolbar', style: { marginTop: 10 } },
