@@ -100,7 +100,43 @@ D 池不等于已排除。标 D 只表示不投入深挖，要排除得人工走
 
 双门槛防的是加权补偿：总分可以把某一项短板补回来，但品类不对味时规模再大也不该进 A。阈值与权重是拍的，校准记录在 `08-待校准清单.md`。
 
-第三根独立轴是**置信度**（0–100，按证据条数与强度累加），低于阈值标「未核，不得直接联系」。
+### 维度三态与覆盖率
+
+每个维度除了 `score` / `max` 还返回两个标记：
+
+- `known`：这条结论是不是测出来的。缺数据时的中性分标 `false`，不参与覆盖率。
+- `basisKey`：`measured` / `partial` / `unknown_neutral`。`partial` 表示只靠一半材料（例如规模有进口额但缺供应商数）。
+
+由此得到两个独立指标：
+
+| 指标 | 算法 | 回答什么 |
+|---|---|---|
+| `coverage` | 已评估维度的权重合计 / 全部维度权重合计 | 这个分有几成靠真材料 |
+| `normalizedScore` | 已评估维度的得分 / 已评估维度的满分 × 100 | 只看有材料的那几项，表现如何 |
+
+`coverage` 的分母是**权重**不是维度个数：5 个维度里 3 个有据可查，覆盖率不一定是 60%。`normalizedScore` 的分子只累加已评估维度的分——用总分（含未评估维度的中性分）会算出超过 100。
+
+**分层仍用原始总分，不切到 `normalizedScore`。** 归一化分对缺材料的账户天然偏高，拿它分层等于把「我们没查到」奖励成「这家很匹配」。两个指标都只作展示。
+
+`coverage` 为 `null` 表示这一版之前打的账户还没算过，不等于 0%。
+
+### 置信度
+
+第三根独立轴是**置信度**（0–100），低于阈值标「未核，不得直接联系」。
+
+它按 claim（结论项）算，不按证据条数：海关交易记录 30、官网身份 25、生产属性 20、联系方式 15、人名与社交 10。每条 claim 取它内部最强的一条证据为主线，同 claim 的第二个、第三个**独立来源**各加 0.15 / 0.10，封顶 1。没有证据的 claim 才用账户字段兜底，强度固定 0.5。
+
+旧口径 `strong × 25 + weak × 10` 的问题是把「采到几条」当成「证实了几件事」。同一份官网抓八次能顶到 100，看着证据充分，实际只有一个来源。收得越勤的账户越可信，正好反了。新口径下同一采集会话翻三页，置信度与单页完全相同。
+
+「独立来源」按主机名判定。采集引用形如 `huisi://session/jubf/pages/3/size/30/at/2026-12-16`，按会话截断归桶：页码、页大小、采集日期说的是「第几页、哪天抓的」，不是另一个来源。
+
+置信度口径变更时 `engineVersion` 换号（当前 `scoring-3`）。同一账户在 `scoring-2` 与 `scoring-3` 下的数不可比，`evaluatedWith` 里的口径号就是用来区分这件事的。
+
+### 评估历史
+
+每次打分给账户记一条 `{at, profileVersionId, engineVersion, score, scoreMax, coverage, tier, gates, dims}`，每账户保留最近 **5** 条。
+
+与最后一条除 `at` 外完全相同时只更新时间、不追加：5 个名额被连续原样重算挤满，真正那次变化反而会被挤掉。历史只存结论，不存门槛的 `detail` 与维度的 `basis`——理由文案随规则改动而变，存全量会让同一结论出现两种写法。
 
 ## 编码用白名单，不用前缀黑名单
 
@@ -120,14 +156,14 @@ G3 用**精确到 8 位的白名单**匹配，不用 4 位前缀黑名单。原�
 
 ## Agent 工具
 
-同一套 service 方法同时供面板和 Agent 调用，共 24 个：
+同一套 service 方法同时供面板和 Agent 调用，共 25 个：
 
 | 分组 | 工具 |
 |---|---|
 | 批次 | `trade_lead_create_batch` `trade_lead_import_rows` `trade_lead_import_file` `trade_lead_clean` `trade_lead_score` `trade_lead_dashboard` |
 | 采集 | `trade_lead_create_crawl_plan` `trade_lead_record_probe` `trade_lead_record_crawl_page` `trade_lead_crawl_status` |
 | 评分 | `trade_lead_product_lines` `trade_lead_tune_scorecard` |
-| 账户 | `trade_lead_account_detail` `trade_lead_advance_stage` |
+| 账户 | `trade_lead_account_detail` `trade_lead_advance_stage` `trade_lead_set_dev_status` |
 | 联系人 | `trade_lead_upsert_contact` `trade_lead_contact_quality` `trade_lead_contact_channels` `trade_lead_verify_email` |
 | 深挖 | `trade_lead_research_domain` `trade_lead_harvest_site` `trade_lead_harvest_qhs` `trade_lead_verify_account_emails` `trade_lead_verify_production` |
 | 规则 | `trade_lead_rulebook` |
