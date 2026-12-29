@@ -230,16 +230,22 @@ await test('打分：A 池好客户', () => {
     entityNature: 'terminal',
     productionVerified: true,
     evidence: [
-      { source: 'https://acme-storage.com', strength: 'strong' },
-      { source: 'https://linkedin.com/company/acme', strength: 'strong' },
-      { source: '', strength: 'weak' },
+      // method 是真实写入路径必带的字段，置信度按它把证据归到 claim。
+      // 不带 method 的证据会被归到 other，不计入置信度——那是给外部
+      // 手塞进来的脏数据留的兜底，不该是这里的常态。
+      { source: 'https://acme-storage.com', strength: 'strong', method: 'official_site' },
+      { source: 'https://linkedin.com/company/acme', strength: 'strong', method: 'linkedin_company' },
+      { source: '', strength: 'weak', method: 'import' },
     ],
     contactSummary: { personalEmailCount: 2, roleEmailCount: 1 },
   }
   const result = scoreAccount(account, scoringOpts)
   assert.equal(result.hardFail, false)
   assert.equal(result.tier, 'A', `期望 A，实际 ${result.tier}（分 ${result.score}）`)
-  assert.equal(result.confidence, 60)
+  // 按 claim 计：trade 只拿到弱证据 0.4（30×0.4=12）、官网 25、社交 10，
+  // 生产属性与联系方式只有字段可依（各 0.5），合计 64.5 → 65。
+  // 旧口径按条数算得 60，两个数不同不是算错，是口径换了。
+  assert.equal(result.confidence, 65)
   assert.equal(result.parts.length, template.dimensions.length)
   assert.equal(result.gates.length, template.gates.length)
 })
@@ -305,6 +311,52 @@ await test('打分：规模缺失时不填 0 当作小客户', () => {
   }, scoringOpts)
   const scalePart = withMissing.parts.find((p) => p.key === 'scaleActivity')
   assert.match(scalePart.basis, /缺失/)
+
+  // 中性分必须能认出来。分数相同而来源不同，调用方要看的就是这个区别：
+  // 12 分是「规模一般」还是「没有规模数据」，只看 score 永远分不出。
+  assert.equal(scalePart.known, false, '两项都缺时该维度应标未评估')
+  assert.equal(scalePart.neutral, true)
+  assert.equal(scalePart.basisKey, 'unknown_neutral')
+  // 未评估的维度进 unknownDims，界面按它列出缺什么
+  assert.ok(withMissing.unknownDims.some((d) => d.key === 'scaleActivity'))
+  assert.ok(withMissing.unknownDims.every((d) => d.label && d.reason), '未评估项要带标签与原因')
+})
+
+await test('打分：覆盖率只按已知维度算，归一化分不外溢', () => {
+  const sparse = scoreAccount({
+    name: 'Acme', domain: 'acme.com', productLine: 'SATA-SSD',
+    description: 'SSD', hsCodes: ['85235111'],
+    shipment: {}, entityNature: 'unknown', productionVerified: null,
+    evidence: [], contactSummary: {},
+  }, scoringOpts)
+  const full = scoreAccount({
+    name: 'Acme', domain: 'acme.com', productLine: 'SATA-SSD',
+    description: 'SSD', hsCodes: ['85235111'],
+    shipment: { shipmentCount: 18, daysSinceLastShipment: 45, supplierCount: 4 },
+    entityNature: 'terminal', productionVerified: true,
+    evidence: [{ source: 'https://acme.com', strength: 'strong', method: 'official_site' }],
+    contactSummary: { personalEmailCount: 2, roleEmailCount: 1, total: 3, whatsappCount: 1 },
+  }, scoringOpts)
+
+  // coverage = 已知维度满分之和 / 模板满分之和
+  const knownMax = sparse.parts.filter((p) => p.known).reduce((s, p) => s + p.max, 0)
+  const templateMax = sparse.parts.reduce((s, p) => s + p.max, 0)
+  assert.equal(sparse.coverage, Number((knownMax / templateMax).toFixed(2)))
+  assert.ok(sparse.coverage < 1, '缺数据的账户覆盖率不该是满的')
+  assert.equal(sparse.knownMax, knownMax)
+
+  // 归一化分的分子只能是已知维度的分。用总分（含未评估维度的中性分）
+  // 会算出大于 100 的结果，实测出现过 162。
+  for (const result of [sparse, full]) {
+    assert.ok(result.normalizedScore === null || result.normalizedScore <= 100,
+      `归一化分不能超过 100，实际 ${result.normalizedScore}`)
+    assert.ok(result.normalizedScore >= 0)
+  }
+
+  assert.equal(full.coverage, 1, '五项都有据可查时覆盖率应为满')
+  assert.equal(full.unknownDims.length, 0)
+  // 覆盖率满时归一化分应与原始分一致：既不放大也不缩小
+  assert.equal(full.normalizedScore, full.score)
 })
 
 await test('打分：没有评分卡的产品线必须明确报错，不静默给分', () => {

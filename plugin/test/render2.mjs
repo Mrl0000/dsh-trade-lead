@@ -266,6 +266,54 @@ await test('主面板能加载并渲染出两个批次的账户', async () => {
   assert.ok(out.includes('Dimm Buyer'), '没渲染出 RDIMM 账户')
 })
 
+// ===========================================================================
+// 覆盖率与评估历史
+//
+// 抽屉组件不对外导出，所以这里守两件事：接口给的形状对，以及源码里确实
+// 用上了这些字段。只断言数据不断言渲染的话，字段接好了但界面没画也照样通过。
+// ===========================================================================
+
+await test('档案接口带上覆盖率、未评估维度与评估历史', () => {
+  assert.equal(typeof detail.coverage, 'number', '档案缺覆盖率')
+  assert.ok(detail.coverage > 0 && detail.coverage <= 1, `覆盖率应在 0..1，实际 ${detail.coverage}`)
+  assert.ok(Array.isArray(detail.unknownDims), '缺未评估维度清单')
+  assert.ok(Array.isArray(detail.evalHistory) && detail.evalHistory.length > 0, '缺评估历史')
+  const record = detail.evalHistory[detail.evalHistory.length - 1]
+  assert.equal(record.tier, detail.account.tier)
+  assert.equal(record.score, detail.account.fitScore)
+  assert.equal(record.at, detail.account.evaluatedWith.at, '历史末条应与最近一次打分同源')
+  assert.equal(record.engineVersion, detail.account.evaluatedWith.engineVersion)
+  assert.ok(Array.isArray(record.gates) && record.gates.length === 7)
+  assert.ok(Array.isArray(record.dims) && record.dims.length === 5)
+})
+
+await test('维度带上三态标记，缺数据的维度能被识别', () => {
+  const parts = detail.account.fitDetail.parts
+  assert.ok(parts.every((p) => typeof p.known === 'boolean'), '每个维度都要标是否已评估')
+  assert.ok(parts.every((p) => typeof p.basisKey === 'string'), '每个维度都要标依据类型')
+  // Aurora 补过生产属性与联系人，但城市、规模等仍有缺项，这个账户不该是满覆盖
+  const unknown = parts.filter((p) => p.known === false)
+  assert.ok(unknown.length > 0, '这个账户应有未评估维度')
+  for (const part of unknown) {
+    assert.equal(part.neutral, true, '未评估的维度要标中性分')
+    assert.equal(part.basisKey, 'unknown_neutral')
+  }
+  // 归一化分只在有缺项时才有意义，且不能超过百分制
+  assert.ok(detail.account.fitDetail.normalizedScore <= 100)
+})
+
+await test('面板源码确实用上了覆盖率与评估历史字段', () => {
+  // 只查字段名出现，不查排版：排版是样式问题，字段没接上才是功能缺失
+  for (const needle of ['coverageHint', 'normalizedScore', 'EvalHistoryPanel', 'dimUnknown']) {
+    assert.ok(src.includes(needle), `client.js 缺 ${needle} 的渲染`)
+  }
+  // 中英两份字典都要有这个键，少一边会让另一种语言显示成键名
+  for (const key of ['coverage', 'coverageHint', 'normalizedScore', 'evalHistory', 'avgCoverage']) {
+    const hits = src.split(`        ${key}:`).length - 1
+    assert.ok(hits >= 2, `文案键 ${key} 中英未齐，只出现 ${hits} 次`)
+  }
+})
+
 await rm(home, { recursive: true, force: true })
 
 const failed = results.filter(([s]) => s === 'fail')

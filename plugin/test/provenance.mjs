@@ -15,6 +15,7 @@ import { join } from 'node:path'
 import { resolveConfig } from '../lib/config.js'
 import { TradeLeadService } from '../lib/service.js'
 import { buildProvenanceRef, resolveEvidenceSource } from '../lib/model.js'
+import { assessConfidence } from '../lib/confidence.js'
 
 const results = []
 const test = async (label, fn) => {
@@ -217,10 +218,41 @@ await test('只有海关记录时置信度仍低于门槛，不会误判成可�
     const state = await service.store.read()
     const acc = Object.values(state.accounts)[0]
 
-    // 一条 strong 证据 = 25 点，低于 confidenceFloor 40
-    assert.equal(acc.confidence, 25, `单条进口记录应为 25 点，实际 ${acc.confidence}`)
+    // 海关记录这一项权重 30，一条 strong 证据拿满，只有它被证实 → 30 点。
+    // 仍低于 confidenceFloor 40，也就是说「只有海关记录」不会被判成可联系。
+    assert.equal(acc.confidence, 30, `单条进口记录应为 30 点，实际 ${acc.confidence}`)
     assert.equal(acc.fitDetail.confidenceNote, '未核，不得直接联系')
   }))
+
+await test('同一来源反复收割不抬高置信度，换一个来源才抬', () => {
+  // 这一条直接测口径本身，不走导入：导入时同一家公司的多条记录会合并成
+  // 一个账户，合并分支不追加证据，凑不出「同一来源多条」的形状。
+  const base = { shipmentCount: 8 }
+  const one = assessConfidence({
+    shipment: base,
+    evidence: [{ source: 'huisi://session/jubf/pages/1', strength: 'strong', method: 'import' }],
+  })
+  const four = assessConfidence({
+    shipment: base,
+    evidence: [
+      { source: 'huisi://session/jubf/pages/1', strength: 'strong', method: 'import' },
+      { source: 'huisi://session/jubf/pages/2', strength: 'strong', method: 'import' },
+      { source: 'huisi://session/jubf/pages/3', strength: 'strong', method: 'import' },
+      { source: 'huisi://session/jubf/pages/4', strength: 'strong', method: 'import' },
+    ],
+  })
+  assert.equal(four.value, one.value, `同来源四条不该比一条高：${one.value} → ${four.value}`)
+
+  // 换一个独立来源（官网）才应该抬
+  const withSite = assessConfidence({
+    shipment: base,
+    evidence: [
+      { source: 'huisi://session/jubf/pages/1', strength: 'strong', method: 'import' },
+      { source: 'https://hhh-industries.com', strength: 'strong', method: 'official_site' },
+    ],
+  })
+  assert.ok(withSite.value > one.value, `换来源后应上升：${one.value} → ${withSite.value}`)
+})
 
 // ---------- 报告 ----------
 const failed = results.filter(([s]) => s === 'fail')

@@ -327,7 +327,9 @@ await test('resolveScorecard：未知产品线返回 null', () => {
 await test('makeEvaluatedWith：形状正确，空 id 归一为 null', () => {
   const ok = makeEvaluatedWith('SATA-SSD-v2', AT)
   assert.deepEqual(ok, { profileVersionId: 'SATA-SSD-v2', engineVersion: ENGINE_VERSION, at: AT })
-  assert.equal(ok.engineVersion, 'scoring-2')
+  // 口径号写死成字面量的话，每次升口径都要来改测试，而这条断言真正要守的是
+  // 「返回值里的口径号与常量一致」，不是某个具体数字。
+  assert.equal(ok.engineVersion, ENGINE_VERSION)
 
   assert.equal(makeEvaluatedWith(undefined, AT).profileVersionId, null)
   assert.equal(makeEvaluatedWith('', AT).profileVersionId, null)

@@ -7,6 +7,7 @@ import { join } from 'node:path'
 
 import { resolveConfig, lineScorecard, validateScorecardPatch, buildPatchedScorecard } from '../lib/config.js'
 import { TradeLeadService } from '../lib/service.js'
+import { ENGINE_VERSION } from '../lib/profile.js'
 
 const results = []
 const test = async (label, fn) => {
@@ -366,7 +367,8 @@ await test('草稿只影响自己那条线，其它线不动', async () => {
     assert.equal(ssd.length, 1, `SSD 该只有迁移来的 v1，实际 ${ssd.length} 条`)
     assert.equal(ssd[0].status, 'published')
     assert.equal(ssd[0].origin, 'legacy')
-    assert.equal(list.engineVersion, 'scoring-2')
+    // 口径号从常量取，不写字面量：升口径不该顺带改测试
+    assert.equal(list.engineVersion, ENGINE_VERSION)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
@@ -387,7 +389,7 @@ await test('首次打分：老库补出的 v1 要盖在账户上，不能记成�
     )
     const account = Object.values(state.accounts).find((a) => a.batchId === batch.id)
     assert.equal(account.evaluatedWith.profileVersionId, 'SATA-SSD-v1', '老库首次打分应盖上 v1 版本号')
-    assert.equal(account.evaluatedWith.engineVersion, 'scoring-2')
+    assert.equal(account.evaluatedWith.engineVersion, ENGINE_VERSION)
 
     // 每个打过分的账户都要有版本号，漏一个就有一笔账查不清
     const missing = Object.values(state.accounts)
@@ -457,6 +459,130 @@ await test('回滚：回到当前生效版、未知版本、缺版本号都报�
       () => service.rollbackProfileVersion('SATA-SSD', ''),
       /缺少 versionId/,
     )
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ===========================================================================
+// 五、评估历史
+//
+// 守的是「这次打分和上次比变了什么」能被回答。历史里只留结论，
+// 不留理由文案：文案随规则改动而变，存全量会让同一结论在历史里出现两种写法。
+// ===========================================================================
+
+await test('评估历史：首次打分留一条，时间与 evaluatedWith 同源', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-eval-'))
+  try {
+    const service = await makeService(dir)
+    const batch = await seedScored(service)
+    const state = await service.state()
+    const account = Object.values(state.accounts).find((a) => a.batchId === batch.id)
+
+    assert.ok(Array.isArray(account.evalHistory), '首次打分就该有历史数组')
+    assert.equal(account.evalHistory.length, 1)
+    const record = account.evalHistory[0]
+    assert.equal(record.at, account.evaluatedWith.at, '同一次打分只能有一个时刻')
+    assert.equal(record.profileVersionId, account.evaluatedWith.profileVersionId)
+    assert.equal(record.engineVersion, ENGINE_VERSION)
+    assert.equal(record.score, account.fitScore)
+    assert.equal(record.scoreMax, account.scoreMax)
+    assert.equal(record.coverage, account.coverage)
+    assert.equal(record.tier, account.tier)
+    assert.equal(record.gates.length, 7)
+    assert.equal(record.dims.length, 5)
+    // 只存结论，不存理由文案
+    assert.equal(record.gates[0].detail, undefined, '历史不存门槛理由文案')
+    assert.equal(record.dims[0].basis, undefined, '历史不存维度依据文案')
+    assert.ok(record.dims.every((d) => typeof d.known === 'boolean'), '每个维度要带是否已评估')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('评估历史：原样重算只更新时间，不占第二条名额', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-eval2-'))
+  try {
+    const service = await makeService(dir)
+    const batch = await seedScored(service)
+    const first = await service.state()
+    const before = Object.values(first.accounts).find((a) => a.batchId === batch.id)
+    const firstAt = before.evalHistory[0].at
+
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await service.scoreBatch(batch.id)
+    const second = await service.state()
+    const after = Object.values(second.accounts).find((a) => a.batchId === batch.id)
+
+    // 输入没变、卡没变，结论就是同一条。5 个名额要是被这种重复挤满，
+    // 真正那次变化反而被挤掉，历史就白留了。
+    assert.equal(after.evalHistory.length, 1, '原样重算不该追加')
+    assert.ok(after.evalHistory[0].at > firstAt, '时间要更新成最近一次')
+    assert.equal(after.evalHistory[0].at, after.evaluatedWith.at)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('评估历史：结论变了才追加，老的留在前面', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-eval3-'))
+  try {
+    const service = await makeService(dir, { saveScorecard: async () => {} })
+    const batch = await seedScored(service)
+    // state() 回的是活的 state 对象，之后每次打分原地改它。不做深拷贝的话，
+    // 下面读到的「老记录」其实已经是重算后的值，这条断言会永远成立。
+    const first = JSON.parse(JSON.stringify(await service.state()))
+    const before = Object.values(first.accounts).find((a) => a.batchId === batch.id)
+
+    // 换一版权重并发布：分数会变，于是历史该长一条
+    const draft = await service.saveScorecard('SATA-SSD', {
+      weights: { categoryStrength: 15, scaleActivity: 40 },
+    })
+    await service.publishProfileVersion('SATA-SSD', draft.draft.id)
+
+    const second = await service.state()
+    const after = Object.values(second.accounts).find((a) => a.batchId === batch.id)
+    assert.equal(after.evalHistory.length, 2, '结论变了要追加一条')
+    assert.equal(after.evalHistory[0].tier, before.tier, '老记录保持原结论')
+    assert.equal(after.evalHistory[1].profileVersionId, draft.draft.id, '新记录用新版本号')
+    assert.notEqual(after.evalHistory[0].score, after.evalHistory[1].score, '两版权重下分数应不同')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('评估历史：超过 5 条时丢最老的，保留最近 5 条', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-eval4-'))
+  try {
+    const service = await makeService(dir)
+    const batch = await seedScored(service)
+    // 直接塞满 5 条历史，模拟这家已经被反复重算过
+    await service.store.mutate((s) => {
+      for (const account of Object.values(s.accounts)) {
+        const template = account.evalHistory[0]
+        account.evalHistory = Array.from({ length: 5 }, (_, i) => ({
+          ...JSON.parse(JSON.stringify(template)),
+          at: `2026-12-0${i + 1}T00:00:00.000Z`,
+          score: 10 + i,
+        }))
+      }
+    })
+    const before = await service.state()
+    const seedFirst = Object.values(before.accounts).find((a) => a.batchId === batch.id)
+    assert.equal(seedFirst.evalHistory.length, 5)
+    assert.equal(seedFirst.evalHistory[0].score, 10)
+
+    // 触发一次结论不同的重算
+    await service.store.mutate((s) => {
+      for (const account of Object.values(s.accounts)) account.productionVerified = false
+    })
+    await service.scoreBatch(batch.id)
+
+    const after = await service.state()
+    const account = Object.values(after.accounts).find((a) => a.batchId === batch.id)
+    assert.equal(account.evalHistory.length, 5, '上限是 5 条')
+    assert.equal(account.evalHistory[0].score, 11, '最老的那条被挤掉')
+    assert.equal(account.evalHistory[4].at, account.evaluatedWith.at, '最新的在最后')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
