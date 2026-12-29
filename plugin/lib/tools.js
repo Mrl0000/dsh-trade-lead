@@ -332,7 +332,10 @@ export function buildToolDefinitions(service) {
         + 'plus the base version it compared against. "draft" reads the active scorecard. Dimension maxima must '
         + 'sum to 100 and the A threshold must exceed B. Gate rules are not editable: changing what a gate checks '
         + 'is a product-logic change, not a tuning change. A gate\u2019s unknown policy IS tunable via gatePolicies, '
-        + 'because it decides what happens when the evidence is missing rather than what the gate tests.',
+        + 'because it decides what happens when the evidence is missing rather than what the gate tests. '
+        + 'The word lists behind the gates are tunable too, via dictionaries, and are snapshotted into the '
+        + 'version with the weights for the same reason: categoryWords drives G2 and the code whitelist drives '
+        + 'G3, so a change there changes tiers just as a weight change does.',
       parameters: {
         type: 'object',
         properties: {
@@ -369,6 +372,18 @@ export function buildToolDefinitions(service) {
               + 'an explicit policy and fall back to the default, which is cap_tier. Only gates that can actually '
               + 'return unknown accept a policy, and the gate rule itself is never editable.',
           },
+          dictionaries: {
+            type: 'object',
+            additionalProperties: true,
+            description: 'Word lists for this product line. Editable keys: categoryWords, codeWhitelist '
+              + '({include, exclude}), softwareWords, peerWords, nonBusinessWords. Word lists are string '
+              + 'arrays; duplicates, blanks and surrounding spaces are cleaned up. categoryWords and '
+              + 'codeWhitelist.include cannot be emptied, because that switches gates G2 and G3 off for the '
+              + 'whole line and every account would read as evidence-missing. Codes that are not 8 digits '
+              + 'produce a warning, not an error. Dictionaries are snapshotted into the version alongside the '
+              + 'weights, since they decide G2 and G3 and therefore the tier: publishing a version with '
+              + 'dictionaries pins that word list for the record.',
+          },
         },
         required: ['action', 'productLine'],
       },
@@ -378,6 +393,7 @@ export function buildToolDefinitions(service) {
           ...(args.weights ? { weights: args.weights } : {}),
           ...(args.tierThresholds ? { tierThresholds: args.tierThresholds } : {}),
           ...(args.gatePolicies ? { gates: args.gatePolicies } : {}),
+          ...(args.dictionaries ? { dictionaries: args.dictionaries } : {}),
         }
         if (args.action === 'draft') return service.getScorecardDraft(args.productLine)
         if (args.action === 'preview') return service.previewScorecard(args.productLine, patch)

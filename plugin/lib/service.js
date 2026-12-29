@@ -3,7 +3,7 @@
 import { Store } from './store.js'
 import {
   STAGE_INFO, STAGES, STAGE_EXCLUDED,
-  classifyEmailType, classifyFunctionTags, suggestDecisionMaker, hasTag,
+  classifyEmailType, classifyFunctionTags, suggestDecisionMaker, hasTag, contactRank,
   FUNCTION_TAGS, FUNCTION_TAG_INFO,
   RELATIONSHIPS, RELATIONSHIP_INFO,
   EMAIL_TYPES, VERIFY_STATUSES, CHANNELS, DELIVERY_STATUSES,
@@ -15,7 +15,10 @@ import {
   rowFingerprint, rowFingerprintBase,
 } from './model.js'
 import { scoreAccount, gateSupportsUnknownPolicy, UNKNOWN_POLICIES } from './scoring.js'
-import { lineDictionaries, buildPatchedScorecard } from './config.js'
+import {
+  lineDictionaries, resolveLineDictionaries, buildPatchedScorecard,
+  buildPatchedDictionaries,
+} from './config.js'
 import {
   ENGINE_VERSION, snapshotScorecard, makeVersion, nextSeq, publishedOf, latestDraft,
   resolveScorecard, resolveVersionId, makeEvaluatedWith,
@@ -33,7 +36,7 @@ import { generateDomainCandidates, judgeDomainIdentity } from './research/domain
 import { verifyAddress as verifyAddressNetwork } from './research/mailverify.js'
 import { fetchPage as fetchPageNetwork } from './research/http.js'
 import { extractContacts, extractSerpEmails, extractorReport, parseSerp, rankContactPages, listSameSiteLinks } from './research/site.js'
-import { judgeProduction, judgeEntityNature, rankProductionPages } from './research/production.js'
+import { judgeProduction, judgeEntityNature, rankProductionPages, ENTITY_NATURES } from './research/production.js'
 import { createQhsClient, mapToContactInputs } from './research/qhs.js'
 import { parseTabularFile } from './importer.js'
 import { resolveMx as dnsResolveMx } from 'node:dns/promises'
@@ -916,7 +919,10 @@ export class TradeLeadService {
       if (!batch) throw new Error(`批次不存在：${batchId}`)
 
       const lineKey = batch.productLine || this.config.activeProductLine
-      const dicts = lineDictionaries(this.config, lineKey)
+      // 词典同样走版本：有生效版本就用快照里那份，否则退回配置文件。
+      // 清洗与打分必须读同一份词表，否则「按 A 词表清洗、按 B 词表打分」，
+      // 同一家公司在两步里得到相反结论。
+      const dicts = resolveLineDictionaries(state, this.config, lineKey)
       const report = {
         batchId,
         productLine: lineKey,
@@ -1065,7 +1071,7 @@ export class TradeLeadService {
         }
         const versionId = resolveVersionId(state, this.config, lineKey)
 
-        const dicts = lineDictionaries(this.config, lineKey)
+        const dicts = resolveLineDictionaries(state, this.config, lineKey)
         // 这行拼接在 scoring.js 加了 descriptionText 归一之后已经冗余，留着无害：
         // 引擎自己会认 descriptions 数组，删不删都不影响结果。
         const input = { ...account, description: (account.descriptions || []).join(' | ') }
@@ -1141,7 +1147,11 @@ export class TradeLeadService {
    * 权重被改过好几轮之后算出来的，而库里的 v1 只是迁移这一刻的配置。
    */
   applyLegacyVersions(state) {
-    const { versions, created } = ensureLegacyVersions(state, this.config, isoNow())
+    // 词表用 lineDictionaries 而不是 resolveLineDictionaries：这一步造的是
+    // 第一条版本记录，此刻还没有生效版本可读，读快照只会拿到自己。
+    const { versions, created } = ensureLegacyVersions(
+      state, this.config, isoNow(), (lineKey) => lineDictionaries(this.config, lineKey),
+    )
     if (created.length === 0) return created
     state.profileVersions = versions
     return created
@@ -1772,6 +1782,9 @@ export class TradeLeadService {
         : classifyFunctionTags(contact.title, {
           department: contact.department,
           companySize: account.companySize || null,
+          // 岗位词表跟着配置走：越南语职称、本地公司对一把手的叫法都在配置里改，
+          // 不传的话这里会用 model.js 的内置缺省，两份词表就某天开始不一致。
+          rolePolicy: this.config.rolePolicy,
         })
       const hit = info.functionTags.some((tag) => POOL_TAGS.includes(tag))
       if (poolFilterOn && !hit) {
@@ -2205,6 +2218,9 @@ export class TradeLeadService {
       : classifyFunctionTags(input.title, {
         department: input.department,
         companySize: account.companySize || null,
+        // 同上：写联系人与池过滤必须用同一份词表，否则「入库时算采购、池过滤时
+        // 算公司窗口」，同一个人进不进池取决于哪一步先跑。
+        rolePolicy: this.config.rolePolicy,
       })
 
     // 决策人三态：人工给的值优先，否则系统按标签与公司规模给建议。
@@ -2393,6 +2409,38 @@ export class TradeLeadService {
       country: (account && account.country) || (contact && contact.country) || '',
       standards: this.config.socialStandards,
     })
+  }
+
+  /**
+   * 这个账户「先联系谁」的岗位序列，按主体性质选。
+   *
+   * 主体性质没判出来（unknown 或老账户没有这个字段）时按终端客户排：漏掉拍板人
+   * 的代价比多问一句大，所以缺省按「直接买家」假设。这条与 role-engine 里
+   * DEFAULT_ROLE_POLICY 的 unknown 一档同序，两处改要一起改。
+   */
+  rolePriorityFor(account) {
+    const order = this.config.rolePolicy?.rolePriority || {}
+    const nature = account?.entityNature
+    if (nature && Array.isArray(order[nature]) && order[nature].length > 0) return order[nature]
+    return order.unknown || order.terminal || []
+  }
+
+  /**
+   * 给一批联系人算排序键。质量分在这里现算，不读存下来的 quality：
+   * 公式改过之后旧值会误导排序，而排序是每次打开页面都要重算的事。
+   */
+  rankContacts(contacts, account) {
+    const rolePriority = this.rolePriorityFor(account)
+    return contacts.map((contact) => {
+      const quality = contact.quality || this.contactQualityOf(contact, account)
+      const ranked = contactRank(contact, {
+        rolePriority,
+        emailReady: quality.emailReady === true,
+        reachReady: quality.reachReady === true,
+        trustScore: quality.score,
+      })
+      return { ...contact, quality, rank: ranked.rank, rankBasis: ranked.basis, rankTag: ranked.priorityTag }
+    }).sort((a, b) => a.rank - b.rank)
   }
 
   refreshAccountContacts(state, accountId) {
@@ -2780,7 +2828,10 @@ export class TradeLeadService {
 
     // 档案页要显示每个人的通道与分数，所以在这里补齐派生字段。
     // 分数每次按当前公式重算，不直接用存下来的 quality：公式改过之后旧值会误导。
-    const contacts = raw.map((contact) => ({
+    //
+    // 顺带按「先联系谁」排好序再分组：档案页最上面的一行要能直接用来决定先打给谁，
+    // 分组顺序按标签固定排列时，组内谁在前谁在后是随机的，看的人还得自己比。
+    const contacts = this.rankContacts(raw.map((contact) => ({
       ...contact,
       phones: normalizePhones(contact.phones),
       socials: SOCIAL_FIELDS.filter((k) => contact[k]).map((k) => ({ channel: k, value: contact[k] })),
@@ -2788,7 +2839,7 @@ export class TradeLeadService {
       // 不能混进 socials，否则会被当成有分量的社交通道展示。
       otherChannels: contact.viber ? [{ channel: 'viber', value: contact.viber }] : [],
       quality: this.contactQualityOf(contact, account),
-    }))
+    })), account)
 
     // 档案页按职能标签分组，不再按单一角色分组。
     // 一个人有多个标签时，会同时出现在多个分组里——这是刻意的：
@@ -2820,6 +2871,9 @@ export class TradeLeadService {
       grouped,
       decisionMakers,
       decisionMakerPendingContacts,
+      // 排序依据：界面要能解释「为什么这个人排在前面」，否则顺序看起来是随机的。
+      entityNature: account.entityNature || 'unknown',
+      rolePriority: this.rolePriorityFor(account),
     }
   }
 
@@ -3267,6 +3321,19 @@ export class TradeLeadService {
       profileVersionId: published?.id || null,
       engineVersion: ENGINE_VERSION,
       publishedAt: published?.publishedAt || null,
+      // 词表一起回传：它决定 G2 与 G3，界面上必须能改、也必须能看出当前用的是哪份。
+      // 存在版本里还是配置文件里，由 dictionariesFromVersion 标出来。
+      dictionaries: resolveLineDictionaries(state, this.config, lineKey),
+      dictionariesFromVersion: Boolean(published?.dictionaries),
+      // 关键人策略随草稿一起给，只读。它解释「档案页的联系人为什么按这个顺序排」，
+      // 不给的话用户看到采购排在老板前面，会以为排序是随机的。
+      // 不分产品线：rolePolicy 现在只有顶层一份，产品线覆盖这一轮不做。
+      rolePolicy: {
+        rolePriority: this.config.rolePolicy?.rolePriority || {},
+        // 五态从 production.js 取，不在这里另抄一份：两处各写一份枚举，
+        // 加一态时漏改一处，界面上的表格就少一行。
+        entityNatures: [...ENTITY_NATURES],
+      },
       // 未发布的草稿：有就说明上次改完没发布。
       pendingDraft: draft
         ? { id: draft.id, seq: draft.seq, createdAt: draft.createdAt, note: draft.note || '' }
@@ -3305,7 +3372,12 @@ export class TradeLeadService {
     if (built.errors.length > 0) return { errors: built.errors }
 
     const baseVersionId = resolveVersionId(state, this.config, lineKey)
-    const dicts = lineDictionaries(this.config, lineKey)
+    // 预览用的词表也要是候选值：只算权重不算词表的话，同时改了品类词的预览
+    // 会显示「一家都没动」，用户按这个结论存草稿，发布后分层却变了。
+    const currentDicts = resolveLineDictionaries(state, this.config, lineKey)
+    const builtDicts = buildPatchedDictionaries(currentDicts, patch.dictionaries || {})
+    if (builtDicts.errors.length > 0) return { errors: builtDicts.errors }
+    const dicts = builtDicts.dictionaries
     const scoring = {
       tierThresholds: built.template.tierThresholds,
       confidenceFloor: this.config.scoring.confidenceFloor,
@@ -3352,7 +3424,10 @@ export class TradeLeadService {
         gates: (built.template.gates || []).map((g) => ({
           id: g.id, label: g.label, unknownPolicy: g.unknownPolicy || null,
         })),
+        // 词表也回传：改词表同样会改分层，预览结果必须能对上「按哪份词表算的」。
+        dictionaries: dicts,
       },
+      dictionaryWarnings: builtDicts.warnings,
       before,
       after,
       moved,
@@ -3418,6 +3493,17 @@ export class TradeLeadService {
       throw error
     }
 
+    // 词典与权重同一份草稿。patch 没带 dictionaries 时，把当前生效的那份词表
+    // 原样存进这一版：留 null 会让这一版退回 config，「只改权重的版本顺手把
+    // 词表版本丢了」，之后发布它，词表就悄悄变成配置文件里的现值。
+    const currentDicts = resolveLineDictionaries(state, this.config, lineKey)
+    const builtDicts = buildPatchedDictionaries(currentDicts, patch.dictionaries || {})
+    if (builtDicts.errors.length > 0) {
+      const error = new Error(builtDicts.errors.join('；'))
+      error.status = 400
+      throw error
+    }
+
     const now = isoNow()
     const saved = await this.store.mutate((draftState) => {
       this.applyLegacyVersions(draftState)
@@ -3426,9 +3512,10 @@ export class TradeLeadService {
         lineKey,
         seq: nextSeq(list),
         scorecard: built.template,
+        dictionaries: builtDicts.dictionaries,
         status: 'draft',
         origin: 'created',
-        note: '由评分卡微调保存',
+        note: patch.dictionaries ? '由评分卡微调保存（含词典）' : '由评分卡微调保存',
         at: now,
       })
       draftState.profileVersions[lineKey] = [...list, version]
@@ -3440,6 +3527,8 @@ export class TradeLeadService {
       productLine: lineKey,
       draft: saved,
       scorecard: built.template,
+      dictionaries: builtDicts.dictionaries,
+      dictionaryWarnings: builtDicts.warnings,
       published: false,
       rescored: null,
     }
@@ -3485,9 +3574,34 @@ export class TradeLeadService {
     }
 
     const snapshot = snapshotScorecard(version.scorecard)
-    await this.scorecardSaver({ productLine: lineKey, scorecard: snapshot })
+    // 词典快照可能为 null（老版本、或配置文件兜底那一版）。此时不写配置文件里的
+    // 词表：写 null 会把线级词表清掉，读侧退回全局表，等于发布顺手改了词表。
+    const dictSnapshot = version.dictionaries && typeof version.dictionaries === 'object'
+      ? JSON.parse(JSON.stringify(version.dictionaries))
+      : null
+    await this.scorecardSaver({ productLine: lineKey, scorecard: snapshot, dictionaries: dictSnapshot })
     if (this.config.productLines?.[lineKey]) {
       this.config.productLines[lineKey].scorecard = snapshot
+      // 内存里的词表也一起换。不换的话，发布之后同一进程里下一次清洗仍按旧词表
+      // 跑（清洗读 config），而打分读版本快照，两步用两份词表。
+      //
+      // softwareWords 要拆成「本线追加的那部分」再写回 descriptionExcludeWords：
+      // 快照里存的是全局表与本线的合并结果，整份写进 descriptionExcludeWords，
+      // 下次读出来就是「全局 + 全局 + 本线」，越滚越长。
+      if (dictSnapshot) {
+        const globalWords = new Set(this.config.dictionaries?.softwareWords || [])
+        this.config.productLines[lineKey] = {
+          ...this.config.productLines[lineKey],
+          categoryWords: [...(dictSnapshot.categoryWords || [])],
+          codeWhitelist: {
+            include: [...(dictSnapshot.codeWhitelist?.include || [])],
+            exclude: [...(dictSnapshot.codeWhitelist?.exclude || [])],
+          },
+          descriptionExcludeWords: (dictSnapshot.softwareWords || []).filter((w) => !globalWords.has(w)),
+          peerWords: [...(dictSnapshot.peerWords || [])],
+          nonBusinessWords: [...(dictSnapshot.nonBusinessWords || [])],
+        }
+      }
     }
 
     const now = isoNow()
@@ -3610,6 +3724,9 @@ export class TradeLeadService {
         lineKey,
         seq: nextSeq(current),
         scorecard: source.scorecard,
+        // 回滚是「回到那一版」，权重和词表要一起回去。只带 scorecard 的话，
+        // 回滚后的这一版词表退回 config，同一份卡配上一份新词表，回滚就不完整了。
+        dictionaries: source.dictionaries,
         status: 'draft',
         origin: 'created',
         note: `回滚自 ${target}`,
@@ -3648,6 +3765,18 @@ export class TradeLeadService {
         : [],
       totalMax: Array.isArray(dims)
         ? dims.reduce((sum, d) => sum + (Number(d?.max) || 0), 0)
+        : null,
+      // 词表条目数：版本列表里要能看出「这一版除了权重还换了词表」。
+      // 不回全文，列表页用不着，四张表加起来可能上千行。
+      dictionaryCounts: version.dictionaries && typeof version.dictionaries === 'object'
+        ? {
+          categoryWords: (version.dictionaries.categoryWords || []).length,
+          codeInclude: (version.dictionaries.codeWhitelist?.include || []).length,
+          codeExclude: (version.dictionaries.codeWhitelist?.exclude || []).length,
+          softwareWords: (version.dictionaries.softwareWords || []).length,
+          peerWords: (version.dictionaries.peerWords || []).length,
+          nonBusinessWords: (version.dictionaries.nonBusinessWords || []).length,
+        }
         : null,
     }
   }

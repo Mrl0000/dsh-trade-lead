@@ -37,21 +37,63 @@ async function readBody(req, limit = 8_000_000) {
 
 export const inject = ['webServer']
 
+/**
+ * 版本里的词典快照 → 写回 `productLines[line]` 顶层的扁平补丁。
+ *
+ * 为什么不能整份照抄回去：`softwareWords` 在读取时是「全局词表 + 本线
+ * `descriptionExcludeWords`」拼出来的合并结果。整份写回本线，等于把全局词也复制
+ * 一份到线上，之后改全局词表对这条线不再生效——同一份词表在库里出现两份副本，
+ * 迟早有一份是旧的。
+ *
+ * 所以只写本线追加的那部分。判定方式是「不在全局词表里的项」，保留原有顺序。
+ * 从本线文本域里删掉一个全局词不会生效，这一点无法在配置文件层面表达：那个词
+ * 属于全局表，改它要改 `dictionaries.softwareWords`。
+ */
+function lineDictionaryPatch(config, dictionaries) {
+  if (!dictionaries || typeof dictionaries !== 'object' || Array.isArray(dictionaries)) return {}
+  const patch = {}
+  if (Array.isArray(dictionaries.categoryWords)) {
+    patch.categoryWords = [...dictionaries.categoryWords]
+  }
+  if (dictionaries.codeWhitelist && typeof dictionaries.codeWhitelist === 'object') {
+    patch.codeWhitelist = {
+      include: [...(dictionaries.codeWhitelist.include || [])],
+      exclude: [...(dictionaries.codeWhitelist.exclude || [])],
+    }
+  }
+  if (Array.isArray(dictionaries.softwareWords)) {
+    const globalWords = config.dictionaries?.softwareWords || []
+    const seen = new Set(globalWords)
+    patch.descriptionExcludeWords = dictionaries.softwareWords.filter((word) => !seen.has(word))
+  }
+  // peerWords / nonBusinessWords 在读取时是「本线有就用本线的，否则用全局的」。
+  // 显式写回本线之后，这条线就不再跟随全局表——这正是发布一版所表达的意思：
+  // 词表在这一刻定住了，要改就再发一版。
+  if (Array.isArray(dictionaries.peerWords)) patch.peerWords = [...dictionaries.peerWords]
+  if (Array.isArray(dictionaries.nonBusinessWords)) patch.nonBusinessWords = [...dictionaries.nonBusinessWords]
+  return patch
+}
+
 export function apply(ctx, rawConfig) {
   const config = resolveConfig(rawConfig)
 
   // 评分卡保存：接到 configEditor 上，由它校验、持久化并让 Loader 重新应用。
   // 不自己写 cordis.patch.yml——那是用户的文件，还存着别人的行和注释。
-  const saveScorecard = async ({ productLine, scorecard }) => {
+  //
+  // 词典与评分卡分两处写：评分卡在 `productLines[line].scorecard` 里，词典在
+  // `productLines[line]` 顶层（`categoryWords`、`codeWhitelist` 等）。两者不在同一层
+  // 是因为词典不属于打分引擎的输入契约，它管的是采集与匹配口径。
+  const saveScorecard = async ({ productLine, scorecard, dictionaries }) => {
     const editor = ctx.get?.('configEditor')
     const entry = ctx.fiber?.entry
     if (!editor || typeof editor.edit !== 'function' || !entry) {
       throw new Error('当前 profile 不支持保存配置（缺少 configEditor 或 entry）')
     }
+    const dictPatch = lineDictionaryPatch(config, dictionaries)
     await editor.edit(entry, (current) => {
       const next = { ...(current || {}) }
       const lines = { ...(next.productLines || {}) }
-      lines[productLine] = { ...(lines[productLine] || {}), scorecard }
+      lines[productLine] = { ...(lines[productLine] || {}), scorecard, ...dictPatch }
       next.productLines = lines
       return next
     })
