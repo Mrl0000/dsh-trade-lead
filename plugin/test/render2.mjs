@@ -35,10 +35,24 @@ function makeReact() {
 }
 
 const captured = {}
-globalThis.window = { __ModuleLoader__: { load: (e) => { captured.entry = e } } }
+// 镜像宽度要读写 localStorage，拖动条要挂 window 上的指针监听，
+// 这里给最小可用替身：存储用 Map，监听只记名字，不真的派发。
+const store = new Map()
+const listeners = []
+globalThis.window = {
+  __ModuleLoader__: { load: (e) => { captured.entry = e } },
+  localStorage: {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)) },
+    removeItem: (k) => { store.delete(k) },
+  },
+  addEventListener: (t) => { listeners.push(t) },
+  removeEventListener: (t) => { const i = listeners.indexOf(t); if (i >= 0) listeners.splice(i, 1) },
+}
 globalThis.document = {
   createElement: () => ({ setAttribute() {}, style: {} }),
   head: { appendChild() {}, removeChild() {} },
+  body: { style: {} },
 }
 Object.defineProperty(globalThis, 'navigator', {
   value: { language: 'zh-CN' }, configurable: true, writable: true,
@@ -478,9 +492,57 @@ await test('会话镜像：容器样式给足高度，左列不被挤', () => {
   assert.match(src, /\.tl-mirror-body \{[^}]*flex:1 1 auto/, '.tl-mirror-body 缺 flex')
   assert.match(src, /\.tl-mirror-body \{[^}]*min-height:0/, '.tl-mirror-body 缺 min-height:0')
   assert.match(src, /\.tl-col \{[^}]*flex:1 1 auto/, '.tl-col 不占满剩余宽度')
-  // 镜像宽度写死像素：百分比宽度叠 scrollbar-gutter 会让宽度随内容高度反复跳
-  assert.match(src, /\.tl-mirror \{[^}]*width:420px/, '镜像宽度没有定死')
+  // 镜像宽度走 CSS 变量，默认 420：不能回到 clamp 百分比（宽度会随内容高度反复跳），
+  // 也不能漏掉上下限（拖到 0 或吃掉整个面板）
+  assert.match(src, /\.tl-mirror \{[^}]*width:var\(--tl-mirror-w, 420px\)/, '镜像宽度没走变量或默认值丢了')
   assert.ok(!/\.tl-mirror \{[^}]*width:clamp\(/.test(src), '镜像宽度又回到随内容变化的写法')
+  assert.match(src, /\.tl-mirror \{[^}]*max-width:min\(840px/, '镜像缺两倍默认宽度的上限')
+  assert.match(src, /\.tl-mirror \{[^}]*calc\(100% - 360px\)/, '镜像没给左列留最小宽度')
+  // 拖动条与三段宽度常量
+  assert.match(src, /const MIRROR_W_DEFAULT = 420/, '缺默认宽度常量')
+  assert.match(src, /const MIRROR_W_MIN = 320/, '缺最小宽度常量')
+  assert.match(src, /const MIRROR_W_MAX = 840/, '缺最大宽度常量')
+  assert.match(src, /const MIRROR_LEFT_MIN = 360/, '缺左列最小宽度常量')
+  assert.match(src, /\.tl-split \{[^}]*cursor:col-resize/, '缺拖动条样式')
+  assert.match(src, /\.tl-split \{[^}]*touch-action:none/, '拖动条没禁掉触屏滚动抢占')
+})
+
+await test('会话镜像：宽度可拖、有上下限、拖完落盘并能读回', () => {
+  // 拖动条必须在打开态渲染，且在镜像栏左边（先于镜像节点）
+  const calls = []
+  const { elements } = renderWithMirror(true, calls)
+  const splitAt = elements.findIndex((el) => el.props['data-mirror-split'] === 'true')
+  const mirrorAt = elements.findIndex((el) => el.props['data-mirror'] === 'open')
+  assert.ok(splitAt >= 0, '打开态没有拖动条')
+  assert.ok(mirrorAt >= 0, '打开态没有镜像栏')
+  assert.ok(splitAt < mirrorAt, '拖动条应该在镜像栏左侧')
+  const split = elements[splitAt]
+  assert.equal(split.props.role, 'separator')
+  assert.equal(split.props['aria-orientation'], 'vertical')
+  assert.equal(split.props.tabIndex, 0, '拖动条要能用键盘聚焦')
+  assert.equal(typeof split.props.onPointerDown, 'function', '拖动条没有按下处理')
+  assert.equal(typeof split.props.onDoubleClick, 'function', '拖动条没有双击复位')
+  assert.equal(typeof split.props.onKeyDown, 'function', '拖动条没有键盘调整')
+  assert.equal(split.props['aria-valuemin'], 320)
+  assert.equal(split.props['aria-valuemax'], 840)
+  // 收起态不渲染拖动条，免得留一条能拖却没东西可拖的竖线
+  const closed = renderWithMirror(false, [])
+  assert.ok(!closed.elements.some((el) => el.props['data-mirror-split'] === 'true'), '收起时不该留拖动条')
+  // 宽度要在本插件名下的键里，不碰全局布局
+  assert.match(src, /const MIRROR_W_KEY = 'dsh-trade-lead:mirrorWidth'/, '宽度键没有插件前缀')
+  // 读回时夹紧：越界或非法值退回默认，不能让脏数据把面板撑坏
+  assert.match(src, /function readMirrorWidth\(\)/, '缺读回函数')
+  assert.match(src, /Math\.min\(MIRROR_W_MAX, Math\.max\(MIRROR_W_MIN/, '读回没有夹紧到上下限')
+  assert.match(src, /function writeMirrorWidth\(/, '缺落盘函数')
+  // 拖动帧只改变量，不走 state：拖动里若 setState，每帧都会重渲染整张账户表。
+  // 松手才回写 state，否则面板下次因别的原因重渲染时会把旧宽度盖回去。
+  assert.match(src, /useState\(readMirrorWidth\)/, '宽度初值没有从存储读')
+  const moveBody = src.slice(src.indexOf('const move = (e) =>'), src.indexOf('const done = ()'))
+  assert.ok(moveBody.includes('applyMirrorW'), '拖动帧没有改宽度')
+  assert.ok(!moveBody.includes('setMirrorW'), '拖动帧里 setState，每帧都会重渲染整张表')
+  const doneBody = src.slice(src.indexOf('const done = () =>'), src.indexOf('window.addEventListener(\'pointermove\', move)'))
+  assert.ok(doneBody.includes('setMirrorW'), '松手没有回写 state，旧宽度会把新宽度盖回去')
+  assert.match(src, /style: \{ '--tl-mirror-w': `\$\{mirrorW\}px` \}/, '根节点没把宽度写进变量')
 })
 
 await test('会话镜像：入参与局部 slot 是稳定引用，面板重渲染不重建会话树', () => {

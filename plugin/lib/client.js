@@ -11,6 +11,14 @@ window.__ModuleLoader__.load({
     /** 后台任务轮询间隔。清单里标了 async 的操作走 /jobs，前端按这个间隔问状态。 */
     const JOB_POLL_MS = 600
 
+    // 会话镜像宽度：只在本插件名下保存，不碰全局布局。
+    // 默认 420，范围 320–840（840 是两倍默认宽度），左列至少留 360。
+    const MIRROR_W_DEFAULT = 420
+    const MIRROR_W_MIN = 320
+    const MIRROR_W_MAX = 840
+    const MIRROR_LEFT_MIN = 360
+    const MIRROR_W_KEY = 'dsh-trade-lead:mirrorWidth'
+
     // ---------- 文案 ----------
     const DICT = {
       zh: {
@@ -20,6 +28,7 @@ window.__ModuleLoader__.load({
         mirrorOpen: '会话',
         mirrorClose: '收起会话',
         mirrorHint: '在面板右侧打开当前会话，与原生对话同一份状态',
+        mirrorResize: '拖动调整会话宽度，双击恢复默认',
         tabPipeline: '流水线看板',
         tabScore: '画像评分卡',
         tabPeople: '线索池',
@@ -405,6 +414,7 @@ window.__ModuleLoader__.load({
         mirrorOpen: 'Chat',
         mirrorClose: 'Collapse chat',
         mirrorHint: 'Open the current conversation beside this panel; it shares state with the native chat',
+        mirrorResize: 'Drag to resize the chat column, double-click to reset',
         tabPipeline: 'Pipeline',
         tabScore: 'Fit scorecard',
         tabPeople: 'Lead pool',
@@ -785,8 +795,17 @@ window.__ModuleLoader__.load({
 .tl-icon-btn:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:1px; }
 /* 镜像栏：宽度写死像素而不是百分比。百分比宽度加上 scrollbar-gutter 会让
    容器宽度随内容高度来回跳：消息变长出滚动条、宽度变窄、正文换行、内容更高，
-   再触发一轮 ResizeObserver 回写 CSS 变量。定宽之后这条回路消失。 */
-.tl-mirror { display:flex; flex-direction:column; flex:0 0 420px; width:420px; max-width:52%; min-height:0; height:100%; border-left:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-base); }
+   再触发一轮 ResizeObserver 回写 CSS 变量。定宽之后这条回路消失。
+   宽度改由 --tl-mirror-w 给，默认 420px：拖动时只改这个变量，面板不重渲染。
+   max-width 两层：上限两倍默认宽度（840）；同时给左列留 360，窗口缩小时自动夹紧。
+   外面再套一层 max(320px, …)，保证窄面板下算出来不会是负数把镜像压成 0。 */
+.tl-mirror { display:flex; flex-direction:column; flex:0 0 var(--tl-mirror-w, 420px); width:var(--tl-mirror-w, 420px); max-width:min(840px, max(320px, calc(100% - 360px))); min-height:0; height:100%; background:var(--dsw-alias-bg-base); }
+/* 拖动条：6px 透明命中区，窄了不好按；竖线由 ::after 画，不用边框，
+   免得和镜像栏自己的边框叠成两条。touch-action:none 让触屏拖动不被滚动手势抢走。 */
+.tl-split { flex:0 0 6px; width:6px; align-self:stretch; cursor:col-resize; position:relative; background:transparent; touch-action:none; }
+.tl-split::after { content:''; position:absolute; top:0; bottom:0; left:2px; width:2px; border-radius:1px; background:var(--dsw-alias-border-l1); transition:background-color .12s ease; }
+.tl-split:hover::after, .tl-split:focus-visible::after { background:var(--dsw-alias-brand-primary); }
+.tl-split:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-1px; border-radius:3px; }
 .tl-mirror-head { display:flex; align-items:center; gap:8px; flex:none; padding:10px 12px; border-bottom:1px solid var(--dsw-alias-border-l1); }
 .tl-mirror-t { flex:1 1 auto; min-width:0; font-size:12px; font-weight:500; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* 这一格必须是 flex 列。conversation.content 的外层锚点是 display:contents，
@@ -3699,6 +3718,28 @@ window.__ModuleLoader__.load({
       onWorkspaceSelected: () => {},
     }
 
+    // 宽度落盘只在本插件名下，不碰全局布局：键带插件前缀，别的插件和壳子都读不到。
+    // localStorage 在隐私模式和配额满时会抛，读写都不让它影响面板渲染。
+    function readMirrorWidth() {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return MIRROR_W_DEFAULT
+        const n = Number(window.localStorage.getItem(MIRROR_W_KEY))
+        if (!Number.isFinite(n)) return MIRROR_W_DEFAULT
+        return Math.min(MIRROR_W_MAX, Math.max(MIRROR_W_MIN, Math.round(n)))
+      } catch (e) {
+        return MIRROR_W_DEFAULT
+      }
+    }
+
+    function writeMirrorWidth(width) {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return
+        window.localStorage.setItem(MIRROR_W_KEY, String(Math.round(width)))
+      } catch (e) {
+        // 写不进去就只在本次打开期间生效，不影响使用
+      }
+    }
+
     function Panel(props) {
       useStyles()
       const [tab, setTab] = useState('pipeline')
@@ -3711,6 +3752,19 @@ window.__ModuleLoader__.load({
       const [refreshing, setRefreshing] = useState(false)
       // 会话镜像默认收起：面板的主职是看数据，会话是临时摊开的一块。
       const [mirrorOpen, setMirrorOpen] = useState(false)
+      // 镜像宽度：惰性初始化从本插件名下的键读，切出面板再回来也能恢复。
+      // 拖动帧里不碰 state，只改根节点上的 CSS 变量，避免整张账户表跟着重渲染；
+      // 松手才回写 state，让 React 手里那份值和实际宽度一致。不回写的话，
+      // 面板下一次因别的原因重渲染时，会把内联 style 拿旧值盖回去。
+      const [mirrorW, setMirrorW] = useState(readMirrorWidth)
+      const rootRef = useRef(null)
+      // 拖动中的临时状态放 ref：它不参与渲染，改了也不会触发重渲染。
+      // 镜像栏元素通过 querySelector 直接取，避免把 DOM 节点存进 React 状态。
+      const dragRef = useRef(null)
+      // 实际宽度以 ref 为准：拖动时只改它和 CSS 变量，state 只在松手时跟上。
+      // 面板若在拖动中途因别的原因重渲染，下面那个 effect 会把变量按 ref 再写一遍，
+      // 不会被 React 手里的旧宽度盖回去。
+      const widthRef = useRef(mirrorW)
       // 产品线只作显示：选项来自后端，用来把 key 翻成中文标签，不再提供切换入口
       const [lines, setLines] = useState(null)
       const [lineError, setLineError] = useState(null)
@@ -3790,6 +3844,109 @@ window.__ModuleLoader__.load({
         ops: ['docTitle4', 'docSub4'],
       }[tab] || ['docTitle', 'docSub']
 
+      // 宽度上限随容器算：容器宽度减掉左列最小 360，再与两倍默认宽度取小。
+      // 用计算而不是纯 CSS，是因为拖动时要拿到实数写进变量；CSS 那条 max-width
+      // 只负责窗口缩小、记忆宽度放不下时的兜底夹紧。
+      const clampMirrorW = useCallback((width) => {
+        const host = rootRef.current
+        const room = host && host.clientWidth ? host.clientWidth - MIRROR_LEFT_MIN : MIRROR_W_MAX
+        const max = Math.max(MIRROR_W_MIN, Math.min(MIRROR_W_MAX, room))
+        return Math.min(max, Math.max(MIRROR_W_MIN, Math.round(width)))
+      }, [])
+
+      // 宽度写根节点的 CSS 变量，不走 state：拖动每帧改 state 会让整张账户表重渲染，
+      // 拖起来就一顿一顿。这里只改一个变量，浏览器按变量重算宽度，React 不介入。
+      // 顺带把 aria-valuenow 同步上，读屏时不至于一直报旧宽度。
+      const applyMirrorW = useCallback((width) => {
+        const host = rootRef.current
+        widthRef.current = width
+        if (!host) return
+        host.style.setProperty('--tl-mirror-w', `${width}px`)
+        const split = host.querySelector('[data-mirror-split]')
+        if (split) split.setAttribute('aria-valuenow', String(Math.round(width)))
+      }, [])
+
+      // 根节点的内联 style 用的是 state，而拖动只改 ref 与 CSS 变量。
+      // 面板一旦因别的原因重渲染（自动刷新、勾选账户、切页签），React 会把变量
+      // 按 state 里那份旧宽度再写一遍，宽度就跳回去了。所以这条 effect 不带依赖
+      // 数组：每次提交后都按 ref 把变量校正回实际值，拖动横跨一次渲染也不会停在
+      // 中途那个值上。它只写 DOM 不 setState，不会引起下一轮渲染。
+      useEffect(() => {
+        applyMirrorW(widthRef.current)
+      })
+
+      // 落盘与回写 state 只在松手时做：
+      // 拖动帧里写 localStorage 是同步磁盘写，会拖慢拖拽；回写 state 会重渲染整张表。
+      const commitMirrorW = useCallback((width) => {
+        const next = clampMirrorW(width)
+        applyMirrorW(next)
+        writeMirrorWidth(next)
+        setMirrorW(next)
+      }, [clampMirrorW, applyMirrorW])
+
+      // pointerdown 记起点，pointermove 算差值。镜像在右侧，指针往左移它就变宽，
+      // 所以是减而不是加。拖动期间禁掉文本选中与光标，否则会选到旁边的表格文字。
+      // 监听挂在 window 上：指针甩出透视条甚至甩出面板也要继续跟手。
+      const onSplitDown = useCallback((event) => {
+        if (event.button !== undefined && event.button !== 0) return
+        const host = rootRef.current
+        if (!host) return
+        const mirror = host.querySelector('[data-mirror="open"]')
+        if (!mirror) return
+        const startX = event.clientX
+        const startW = mirror.getBoundingClientRect().width
+        if (event.preventDefault) event.preventDefault()
+        dragRef.current = { startX, startW }
+        if (typeof document !== 'undefined' && document.body) {
+          document.body.style.userSelect = 'none'
+          document.body.style.cursor = 'col-resize'
+        }
+        let last = clampMirrorW(startW)
+        const move = (e) => {
+          const d = dragRef.current
+          if (!d) return
+          last = clampMirrorW(d.startW - (e.clientX - d.startX))
+          applyMirrorW(last)
+        }
+        const done = () => {
+          dragRef.current = null
+          if (typeof document !== 'undefined' && document.body) {
+            document.body.style.userSelect = ''
+            document.body.style.cursor = ''
+          }
+          if (typeof window !== 'undefined' && window.removeEventListener) {
+            window.removeEventListener('pointermove', move)
+            window.removeEventListener('pointerup', done)
+            window.removeEventListener('pointercancel', done)
+          }
+          // 松手才落盘并回写 state：拖动帧里写 localStorage 是同步磁盘写，会拖慢拖拽。
+          // state 一变镜像子树重建一次，但拖动已结束，不影响跟手。
+          writeMirrorWidth(last)
+          setMirrorW(last)
+        }
+        if (typeof window !== 'undefined' && window.addEventListener) {
+          window.addEventListener('pointermove', move)
+          window.addEventListener('pointerup', done)
+          window.addEventListener('pointercancel', done)
+        }
+      }, [clampMirrorW, applyMirrorW])
+
+      // 双击恢复默认，键盘左右方向键微调 16px，松键才落盘
+      const onSplitReset = useCallback(() => {
+        commitMirrorW(MIRROR_W_DEFAULT)
+      }, [commitMirrorW])
+
+      const onSplitKey = useCallback((event) => {
+        const key = event.key
+        if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home') return
+        if (event.preventDefault) event.preventDefault()
+        if (key === 'Home') { commitMirrorW(MIRROR_W_DEFAULT); return }
+        const host = rootRef.current
+        const mirror = host ? host.querySelector('[data-mirror="open"]') : null
+        const current = mirror ? mirror.getBoundingClientRect().width : MIRROR_W_DEFAULT
+        commitMirrorW(current + (key === 'ArrowLeft' ? 16 : -16))
+      }, [commitMirrorW])
+
       // 镜像栏只在打开且入口给到 renderFactorySlot 时挂载：收起即卸载，
       // 不留一个隐藏的空盒子占位，也不让会话在看不见时继续跑渲染。
       //
@@ -3798,20 +3955,45 @@ window.__ModuleLoader__.load({
       // 认为子树要更新，把整棵会话树跟着重跑一遍。元素引用不变时 React 直接跳过
       // 该子树，会话区只在会话本身变化时才渲染。
       const mirrorColumn = useMemo(() => (mirrorOpen && canMirror
-        ? h('div', { className: 'tl-mirror', 'data-mirror': 'open' },
-          h('div', { className: 'tl-mirror-head' },
-            h('span', { className: 'tl-mirror-t' }, t('mirrorOpen')),
-            h('button', {
-              className: 'tl-icon-btn',
-              onClick: () => setMirrorOpen(false),
-              title: t('mirrorClose'),
-              'aria-label': t('mirrorClose'),
-            }, h(CloseIcon, { size: 14 }))),
-          h('div', { className: 'tl-mirror-body' },
-            renderFactorySlot('conversation.content', MIRROR_INPUT, MIRROR_OPTIONS)))
-        : null), [mirrorOpen, canMirror, t, renderFactorySlot])
+        ? [
+          h('div', {
+            key: 'split',
+            className: 'tl-split',
+            'data-mirror-split': 'true',
+            role: 'separator',
+            tabIndex: 0,
+            'aria-orientation': 'vertical',
+            'aria-label': t('mirrorResize'),
+            'aria-valuemin': MIRROR_W_MIN,
+            'aria-valuemax': MIRROR_W_MAX,
+            'aria-valuenow': Math.round(mirrorW),
+            title: t('mirrorResize'),
+            onPointerDown: onSplitDown,
+            onDoubleClick: onSplitReset,
+            onKeyDown: onSplitKey,
+          }),
+          h('div', { key: 'mirror', className: 'tl-mirror', 'data-mirror': 'open' },
+            h('div', { className: 'tl-mirror-head' },
+              h('span', { className: 'tl-mirror-t' }, t('mirrorOpen')),
+              h('button', {
+                className: 'tl-icon-btn',
+                onClick: () => setMirrorOpen(false),
+                title: t('mirrorClose'),
+                'aria-label': t('mirrorClose'),
+              }, h(CloseIcon, { size: 14 }))),
+            h('div', { className: 'tl-mirror-body' },
+              renderFactorySlot('conversation.content', MIRROR_INPUT, MIRROR_OPTIONS))),
+        ]
+        : null), [mirrorOpen, canMirror, t, renderFactorySlot,
+        onSplitDown, onSplitReset, onSplitKey])
 
-      return h('div', { className: 'tl-root' },
+      // 宽度变量挂在根节点上：拖动时只改这里一个变量，镜像栏跟着变宽变窄，
+      // React 不重渲染，账目表格也就不跟着重排。
+      return h('div', {
+        className: 'tl-root',
+        ref: rootRef,
+        style: { '--tl-mirror-w': `${mirrorW}px` },
+      },
         h('div', { className: 'tl-col' },
           h('div', { className: 'tl-head' },
             h('div', { className: 'tl-head-row' },
