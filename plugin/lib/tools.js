@@ -755,7 +755,15 @@ export function buildToolDefinitions(service) {
         + 'returns same-named companies and directories. Pages sharing a mailbox or phone collapse into one contact '
         + 'record, keyed by that mailbox, so a repeat run updates instead of duplicating. The returned serp object '
         + 'reports emails (mailboxes taken from the snippets), picked (pages followed), and rootDuplicate (own-domain '
-        + 'hits that only give the site root and are already covered by the home page fetch).',
+        + 'hits that only give the site root and are already covered by the home page fetch). Each page entry carries '
+        + 'extractorReport: per channel (emails, phones, whatsapp, zalo, telegram, line, kakao, wechat, viber) a count '
+        + 'and one of four states, found / missed (the page carries that channel\'s account form, such as a wa.me or '
+        + 'zalo.me link, but nothing was extracted, which is an extractor gap) / mentioned (the page only names the '
+        + 'service, as a tracker pixel, a CSS class or a button caption, with no account form, so there is nothing to '
+        + 'extract) / absent (the page never mentions it). Use it to tell "this site has no WhatsApp" from "the '
+        + 'extractor failed". The city field is set only when the page text names exactly one city for the '
+        + 'account country; two cities or none leaves it empty and the account city is not touched. Viber is recorded '
+        + 'on the contact but carries no weight in scoring.',
       parameters: {
         type: 'object',
         properties: {
@@ -808,6 +816,31 @@ export function buildToolDefinitions(service) {
         timeoutMs: args.timeoutMs,
         dryRun: args.dryRun !== false,
       }),
+    },
+
+    {
+      name: 'trade_lead_repair_contact_summary',
+      description:
+        'Recompute each account\'s contactSummary from the contacts actually stored, and report which accounts '
+        + 'disagreed. The summary carries total, per-channel counts, emailReadyCount and reachReadyCount; scoring '
+        + 'reads emailReadyCount / reachReadyCount to decide whether an account can be reached, so a summary that '
+        + 'points at contacts which no longer exist silently distorts the tier. This repair touches derived fields '
+        + 'only (contactSummary, tagCoverage, hasDecisionMaker, decisionMakerPending, tagCount): it does not change '
+        + 'contacts, does not rescore, and does not move any tier. Run it once after a contact table rebuild; to '
+        + 'reflect the corrected counts in scores, run trade_lead_score afterwards as a separate step. Pass '
+        + 'accountIds to limit the repair, or omit it to check every account.',
+      parameters: {
+        type: 'object',
+        properties: {
+          accountIds: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Accounts to repair; omit to check every account.',
+          },
+        },
+      },
+      output: textOutput(),
+      execute: async (args) => service.repairContactSummary(args.accountIds),
     },
   ]
 }

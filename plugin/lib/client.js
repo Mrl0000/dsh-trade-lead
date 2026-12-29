@@ -265,6 +265,15 @@ window.__ModuleLoader__.load({
         routeLinkedin: 'LinkedIn',
         routeSocial: '其他社交',
         socialsLabel: '社交通道',
+        // 通道全貌：把八档通道按顺序摆出来，有的标值、没有的标「缺」。
+        // 只列「有什么」看不出缺什么，而缺哪一个决定下一步去补哪条渠道。
+        channelOverview: '通道全貌',
+        channelHas: '有',
+        channelMissing: '缺',
+        standardChannel: '本国标准',
+        otherChannels: '其他通道',
+        recordOnly: '仅记录，不计分',
+        socialStandardsTitle: '各国标准社交通道',
         noRoutes: '无任何联系方式',
         channelLabel: '渠道',
         channelsTitle: '关键人挖掘渠道',
@@ -596,6 +605,13 @@ window.__ModuleLoader__.load({
         routeLinkedin: 'LinkedIn',
         routeSocial: 'Other social',
         socialsLabel: 'Social channels',
+        channelOverview: 'Channel coverage',
+        channelHas: 'has',
+        channelMissing: 'missing',
+        standardChannel: 'country standard',
+        otherChannels: 'Other channels',
+        recordOnly: 'recorded, not scored',
+        socialStandardsTitle: 'Standard social channel by country',
         noRoutes: 'No contact route',
         channelLabel: 'Channel',
         channelsTitle: 'Contact discovery channels',
@@ -1737,7 +1753,26 @@ window.__ModuleLoader__.load({
       line: 'LINE',
       kakao: 'KakaoTalk',
       wechat: 'WeChat',
+      viber: 'Viber',
     }
+
+    /**
+     * 通道全貌的顺序，与后端 REACH_CHANNELS 一致（价值从高到低）。
+     *
+     * 前端不 import 后端常量：这个 bundle 跑在浏览器里，引 lib 目录会把整个
+     * 服务端模块带进来。顺序写在这里，两边改动时对照改——顺序错了只是展示顺序
+     * 不同，不影响任何判断。
+     */
+    const CHANNEL_ORDER = [
+      { key: 'email_personal', label: '人名邮箱' },
+      { key: 'email_role', label: '岗位邮箱' },
+      { key: 'email_company', label: '公司邮箱' },
+      { key: 'whatsapp', label: 'WhatsApp' },
+      { key: 'phone', label: '电话' },
+      { key: 'linkedin_dm', label: 'LinkedIn' },
+      { key: 'zalo', label: 'Zalo/LINE/Telegram' },
+      { key: 'wechat', label: '微信' },
+    ]
 
     const PERSON_TAG_ORDER = ['decision', 'purchasing', 'technical', 'user_dept', 'company_window', 'noTag']
 
@@ -2075,7 +2110,7 @@ window.__ModuleLoader__.load({
       } else if (!detail) {
         body = h(Empty, { t: t('loading') })
       } else if (tab === 'contacts') {
-        body = h(LeadContactsPane, { t, detail })
+        body = h(LeadContactsPane, { t, detail, channels })
       } else if (tab === 'follow') {
         body = h(LeadFollowPane, { t, detail })
       } else if (tab === 'source') {
@@ -2320,7 +2355,7 @@ window.__ModuleLoader__.load({
             h('td', null, item?.tier ? h(Tag, { tone: item.tier }, item.tier) : '—'))))))
     }
 
-    function LeadContactsPane({ t, detail }) {
+    function LeadContactsPane({ t, detail, channels }) {
       const grouped = detail.grouped || {}
       const people = []
       for (const tag of PERSON_TAG_ORDER) {
@@ -2329,13 +2364,65 @@ window.__ModuleLoader__.load({
       if (people.length === 0) {
         return h('div', { className: 'tl-lead-note' }, t('leadNoContacts'))
       }
+      // 国家标准通道表随下拉的渠道信息一起拿到；拿不到就只是不标「本国标准」，
+      // 卡片本身仍然能显示，不让一个可选信息把整个页签卡住。
+      const standards = channels?.socialStandards || null
+      const country = detail.account?.country || ''
       // 同一个人可能挂在多个职能标签下，key 要带标签前缀
       return h('div', null, people.map(({ tag, contact }) =>
-        h(LeadContactCard, { key: `${tag}-${contact.id}`, t, contact, tag })))
+        h(LeadContactCard, {
+          key: `${tag}-${contact.id}`,
+          t,
+          contact,
+          tag,
+          socialStandards: standards,
+          country,
+        })))
+    }
+
+    /**
+     * 一个人手上有哪些通道、缺哪些。
+     *
+     * 为什么不是只列「有什么」：只列有的，看的人不知道是「这个人只有电话」还是
+     * 「这个人还有 Zalo 没采到」。缺的那一格是下一个动作的目标。
+     *
+     * 有值的标出来，没值的按通道顺序留在原位并标灰，缺口的形状才看得出来。
+     */
+    function channelOverview(contact, socialStandards, country) {
+      const standard = country && socialStandards ? socialStandards[country] || '' : ''
+      const emailTypes = new Set((contact.emails || [])
+        .filter((e) => e.verifyStatus !== 'smtp_invalid')
+        .map((e) => e.type || 'unknown'))
+      // 联系人身上的社交字段名与通道 key 不完全一致，逐个映射，
+      // 不做「字段名等于通道名」的想当然——wechat 之外还有 zalo 承载 LINE/Telegram。
+      const socialHit = {
+        whatsapp: Boolean(contact.whatsapp),
+        zalo: Boolean(contact.zalo || contact.telegram || contact.line || contact.kakao),
+        wechat: Boolean(contact.wechat),
+      }
+      const rows = []
+      for (const channel of CHANNEL_ORDER) {
+        let has = false
+        if (channel.key === 'email_personal') has = emailTypes.has('personal')
+        else if (channel.key === 'email_role') has = emailTypes.has('role')
+        else if (channel.key === 'email_company') has = emailTypes.has('company') || emailTypes.has('unknown')
+        else if (channel.key === 'phone') has = (contact.phones || []).length > 0
+        else if (channel.key === 'linkedin_dm') has = Boolean(contact.linkedin)
+        else has = socialHit[channel.key] === true
+        rows.push({
+          key: channel.key,
+          label: channel.label,
+          has,
+          // 标准通道跟着国家走：越南的 Zalo、印尼的 WhatsApp 要标出来，
+          // 否则看的人会以为 Zalo 天生比 WhatsApp 低一档。
+          standard: standard !== '' && standard === channel.key,
+        })
+      }
+      return rows
     }
 
     /** 抽屉里的联系人卡片：整页档案卡的压缩版，只留决策要看的那几行。 */
-    function LeadContactCard({ t, contact, tag }) {
+    function LeadContactCard({ t, contact, tag, socialStandards, country }) {
       const quality = contact.quality || {}
       const score = typeof quality.score === 'number' ? quality.score : null
       const qualityKey = quality.label === 'high' ? 'qualityHigh'
@@ -2347,9 +2434,13 @@ window.__ModuleLoader__.load({
       if (contact.whatsapp) routes.push(SOCIAL_LABEL.whatsapp)
       if (contact.linkedin) routes.push(t('routeLinkedin'))
       for (const phone of contact.phones || []) routes.push(phone.value || String(phone))
+      // 只记录不计分的通道单独一组，不能混进 routes：
+      // 混进去会让人以为 Viber 和电话一样有分量。
+      const others = contact.otherChannels || []
       const dm = contact.isDecisionMaker === true ? 'yes'
         : contact.isDecisionMaker === false ? 'no' : 'mid'
       const dmText = dm === 'yes' ? t('dmYes') : dm === 'no' ? t('dmNo') : t('dmPending')
+      const overview = channelOverview(contact, socialStandards, country)
 
       return h('div', { className: 'tl-lead-ct' },
         h('div', { className: 'tl-lead-ct-h' },
@@ -2372,6 +2463,24 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'tl-lead-ct-row' },
             routes.map((route, i) => h('span', { key: `${route}-${i}`, className: 'tl-lead-tag' }, route)))
           : null,
+        others.length > 0
+          ? h('div', { className: 'tl-lead-ct-row' },
+            h('span', { className: 'tl-lead-hint' }, t('otherChannels')),
+            others.map((item, i) => h('span', {
+              key: `${item.channel}-${i}`,
+              className: 'tl-lead-tag',
+              title: t('recordOnly'),
+            }, `${SOCIAL_LABEL[item.channel] || item.channel} ${item.value}`)))
+          : null,
+        h('div', { className: 'tl-lead-ct-row' },
+          h('span', { className: 'tl-lead-hint' }, `${t('channelOverview')}：`),
+          overview.map((row) => h('span', {
+            key: row.key,
+            className: 'tl-lead-tag',
+            'data-has': row.has ? 'yes' : 'no',
+            style: row.has ? undefined : { opacity: 0.45 },
+            title: row.standard ? t('standardChannel') : undefined,
+          }, `${row.label}${row.standard ? '*' : ''}${row.has ? '' : `（${t('channelMissing')}）`} `))),
         score === null ? null : h('div', { className: 'tl-lead-hint' }, `${t('quality')}：${t(qualityKey)}`))
     }
 
@@ -2557,6 +2666,27 @@ window.__ModuleLoader__.load({
                 h('td', null, c.label),
                 h('td', { className: 'tl-mono' }, Math.round(c.value * 100)),
                 h('td', { className: 'tl-cell-note' }, c.note))))))
+          : null,
+
+        // 各国标准社交通道。这一张表解释「为什么越南账户的 Zalo 按 70 算、WhatsApp 按 55 算」，
+        // 不摆出来的话，通道表里那些固定的基准值看着就像凭空定的。
+        info.socialStandards && Object.keys(info.socialStandards).length > 0
+          ? h('div', { style: { marginTop: 10 } },
+            h('div', { className: 'tl-section-t' }, t('socialStandardsTitle')),
+            h('div', { className: 'tl-basis' },
+              Object.entries(info.socialStandards)
+                .map(([country, key]) => `${country} → ${SOCIAL_LABEL[key] || key}`)
+                .join('　')))
+          : null,
+
+        // 只记录不计分的通道。列出来是为了能解释「Viber 有值，但这个人分数没变」。
+        (info.recordOnlyChannels || []).length > 0
+          ? h('div', { style: { marginTop: 10 } },
+            h('div', { className: 'tl-section-t' }, t('otherChannels')),
+            h('div', { className: 'tl-basis' },
+              info.recordOnlyChannels
+                .map((c) => `${c.label}：${c.note}`)
+                .join('　')))
           : null)
     }
 

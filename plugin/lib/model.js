@@ -377,7 +377,7 @@ export const REACH_CHANNELS = [
   { key: 'email_personal', label: '人名邮箱', value: 1.0, note: '直达个人，且能判断是不是本人' },
   { key: 'email_role', label: '岗位邮箱', value: 0.85, note: '能发到公司，但可能多人共用，也可能被前台过滤' },
   { key: 'email_company', label: '公司邮箱', value: 0.7, note: '能到公司，不一定是这个人看' },
-  { key: 'whatsapp', label: 'WhatsApp', value: 0.7, note: '越南、印尼、中东常用，回复率高于邮件' },
+  { key: 'whatsapp', label: 'WhatsApp', value: 0.7, note: '印尼、中东、南亚的主流；越南站基本不放' },
   { key: 'phone', label: '电话', value: 0.65, note: '能直接对话，但需要时区与语言配合' },
   { key: 'linkedin_dm', label: 'LinkedIn 私信', value: 0.6, note: '能定位到人，非付费账号回复受限' },
   { key: 'zalo', label: 'Zalo/LINE/Telegram/KakaoTalk', value: 0.55, note: '越南、日韩、泰国的本地即时通信，需先加到联系人' },
@@ -386,6 +386,58 @@ export const REACH_CHANNELS = [
 
 export function reachValue(key) {
   return REACH_CHANNELS.find((c) => c.key === key)?.value ?? 0
+}
+
+/**
+ * 主流社交通道拿到的权重。
+ *
+ * 为什么不是另加一档：通道表是八档固定值，加一档就要重新排全部八档的位置，
+ * 而这个值只表达「这是当地主流」，不表达「它比电话强」。取 0.7 与 WhatsApp
+ * 基准值持平：WhatsApp 在它的主场（印尼、中东）是主流，Zalo 在越南是主流，
+ * 两者在各自国家应当等价，而不是一个天生比另一个高。
+ */
+export const STANDARD_SOCIAL_VALUE = 0.7
+
+/**
+ * 非标准社交通道的封顶值。
+ *
+ * 为什么要有这一条：通道表里 WhatsApp 是 0.7，那是「WhatsApp 是全世界默认出口」
+ * 时代的定值。标准通道改成跟着国家走之后，这个 0.7 就变成了双重身份——在印尼它
+ * 是标准通道该拿 0.7，在越南它只是「一个别的社交软件」，不该还和当地的 Zalo 平起平坐。
+ * 所以非标准通道一律封顶在 0.55，与通道表里本地即时通信的基准值同档。
+ *
+ * 效果：越南账户 Zalo 按 0.70、WhatsApp 按 0.55；印尼反过来。国家不在表里时
+ * 没有标准通道，所有社交通道都按 0.55 封顶，即「这一国没声明主用哪个，一律算次要」。
+ */
+export const NON_STANDARD_SOCIAL_VALUE = 0.55
+
+/**
+ * 某国的标准社交通道。国家不在表里返回空串，表示「这一国不设标准」，
+ * 所有通道按各自基准值算，不做猜测。
+ */
+export function standardSocialChannel(country, standards) {
+  if (!country || !standards || typeof standards !== 'object') return ''
+  return typeof standards[country] === 'string' ? standards[country] : ''
+}
+
+/**
+ * 计算一条社交通道的价值。
+ *
+ * channel 是**软件名**（zalo / whatsapp / line / kakao / wechat），不是通道表里的档位名。
+ * 这两者不完全对应：通道表只有 zalo 一档承载 Zalo、LINE、Telegram、KakaoTalk，
+ * 而国家标准分得比这细（泰国是 line、韩国是 kakao）。传入档位名的话，泰国的
+ * LINE 永远比不上标准通道，国家表就失效了。
+ *
+ * 是本国标准软件就取 STANDARD_SOCIAL_VALUE，否则按 NON_STANDARD_SOCIAL_VALUE 封顶。
+ *
+ * 为什么不把「国家标准」塞进 REACH_CHANNELS：那张表是「通道本身值多少」的固定答案，
+ * 会被序列化给界面、被测试按八档断言。国家标准是「在这一国值多少」，随账户变化，
+ * 两者不能混在一个常量里。
+ */
+export function socialReachValue(channel, country, standards) {
+  const standard = standardSocialChannel(country, standards)
+  if (standard && standard === channel) return STANDARD_SOCIAL_VALUE
+  return Math.min(reachValue(channel), NON_STANDARD_SOCIAL_VALUE)
 }
 
 /**

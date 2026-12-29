@@ -10,7 +10,7 @@ import {
   DEV_STATUSES, DEV_STATUS_INFO,
   normalizeHsCode, normalizeDomain,
   isoNow, daysBetween, isStale, channelTrust, CONTACT_CHANNELS,
-  REACH_CHANNELS, reachValue,
+  REACH_CHANNELS, reachValue, STANDARD_SOCIAL_VALUE, NON_STANDARD_SOCIAL_VALUE, standardSocialChannel,
   resolveEvidenceSource, buildProvenanceRef,
   rowFingerprint, rowFingerprintBase,
 } from './model.js'
@@ -32,7 +32,7 @@ import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
 import { generateDomainCandidates, judgeDomainIdentity } from './research/domain.js'
 import { verifyAddress as verifyAddressNetwork } from './research/mailverify.js'
 import { fetchPage as fetchPageNetwork } from './research/http.js'
-import { extractContacts, extractSerpEmails, parseSerp, rankContactPages, listSameSiteLinks } from './research/site.js'
+import { extractContacts, extractSerpEmails, extractorReport, parseSerp, rankContactPages, listSameSiteLinks } from './research/site.js'
 import { judgeProduction, judgeEntityNature, rankProductionPages } from './research/production.js'
 import { createQhsClient, mapToContactInputs } from './research/qhs.js'
 import { parseTabularFile } from './importer.js'
@@ -204,8 +204,29 @@ function contactCapability(contacts) {
  * - LinkedIn 从完整度移进通道表。旧公式里只有 LinkedIn 人页、没有邮箱的人得 0 分，
  *   但 LinkedIn 私信本身是可用通道。
  * - 没有邮箱也可以高分。能不能发开发信由 emailReady 单独回答，不由分数回答。
+ *
+ * 第二个参数是可选的国家标准：社交通道的价值随国家变（越南 Zalo、印尼 WhatsApp），
+ * 不传就退回通道基准值。之所以做成可选而不是必传，是因为这个函数有二十多处调用，
+ * 大多数场景（测试、单条联系人卡片）没有账户上下文，硬要求传国家会让这些地方
+ * 只能编一个值传进来，那比不传更糟。
  */
-export function assessContactQuality(contact) {
+export function assessContactQuality(contact, options) {
+  const opts = options !== null && typeof options === 'object' ? options : {}
+  const country = String(opts.country || contact.country || '')
+  const standards = opts.standards || opts.socialStandards || null
+  /**
+   * 一条社交通道的价值。
+   *
+   * 标准通道跟国家走：越南 Zalo、印尼 WhatsApp、泰国 LINE、韩国 KakaoTalk。
+   * 但通道表里没有 line / kakao 这两档——本地即时通信全部折在 zalo 一档，
+   * 所以「这个人用的是 LINE」要按 line 这个标准名去比，不能拿通道 key 比。
+   * 拿 key 比的话，泰国的 LINE 永远不是标准通道，那这张国家表就白建了。
+   */
+  const socialValue = (standardName, channelType) => {
+    if (!standards || !country) return reachValue(channelType)
+    if (standardSocialChannel(country, standards) === standardName) return STANDARD_SOCIAL_VALUE
+    return Math.min(reachValue(channelType), NON_STANDARD_SOCIAL_VALUE)
+  }
   // 标签置信度：人工确认职能拿满权重；人工确认的拍板人给 0.85 下限，
   // 因为职能标签可能还没跟着重判（线上 C00007 就是这样）。
   let tag = contact.tagVerifiedBy === 'human' || contact.roleVerifiedBy === 'human'
@@ -242,12 +263,29 @@ export function assessContactQuality(contact) {
     })
   }
 
-  // 社交通道：没有独立来源字段，统一用这个人的来源可信度
-  if (contact.whatsapp) channels.push({ type: 'whatsapp', strength: reachValue('whatsapp') * sourceTrust, verifyStatus: 'unverified', vetoed: false })
-  if (contact.zalo || contact.telegram || contact.line || contact.kakao) {
-    channels.push({ type: 'zalo', strength: reachValue('zalo') * sourceTrust, verifyStatus: 'unverified', vetoed: false })
+  // 社交通道：没有独立来源字段，统一用这个人的来源可信度。
+  // 价值走 socialValue：越南的 Zalo、印尼的 WhatsApp 是本国的默认出口，按标准通道算。
+  // 第一个参数是「这个人实际用哪个软件」，第二个是它落在通道表的哪一档。
+  // channelValue 记下这一步用的通道价值：面板上的「通道价值」要显示它，
+  // 在顶层重算一遍得重新拼国家与软件名，容易和这里算的不一致。
+  const pushSocial = (type, software, value) => {
+    channels.push({
+      type,
+      channelValue: value,
+      strength: value * sourceTrust,
+      verifyStatus: 'unverified',
+      vetoed: false,
+    })
+    return software
   }
-  if (contact.wechat) channels.push({ type: 'wechat', strength: reachValue('wechat') * sourceTrust, verifyStatus: 'unverified', vetoed: false })
+  if (contact.whatsapp) pushSocial('whatsapp', 'whatsapp', socialValue('whatsapp', 'whatsapp'))
+  if (contact.zalo) pushSocial('zalo', 'zalo', socialValue('zalo', 'zalo'))
+  if (contact.telegram || contact.line || contact.kakao) {
+    // 三者共用 zalo 这一档通道，但国家标准各认各的：泰国的 LINE 是标准，telegram 不是。
+    const software = contact.line ? 'line' : contact.kakao ? 'kakao' : 'telegram'
+    pushSocial('zalo', software, socialValue(software, 'zalo'))
+  }
+  if (contact.wechat) pushSocial('wechat', 'wechat', socialValue('wechat', 'wechat'))
   // LinkedIn 私信的来源固定是 LinkedIn 个人页
   if (contact.linkedin) channels.push({ type: 'linkedin_dm', strength: reachValue('linkedin_dm') * channelTrust('linkedin_person'), verifyStatus: 'unverified', vetoed: false })
 
@@ -314,8 +352,12 @@ export function assessContactQuality(contact) {
     topChannels: top.map((c) => ({ type: c.type, label: reachLabel(c.type), strength: Math.round(c.strength * 100) })),
     factors: {
       tagConfidence: Math.round(tag * 100),
-      // 最强通道的通道价值，和 factors.reach 一起看才读得懂分数
-      channelTrust: Math.round(reachValue(top[0]?.type || '') * 100),
+      // 最强通道的通道价值，和 factors.reach 一起看才读得懂分数。
+      // 直接用通道上记下的 channelValue：社交通道按国家标准取值，
+      // 在这层重算会显示 Zalo 55 而 reach 却按 70 算，两个数打架。
+      channelTrust: Math.round((top[0] && typeof top[0].channelValue === 'number'
+        ? top[0].channelValue
+        : reachValue(top[0]?.type || '')) * 100),
       // 被否决的通道数：硬退 / SMTP 无效。原来的"验证强度"改成这个更有区分度。
       verifyStrength: vetoed,
       completeness: Math.round(completeness * 100),
@@ -1629,7 +1671,7 @@ export class TradeLeadService {
           email.verifiedAt = now
           // 退信/不通的地址留档但标死，不删除
           if (item.status === 'hard_bounce' || item.status === 'smtp_invalid') email.deadAt = now
-          contact.quality = assessContactQuality(contact)
+          contact.quality = this.contactQualityOf(contact, account)
           touchedAccounts.add(contact.accountId)
           applied.push({ contactId: item.contactId, address: item.address, status: item.status })
         }
@@ -1825,7 +1867,13 @@ export class TradeLeadService {
         pages.push({ url, channel, ok: false, error: page?.error || '页面抓取失败' })
         return null
       }
-      const data = extractContacts(page.html, { domain, pageUrl: page.finalUrl || url })
+      const data = extractContacts(page.html, {
+        domain,
+        pageUrl: page.finalUrl || url,
+        // 城市解析要国家表：没有这一国的城市表就解析出空串，不猜。
+        geo: this.config.geo,
+        country: account.country,
+      })
       pages.push({
         url,
         channel,
@@ -1836,10 +1884,16 @@ export class TradeLeadService {
         phones: data.phones.length,
         whatsapp: data.whatsapp.length,
         linkedin: data.linkedin.length,
+        zalo: data.socials.zalo.length,
         telegram: data.socials.telegram.length,
         line: data.socials.line.length,
         kakao: data.socials.kakao.length,
         wechat: data.socials.wechat.length,
+        viber: data.viber.length,
+        city: data.city,
+        // 逐通道三态：found / missed / absent。
+        // 没有这一项时，界面上的「WhatsApp 0 个」分不清是页面没有还是抽取器坏了。
+        extractorReport: extractorReport(page.html, data),
       })
       return { url, channel, data, page }
     }
@@ -1989,14 +2043,21 @@ export class TradeLeadService {
         ).trim()
         if (value) socials[key] = value
       }
+      // Viber 只记录，不进 SOCIAL_FIELDS：它没有权重，不该影响 reachReady 的判定。
+      const viberItem = (page.data.viber || [])[0]
+      const viber = String(
+        (viberItem && typeof viberItem === 'object' ? viberItem.value : viberItem) || '',
+      ).trim()
       const hasSocial = SOCIAL_FIELDS.some((key) => socials[key])
-      if (emails.length === 0 && phones.length === 0 && !whatsapp && !hasSocial) continue
+      if (emails.length === 0 && phones.length === 0 && !whatsapp && !hasSocial && !viber) continue
       pageInputs.push({
         url: page.url,
         emails,
         phones,
         whatsapp,
+        viber,
         socials,
+        city: page.data.city || '',
         channel: page.channel,
         method: page.channel === 'google_search' ? 'google_serp' : 'official_site',
       })
@@ -2018,6 +2079,8 @@ export class TradeLeadService {
           if (!a.phones.some((x) => x.value === phone.value)) a.phones.push(phone)
         }
         if (!a.whatsapp) a.whatsapp = b.whatsapp
+        if (!a.viber) a.viber = b.viber
+        if (!a.city) a.city = b.city
         for (const key of SOCIAL_FIELDS) {
           if (!a.socials[key] && b.socials[key]) a.socials[key] = b.socials[key]
         }
@@ -2037,6 +2100,7 @@ export class TradeLeadService {
         emails: page.emails,
         phones: page.phones,
         whatsapp: page.whatsapp,
+        viber: page.viber,
         zalo: page.socials.zalo || '',
         telegram: page.socials.telegram || '',
         line: page.socials.line || '',
@@ -2048,12 +2112,17 @@ export class TradeLeadService {
       })
     }
 
+    // 城市：从所有抓到页面里取。extractContacts 只在「唯一命中」时给值，
+    // 多页各给一个不同城市时同样不写——两个答案就是没有答案。
+    const cityVotes = [...new Set(harvested.map((h) => h.data.city).filter(Boolean))]
+    const city = cityVotes.length === 1 ? cityVotes[0] : ''
+
     if (options.dryRun === true) {
-      return { accountId, name: account.name, startUrl, pages, serp: serpInfo, dryRun: true, contacts: inputs }
+      return { accountId, name: account.name, startUrl, pages, serp: serpInfo, dryRun: true, city, contacts: inputs }
     }
 
-    const write = inputs.length === 0
-      ? { created: 0, updated: 0 }
+    const write = inputs.length === 0 && !city
+      ? { created: 0, updated: 0, city: '' }
       : await this.store.mutate((state) => {
         let created = 0
         let updated = 0
@@ -2063,7 +2132,15 @@ export class TradeLeadService {
           if (Object.keys(state.contacts).length > before) created += 1
           else updated += 1
         }
-        return { created, updated }
+        // 城市只在认出来时写，认不出不动原值：留空是「没查到」，
+        // 保留原值可能是人工填的，两者都不能被这次抓取覆盖成空串。
+        let wrote = ''
+        const target = state.accounts[accountId]
+        if (city && target && target.city !== city) {
+          target.city = city
+          wrote = city
+        }
+        return { created, updated, city: wrote }
       })
 
     return {
@@ -2072,6 +2149,7 @@ export class TradeLeadService {
       startUrl,
       pages,
       serp: serpInfo,
+      city,
       written: write,
     }
   }
@@ -2217,6 +2295,9 @@ export class TradeLeadService {
         line: input.line || '',
         kakao: input.kakao || '',
         wechat: input.wechat || '',
+        // Viber 只记录。它不在 SOCIAL_FIELDS 里，因此不进 socialCount、
+        // 不改 reachReady、不加分。要计权得先改通道表，那是另一笔账。
+        viber: input.viber || '',
         linkedin: input.linkedin || '',
         // 这个人的来源渠道：邮箱、电话各自带 channel 时以各自的为准，
         // 这里记录"这个人整条记录是从哪拿到的"，用作没有单通道来源时的兜底。
@@ -2288,14 +2369,30 @@ export class TradeLeadService {
       for (const key of SOCIAL_FIELDS) {
         if (input[key]) contact[key] = input[key]
       }
+      if (input.viber) contact.viber = input.viber
       if (input.channel) contact.sourceChannel = input.channel
       if (input.linkedin) contact.linkedin = input.linkedin
     }
 
-    // 每次改动都重算这个人的可信度，并写回账户汇总
-    contact.quality = assessContactQuality(contact)
+    // 每次改动都重算这个人的可信度，并写回账户汇总。
+    // 带上账户国家：社交通道的价值随国家变（越南 Zalo、印尼 WhatsApp）。
+    contact.quality = this.contactQualityOf(contact, account)
     this.refreshAccountContacts(state, input.accountId)
     return contact
+  }
+
+  /**
+   * 按账户国家算一条联系人的质量。
+   *
+   * 抽成一个方法是因为调用点太多（写联系人、验邮箱、账户详情、可信度汇总），
+   * 每处都手写 { country, standards } 迟早漏一处，漏掉的那处就按基准值算，
+   * 同一个人在两个页面显示两个分数。
+   */
+  contactQualityOf(contact, account) {
+    return assessContactQuality(contact, {
+      country: (account && account.country) || (contact && contact.country) || '',
+      standards: this.config.socialStandards,
+    })
   }
 
   refreshAccountContacts(state, accountId) {
@@ -2311,6 +2408,7 @@ export class TradeLeadService {
         if (email.verifyStatus === 'catchall') catchall += 1
       }
     }
+    const qualities = contacts.map((c) => this.contactQualityOf(c, account))
     account.contactSummary = {
       // 人名邮箱：唯一能问责、能跟进的一类
       personalEmailCount: breakdown.personal,
@@ -2324,8 +2422,8 @@ export class TradeLeadService {
       linkedinCount: contacts.filter((c) => c.linkedin).length,
       socialCount: contacts.filter((c) => SOCIAL_FIELDS.some((k) => c[k])).length,
       // 两个独立的就绪口径：能发开发信 vs 能触达
-      emailReadyCount: contacts.filter((c) => assessContactQuality(c).emailReady).length,
-      reachReadyCount: contacts.filter((c) => assessContactQuality(c).reachReady).length,
+      emailReadyCount: qualities.filter((q) => q.emailReady).length,
+      reachReadyCount: qualities.filter((q) => q.reachReady).length,
       // 这一份汇总算于何时。导入时建的账户也带一个全零的 contactSummary，
       // 光凭「对象在不在」分不出「还没采联系人」和「采了，确实一个也没有」。
       // 评分里 reachability 靠这个字段判断它手上那份零值是不是真的结论。
@@ -2345,6 +2443,57 @@ export class TradeLeadService {
     account.tagCount = withTags.length
   }
 
+  /**
+   * 重算账户的联系人汇总，修掉「汇总写着有 N 条、实际一条都没有」这类不一致。
+   *
+   * 为什么需要这个而不是放进 migrate：migrate 每次读盘都跑一遍，全库几百个账户
+   * 的联系人要逐个重算质量分，等于每次调用都做一遍全量打分。这是一个一次性的
+   * 修复动作，跑一次就够了，放在工具里由人决定什么时候跑。
+   *
+   * 为什么会不一致：12-23 那次联系人表重建把 ID 重新分配了，两条带 Zalo 的记录
+   * 换了主人，10 个账户的汇总还留着重建前的数字。评分里的 reachability 靠这份
+   * 汇总判断「采过没有」，不一致会直接影响分层。
+   *
+   * 只改派生字段（contactSummary / tagCoverage / hasDecisionMaker / tagCount），
+   * 不动联系人本身、不动分数、不动分层——分数要变就单独重打分，两件事分开跑。
+   */
+  async repairContactSummary(accountIds) {
+    const ids = Array.isArray(accountIds) ? accountIds.filter((x) => typeof x === 'string' && x) : null
+    return this.store.mutate((state) => {
+      const targets = ids && ids.length > 0
+        ? ids.map((id) => state.accounts[id]).filter(Boolean)
+        : Object.values(state.accounts)
+      const repaired = []
+      for (const account of targets) {
+        const before = account.contactSummary || {}
+        const actual = Object.values(state.contacts).filter((c) => c.accountId === account.id).length
+        this.refreshAccountContacts(state, account.id)
+        const after = account.contactSummary || {}
+        // 只把真正变了的账户列出来，跑完全库时输出才不会几百行。
+        const changed = ['total', 'personalEmailCount', 'roleEmailCount', 'whatsappCount',
+          'phoneCount', 'linkedinCount', 'socialCount', 'emailReadyCount', 'reachReadyCount']
+          .some((key) => (before[key] || 0) !== (after[key] || 0))
+        if (!changed && Object.keys(before).length > 0) continue
+        repaired.push({
+          accountId: account.id,
+          name: account.name,
+          before: {
+            total: before.total ?? null,
+            emailReadyCount: before.emailReadyCount ?? null,
+            reachReadyCount: before.reachReadyCount ?? null,
+          },
+          after: {
+            total: after.total ?? null,
+            emailReadyCount: after.emailReadyCount ?? null,
+            reachReadyCount: after.reachReadyCount ?? null,
+          },
+          actualContacts: actual,
+        })
+      }
+      return { checked: targets.length, repaired: repaired.length, accounts: repaired }
+    })
+  }
+
   /** 记录邮箱验证结果（本地语法/MX 或外部工具回填）。 */
   async updateEmailVerification(contactId, address, status) {
     return this.store.mutate((state) => {
@@ -2360,7 +2509,7 @@ export class TradeLeadService {
         // 退信/不通的地址留档但标记，不删除——删了就没人知道当初发过为什么失败
         email.deadAt = isoNow()
       }
-      contact.quality = assessContactQuality(contact)
+      contact.quality = this.contactQualityOf(contact, state.accounts[contact.accountId])
       this.refreshAccountContacts(state, contact.accountId)
       return email
     })
@@ -2635,7 +2784,10 @@ export class TradeLeadService {
       ...contact,
       phones: normalizePhones(contact.phones),
       socials: SOCIAL_FIELDS.filter((k) => contact[k]).map((k) => ({ channel: k, value: contact[k] })),
-      quality: assessContactQuality(contact),
+      // Viber 不在 SOCIAL_FIELDS 里，单独给一个字段：界面把它放进「其他通道」，
+      // 不能混进 socials，否则会被当成有分量的社交通道展示。
+      otherChannels: contact.viber ? [{ channel: 'viber', value: contact.viber }] : [],
+      quality: this.contactQualityOf(contact, account),
     }))
 
     // 档案页按职能标签分组，不再按单一角色分组。
@@ -2783,6 +2935,14 @@ export class TradeLeadService {
       // 通道（不是渠道）：找到人之后用什么方式联系他。渠道回答"从哪找到"，
       // 通道回答"怎么联系"，两个清单分开，界面上也是两组。
       reachChannels: REACH_CHANNELS.map((c) => ({ ...c })),
+      // 各国标准社交通道。界面据此把「本国主流」标出来，并知道某个
+      // 通道在本国该按 0.7 还是按 0.55 算。
+      socialStandards: { ...this.config.socialStandards },
+      // 不算分的通道：抽到了、能记、能展示，但不计权。
+      // 单独列出来是为了让界面能解释「为什么 Viber 有值但分数没变」。
+      recordOnlyChannels: [
+        { key: 'viber', label: 'Viber', note: '越南与东欧常用，先记录，暂不计权' },
+      ],
       // 每个渠道适合补哪类职能的人
       tagFit: {
         decision: ['official_site', 'linkedin_person', 'trade_show'],
@@ -2814,11 +2974,13 @@ export class TradeLeadService {
       decisionMakerVerifiedBy: c.decisionMakerVerifiedBy || '',
       relationship: c.relationship || 'untouched',
       // 每次按当前公式重算，不用存下来的 quality：公式改过之后旧值会误导
-      quality: assessContactQuality(c),
+      quality: this.contactQualityOf(c, account),
       whatsapp: c.whatsapp || '',
       linkedin: c.linkedin || '',
       phones: normalizePhones(c.phones),
       socials: SOCIAL_FIELDS.filter((k) => c[k]).map((k) => ({ channel: k, value: c[k] })),
+      // 只记录不计权的通道，界面放「其他通道」里
+      otherChannels: c.viber ? [{ channel: 'viber', value: c.viber }] : [],
       emails: (c.emails || []).map((e) => ({
         address: e.address,
         type: e.type,

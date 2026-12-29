@@ -194,6 +194,85 @@ export const DEFAULT_CONFIG = {
     ],
   },
 
+  /**
+   * 各国主流社交通道。键是国家名（与 account.country 同一套写法），值是通道 key。
+   *
+   * 为什么需要这张表：社交通道的价值不是绝对的，是相对的。同一个 Zalo 在越南是
+   * 主流、在印尼基本没人用；WhatsApp 反过来。原来所有社交通道一律按固定价值算，
+   * 等于默认「WhatsApp 比 Zalo 高一档」，这在越南数据上是反的。
+   *
+   * 标准通道取 STANDARD_SOCIAL_VALUE（0.7），非标准通道保持各自基准值（0.55 / 0.5）。
+   * 表里没有的国家不设标准，全部按基准值算，不做猜测。
+   *
+   * 这张表可以改，改了不影响分层：分层只看「能发信的人数」与「能触达的人数」两个
+   * 计数，这两个数不随通道价值变化。它只影响联系人可信度分与面板上的通道排序。
+   */
+  socialStandards: {
+    越南: 'zalo',
+    印尼: 'whatsapp',
+    马来西亚: 'whatsapp',
+    菲律宾: 'whatsapp',
+    新加坡: 'whatsapp',
+    印度: 'whatsapp',
+    阿联酋: 'whatsapp',
+    沙特阿拉伯: 'whatsapp',
+    泰国: 'line',
+    日本: 'line',
+    台湾: 'line',
+    韩国: 'kakao',
+    中国: 'wechat',
+    香港: 'wechat',
+  },
+
+  /**
+   * 各国城市表，用于从官网正文回填 account.city。
+   *
+   * 匹配在去声调之后的文本上做，所以 aliases 一律写小写无调形式；带调写法由
+   * foldVietnamese 归一后自然命中，不必重复列。
+   *
+   * 为什么不写全部 63 个越南省市：这张表只用于「官网正文里能不能认出一座城市」，
+   * 认出来才写，认不出留空。写错的代价比留空大，所以只收工业区与直辖市这批
+   * 电子类进口商实际会落的城市。
+   */
+  geo: {
+    越南: [
+      { city: '胡志明市', aliases: ['ho chi minh', 'hcm', 'tp.hcm', 'tphcm', 'sai gon', 'saigon', 'thu duc'] },
+      { city: '河内市', aliases: ['ha noi', 'hanoi', 'ha noi city'] },
+      { city: '海防市', aliases: ['hai phong', 'haiphong'] },
+      { city: '岘港市', aliases: ['da nang', 'danang'] },
+      { city: '芹苴市', aliases: ['can tho', 'cantho'] },
+      { city: '顺化市', aliases: ['hue', 'thua thien hue'] },
+      { city: '平阳省', aliases: ['binh duong', 'thu dau mot', 'di an', 'thuan an'] },
+      { city: '同奈省', aliases: ['dong nai', 'bien hoa', 'long thanh', 'nhoi trang'] },
+      { city: '巴地头顿省', aliases: ['ba ria', 'vung tau', 'ba ria vung tau'] },
+      { city: '北宁省', aliases: ['bac ninh', 'tu son', 'que vo', 'yen phong'] },
+      { city: '北江省', aliases: ['bac giang', 'hiep hoa', 'yen dung'] },
+      { city: '海阳省', aliases: ['hai duong', 'chi linh', 'cam giang'] },
+      { city: '兴安省', aliases: ['hung yen', 'van lam', 'my hao'] },
+      { city: '永福省', aliases: ['vinh phuc', 'vinh yen', 'binh xuyen'] },
+      { city: '太原省', aliases: ['thai nguyen', 'song cong', 'pho yen'] },
+      { city: '富寿省', aliases: ['phu tho', 'viet tri'] },
+      { city: '河南省', aliases: ['ha nam', 'dong van', 'duy tien'] },
+      { city: '南定省', aliases: ['nam dinh'] },
+      { city: '太平省', aliases: ['thai binh'] },
+      { city: '清化省', aliases: ['thanh hoa', 'sam son'] },
+      { city: '义安省', aliases: ['nghe an', 'vinh', 'cua lo'] },
+      { city: '河静省', aliases: ['ha tinh', 'ky anh', 'vung ang'] },
+      { city: '广宁省', aliases: ['quang ninh', 'ha long', 'cam pha', 'dong trieu'] },
+      { city: '广南省', aliases: ['quang nam', 'tam ky', 'chu lai'] },
+      { city: '广义省', aliases: ['quang ngai', 'dung quat'] },
+      { city: '平定省', aliases: ['binh dinh', 'quy nhon'] },
+      { city: '庆和省', aliases: ['khanh hoa', 'nha trang'] },
+      { city: '林同省', aliases: ['lam dong', 'da lat'] },
+      { city: '隆安省', aliases: ['long an', 'tan an', 'ben luc', 'duc hoa'] },
+      { city: '前江省', aliases: ['tien giang', 'my tho'] },
+      { city: '永隆省', aliases: ['vinh long'] },
+      { city: '安江省', aliases: ['an giang', 'long xuyen'] },
+      { city: '坚江省', aliases: ['kien giang', 'rach gia'] },
+      { city: '西宁省', aliases: ['tay ninh', 'trang bang'] },
+    ],
+  },
+
   staleness: { S1: 2, S2: 2, S3: 2, S4: 5, S5: 3, S6: 3 },
 
   scoring: {

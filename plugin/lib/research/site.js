@@ -507,21 +507,49 @@ function collectPhones(html, outPhones, outHotlines) {
 // 七、WhatsApp
 // ---------------------------------------------------------------------------
 
+/**
+ * 号码归一：只留数字，剥掉国家码与前导零。
+ *
+ * 同一个号码在页面上有三种写法：wa.me/84912345678、WhatsApp: +84 912 345 678、
+ * 本地写法 0912 345 678。只剥非数字会得到 84912345678 与 0912345678 两个不同值，
+ * 同一个人会被记两次。这里统一到主干，用于去重。
+ * 只认越南与中国两套国家码，其余原样保留：猜错前缀比多记一条更糟。
+ */
+function phoneKey(digits) {
+  let out = String(digits || '').replace(/\D/g, '')
+  if (out.startsWith('0084')) out = out.slice(4)
+  else if (out.startsWith('84') && out.length > 10) out = out.slice(2)
+  else if (out.startsWith('0086')) out = out.slice(4)
+  else if (out.startsWith('86') && out.length > 11) out = out.slice(2)
+  return out.replace(/^0+/, '')
+}
+
 function collectWhatsApp(html, out) {
   const seen = new Set()
   const patterns = [
     // wa.me 短链，api.whatsapp.com 与 web.whatsapp.com 都走同一个 send 形式
     /(?:^|[^a-z0-9-])(?:[a-z0-9-]+\.)*wa\.me\/(?:\+)?(\d{7,15})/gi,
     /(?:^|[^a-z0-9-])(?:[a-z0-9-]+\.)*whatsapp\.com\/send\/?\?[^"'\s<>]*?phone=(?:\+)?(\d{7,15})/gi,
+    // 手机点开直接进 App 的协议形式，不经过网页
+    /whatsapp:\/\/send\?[^"'\s<>]*?phone=(\+?\d[\d\s().-]{6,20}\d)/gi,
+    // 正文里直接印号码。越南站常见「WhatsApp: +84 912 345 678」这种写法，
+    // 没有任何链接可抓，只能按标签加号码的位置关系取。
+    // 分隔段排除 + 号：写 [^a-z0-9] 的话，贪婪匹配会把 +84 的 + 一起吃进分隔段，
+    // 号码就退化成 84 开头，与另一处 wa.me/84912345678 去重时还被判成不同号码。
+    /whatsapp[^a-z0-9+]{0,12}(\+?\d[\d\s().-]{6,20}\d)/gi,
   ]
   for (const pattern of patterns) {
     const re = new RegExp(pattern.source, 'gi')
     let match
     while ((match = re.exec(html))) {
-      const value = match[1]
-      if (seen.has(value)) continue
-      seen.add(value)
-      out.push({ value, context: 'WhatsApp 链接' })
+      const raw = String(match[1] || '').trim()
+      const digits = raw.replace(/\D/g, '')
+      // 太短是门牌号或邮编，太长是账号 ID，两种都不是电话
+      if (digits.length < 8 || digits.length > 15) continue
+      const key = phoneKey(digits)
+      if (!key || seen.has(key)) continue
+      seen.add(key)
+      out.push({ value: /^\+/.test(raw) ? `+${digits}` : digits, context: 'WhatsApp 链接' })
     }
   }
 }
@@ -602,6 +630,18 @@ function collectFacebook(html, out) {
   }
 }
 
+/**
+ * Zalo 的保留路径。这些是 Zalo 自己的功能页，不是某个账号。
+ *
+ * 为什么必须列：zalo.me 后面跟什么都长得像句柄。实测 anphatpc.com.vn 的页面里
+ * 有 zalo.me/plugins（SDK 脚本地址），旧实现把它当成句柄存成「这个人的 Zalo」，
+ * 比抽不到更糟：抽不到是缺数据，抽错是假数据。
+ */
+const ZALO_SKIP = new Set([
+  'plugins', 'share', 'sharezalo', 'oa', 'sdk', 'login',
+  'download', 'app', 'help', 'official', 'zalo',
+])
+
 function collectZalo(html, out) {
   const seen = new Set()
   const re = new RegExp(`${domainPattern('zalo.me')}\\/([A-Za-z0-9._-]+)`, 'gi')
@@ -609,10 +649,56 @@ function collectZalo(html, out) {
   while ((match = re.exec(html))) {
     const handle = match[1].replace(/[.,;:]-+$/, '')
     if (!handle) continue
+    if (ZALO_SKIP.has(handle.toLowerCase())) continue
+    // 句柄三态：手机号（9 位以上，可带点分隔）、Zalo 内部 ID（纯数字十几位）、带字母的自定名。
+    // 纯几位数字不是账号，是页码或编号，当句柄存下来就是假数据。
+    const plain = handle.replace(/\./g, '')
+    const digitsOnly = /^\d+$/.test(plain)
+    if (digitsOnly && plain.length < 9) continue
+    if (!digitsOnly && !/[A-Za-z]/.test(handle)) continue
     const url = `https://zalo.me/${handle}`
     if (seen.has(url)) continue
     seen.add(url)
     out.push({ url, handle })
+  }
+
+  // OA 是官方账号，网页上常写成 zalo.me/oa/<id>，id 才是账号。
+  // 旧实现把路径段 oa 当成句柄，等于把「官方账号」四个字记成了账号名。
+  const oa = new RegExp(`${domainPattern('zalo.me')}\\/oa\\/([0-9]{6,25})`, 'gi')
+  while ((match = oa.exec(html))) {
+    const handle = match[1]
+    const url = `https://zalo.me/oa/${handle}`
+    if (seen.has(url)) continue
+    seen.add(url)
+    out.push({ url, handle, kind: 'oa' })
+  }
+
+  // 挂件：<div class="zalo-chat-widget" data-oaid="1234567890123456789">
+  // 这类页面没有任何 zalo.me 链接，只有这个 data 属性。只抓链接会整类漏掉。
+  const widget = /data-oaid\s*=\s*["']([0-9]{6,25})["']/gi
+  while ((match = widget.exec(html))) {
+    const handle = match[1]
+    const url = `https://zalo.me/oa/${handle}`
+    if (seen.has(url)) continue
+    seen.add(url)
+    out.push({ url, handle, kind: 'oa' })
+  }
+
+  // 正文标号：Zalo: 0912.345.678 / Zalo 0912 345 678 / Zalo: +84 912 345 678
+  // 越南站大量用这种写法，一个 zalo.me 链接都没有。只抓链接会漏掉这些。
+  // 必须带冒号或空格分隔且后面紧跟号码，否则 "Zalo Vietnam" 之类会把品牌词当号码。
+  const text = /zalo\s*[:：]?\s*(\+?\d[\d\s().-]{7,18}\d)/gi
+  while ((match = text.exec(html))) {
+    const raw = String(match[1] || '').trim()
+    const digits = raw.replace(/\D/g, '')
+    // 太短是门牌号或邮编，太长是账号 ID，都不是电话
+    if (digits.length < 9 || digits.length > 15) continue
+    const key = phoneKey(digits)
+    if (!key) continue
+    // 同一个号码常常既有 zalo.me 链接、又在正文标了一遍。按号码主干去重，
+    // 否则同一个人会出现两条 Zalo，界面上看着像两个账号。
+    if (out.some((item) => phoneKey(String(item.handle || '').replace(/\./g, '')) === key)) continue
+    out.push({ url: '', handle: /^\+/.test(raw) ? `+${digits}` : digits, kind: 'text' })
   }
 }
 
@@ -854,7 +940,207 @@ function collectWeChat(html, out) {
 }
 
 // ---------------------------------------------------------------------------
-// 九、联系页链接
+// 九、Viber（记录用，不进评分）
+// ---------------------------------------------------------------------------
+
+/**
+ * Viber 的两种形式：协议头 viber://chat?number=<号码> / viber://add?number=，
+ * 以及邀请页 invite.viber.com/?g2=<不透明串>。
+ *
+ * 为什么单独一组而不是并进 socials：Viber 不在触达通道表里，没有权重、不进分数。
+ * 抽到就记在 contact.viber 上，界面放在「其他通道」里展示。
+ * 放进 socials 会被 SOCIAL_FIELDS 扫到，进而改变 reachReady 的判定，那就等于
+ * 悄悄改了口径；这笔账要先算清楚才能加，不能顺手带进来。
+ */
+function collectViber(html, out) {
+  const seen = new Set()
+  const patterns = [
+    /viber:\/\/(?:chat|add)\?(?:[^"'\s<>]*?&)?(?:number|phone)=(\+?\d[\d\s().-]{6,20}\d)/gi,
+    /(?:^|[^a-z0-9-])(?:[a-z0-9-]+\.)*invite\.viber\.com\/?\?(?:[^"'\s<>]*?&)?g2=([A-Za-z0-9_=+-]{6,})/gi,
+  ]
+  for (const pattern of patterns) {
+    const re = new RegExp(pattern.source, 'gi')
+    let match
+    while ((match = re.exec(html))) {
+      const raw = String(match[1] || '').trim()
+      if (!raw) continue
+      const digits = raw.replace(/\D/g, '')
+      const isNumber = /^[+\d\s().-]+$/.test(raw)
+      if (isNumber && (digits.length < 8 || digits.length > 15)) continue
+      const value = isNumber ? (/^\+/.test(raw) ? `+${digits}` : digits) : raw
+      if (seen.has(value)) continue
+      seen.add(value)
+      out.push({ value, kind: isNumber ? 'number' : 'invite' })
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 十、城市
+// ---------------------------------------------------------------------------
+
+/**
+ * 从网页正文认出所在城市。
+ *
+ * 只有两种情形给值，其余一律返回空串：
+ *
+ * 1. 全文只提到一座城。这是最干净的情形，多页投票也靠它。
+ * 2. 全文提到多座城，但「地址标签」后面那一小段里只有一座。「Địa chỉ: 123 Nguyễn
+ *    Văn Linh, Quận 7, TP. Hồ Chí Minh」这种明确写总部的页面属于这一类。
+ *
+ * 不给值的情形：分店官网在页脚列了一串门店城市（实测 anphatpc.com.vn 4 座、
+ * carlsbergvietnam.vn 5 座），地址段里也是「Văn phòng Huế / Văn phòng Hà Nội /
+ * Văn phòng Hồ Chí Minh」并列。这种页面没有「总部在哪」的答案，按最高频猜会把
+ * 总部写成最大的门店。写错的城市会一路带进开发信，代价比留空大得多。
+ *
+ * 地址标签只收「Địa chỉ / Trụ sở / Address / Head office」这类。
+ * 不能收「Văn phòng」：越南电商站的导航菜单里「Văn Phòng」是笔记本分类名
+ * （Laptop Văn Phòng），实测 5 个站点全部因此命中错误的城市。
+ *
+ * 匹配做在去声调后的文本上，别名表也全部是小写无调形式；带调写法先归一再比。
+ * 整词匹配而不是子串：'hue' 不能命中 'hueston'，'vinh' 不能命中 'vinh phuc'。
+ */
+const ADDRESS_LABELS = [
+  'dia chi', 'tru so', 'tru so chinh',
+  'address', 'head office', 'headquarters',
+]
+
+/** 整词是否出现在补过边界的串里。token 已经是去调、只留字母数字小写。 */
+function containsWord(padded, token) {
+  return token !== '' && padded.includes(` ${token} `)
+}
+
+/** 归一成「前后各留一个空格、只留字母数字」的串，整词匹配时判边界用。 */
+function wordPadded(text) {
+  const folded = foldVietnamese(String(text || ''))
+  return ` ${folded.replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim()} `
+}
+
+/** 城市条目里的全部写法，已归一。 */
+function cityTokens(entry) {
+  const names = [entry.city, ...(Array.isArray(entry.aliases) ? entry.aliases : [])]
+  const out = []
+  for (const name of names) {
+    const token = foldVietnamese(String(name)).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim()
+    if (token && !out.includes(token)) out.push(token)
+  }
+  return out
+}
+
+/** 一段文本里出现了哪些城（按城市去重，不按别名）。 */
+function citiesIn(padded, table) {
+  const hits = []
+  for (const entry of table) {
+    const city = entry && entry.city ? String(entry.city) : ''
+    if (!city) continue
+    if (cityTokens(entry).some((token) => containsWord(padded, token))) hits.push(city)
+  }
+  return hits
+}
+
+export function parseCity(html, geo, country) {
+  const table = country && geo ? geo[country] : null
+  if (!Array.isArray(table) || table.length === 0) return ''
+  const text = stripHtml(asText(html))
+  if (!text) return ''
+  const padded = wordPadded(text)
+
+  const all = citiesIn(padded, table)
+  if (all.length === 0) return ''
+  // 全文只有一座城：直接给，不需要上下文判断。
+  if (all.length === 1) return all[0]
+
+  // 多座城：只看地址标签后面那一小段。取 120 个字符，够容纳一个越南完整地址，
+  // 又不会把下一段另一座城的地址也圈进来。
+  for (const label of ADDRESS_LABELS) {
+    let from = 0
+    while (true) {
+      const at = padded.indexOf(` ${label} `, from)
+      if (at < 0) break
+      from = at + 1
+      const hits = citiesIn(padded.slice(at, at + 120 + label.length), table)
+      if (hits.length === 1) return hits[0]
+      // 这一段里有零座城或好几座城，都不算数，继续找下一个标签位置。
+    }
+  }
+  return ''
+}
+
+// ---------------------------------------------------------------------------
+// 十一、抽不到的原因
+// ---------------------------------------------------------------------------
+
+/**
+ * 每个通道在页面上的四态。
+ *
+ * 为什么要这个：旧实现只回一个计数，界面看到「WhatsApp 0 个」时无法区分
+ * 「这个页面确实没放 WhatsApp」和「抽取器坏了」。前者是数据事实，后者是 bug，
+ * 混在一个 0 里，谁也没法判断该修哪边。
+ *
+ * - found：抽到了值
+ * - missed：页面里有该通道的**链接或协议形式**，但抽取器没匹配出值。这是抽取器
+ *   的缺口，要修代码。
+ * - mentioned：页面只提到这个名字（统计像素、按钮文案、CSS 类名、正文里的品牌词），
+ *   没有任何账号形式。这不是缺口，改抽取器也拿不到东西。
+ * - absent：页面里连关键词都没有。
+ *
+ * 区分 missed 与 mentioned 的判据是「有没有账号形式的痕迹」：zalo.me/ 这类域名，
+ * 或者 viber:// 这类协议头。实测 viettelstore.vn 出现 3 次 zalo，全是
+ * `-- Zalo pixel --` 注释与 `.icon-zalo` 样式；fct.vn 出现 2 次，全是
+ * JSON 里的 `"ctaZalo":"Chat qua Zalo"` 按钮文案。两者都只有名字没有账号，
+ * 归 mentioned 才不会被人当成「抽取器又坏了」跑去修一个不存在的 bug。
+ */
+const CHANNEL_KEYWORDS = {
+  whatsapp: /whatsapp|wa\.me/i,
+  zalo: /zalo/i,
+  telegram: /t\.me|telegram/i,
+  line: /line\.me|lin\.ee|\bLINE\b/,
+  kakao: /kakao/i,
+  wechat: /wechat|weixin|微信/i,
+  viber: /viber/i,
+}
+
+/** 各通道「账号形式」的痕迹。命中说明页面上真有账号位，抽取器却没拿到。 */
+const CHANNEL_ACCOUNT_TRACES = {
+  whatsapp: /wa\.me\/|whatsapp\.com\/send|whatsapp:\/\//i,
+  zalo: /zalo\.me\/|data-oaid/i,
+  telegram: /t\.me\/|telegram\.me\//i,
+  line: /line\.me\/|lin\.ee\//i,
+  kakao: /(?:pf|open)\.kakao\.com\//i,
+  wechat: /weixin\.qq\.com\/|u\.wechat\.com\/|wechat\s*(?:id|号|號|账号|帳號)?\s*[:：]/i,
+  viber: /viber:\/\/|invite\.viber\.com/i,
+}
+
+export function extractorReport(html, result) {
+  const raw = asText(html)
+  const data = result || {}
+  const socials = data.socials || {}
+  const counts = {
+    emails: (data.emails || []).length,
+    phones: (data.phones || []).length,
+    whatsapp: (data.whatsapp || []).length,
+    zalo: (socials.zalo || []).length,
+    telegram: (socials.telegram || []).length,
+    line: (socials.line || []).length,
+    kakao: (socials.kakao || []).length,
+    wechat: (socials.wechat || []).length,
+    viber: (data.viber || []).length,
+  }
+  const report = {}
+  for (const [key, count] of Object.entries(counts)) {
+    const keyword = CHANNEL_KEYWORDS[key]
+    const trace = CHANNEL_ACCOUNT_TRACES[key]
+    let state = 'absent'
+    if (count > 0) state = 'found'
+    else if (trace && trace.test(raw)) state = 'missed'
+    else if (keyword && keyword.test(raw)) state = 'mentioned'
+    report[key] = { count, state }
+  }
+  return report
+}
+
+// ---------------------------------------------------------------------------
+// 十二、联系页链接
 // ---------------------------------------------------------------------------
 
 function absoluteUrl(href, base) {
@@ -981,7 +1267,7 @@ export function listSameSiteLinks(html, domain, pageUrl, options) {
 }
 
 // ---------------------------------------------------------------------------
-// 十、extractContacts
+// 十三、extractContacts
 // ---------------------------------------------------------------------------
 
 /** 去掉注释、脚本块，并解码实体。注释删成空串，中间插注释的邮箱因此变连续。 */
@@ -998,6 +1284,7 @@ function prepareHtml(html) {
  * options.domain 决定联系页链接的同域过滤，不给时 contactPageLinks 为空数组。
  * options.pageUrl 作为相对链接的基准地址。
  * options.companyName 仅随参数传入，不参与过滤。
+ * options.geo / options.country 都给了才解析城市，否则 city 为空串。
  */
 export function extractContacts(html, options) {
   const result = {
@@ -1006,6 +1293,8 @@ export function extractContacts(html, options) {
     whatsapp: [],
     hotlines: [],
     linkedin: [],
+    viber: [],
+    city: '',
     socials: {
       facebook: [],
       zalo: [],
@@ -1039,12 +1328,14 @@ export function extractContacts(html, options) {
   collectLine(prepared, result.socials.line)
   collectKakao(prepared, result.socials.kakao)
   collectWeChat(prepared, result.socials.wechat)
+  collectViber(prepared, result.viber)
+  if (opts.geo && opts.country) result.city = parseCity(prepared, opts.geo, opts.country)
   result.contactPageLinks = collectContactPageLinks(prepared, domain, pageUrl)
   return result
 }
 
 // ---------------------------------------------------------------------------
-// 十一、parseSerp
+// 十四、parseSerp
 // ---------------------------------------------------------------------------
 
 function isGoogleHost(host) {
@@ -1281,7 +1572,7 @@ export function parseSerp(html) {
 }
 
 // ---------------------------------------------------------------------------
-// 十二、extractSerpEmails
+// 十五、extractSerpEmails
 // ---------------------------------------------------------------------------
 
 /**
@@ -1331,7 +1622,7 @@ export function extractSerpEmails(html, options) {
 }
 
 // ---------------------------------------------------------------------------
-// 十三、rankContactPages
+// 十六、rankContactPages
 // ---------------------------------------------------------------------------
 
 /**

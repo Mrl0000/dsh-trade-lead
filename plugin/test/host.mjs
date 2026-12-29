@@ -124,7 +124,7 @@ await test('评分卡工具的动作覆盖草稿、发布、退休、回滚、�
   assert.ok(tool.parameters.properties.versionId, '参数缺 versionId')
 })
 
-await test('注册了 25 个 Agent 工具', () => {
+await test('注册了 26 个 Agent 工具', () => {
   const names = tools.map((t) => t.name)
   assert.deepEqual(names, [
     'trade_lead_create_batch',
@@ -152,6 +152,7 @@ await test('注册了 25 个 Agent 工具', () => {
     'trade_lead_harvest_qhs',
     'trade_lead_harvest_site',
     'trade_lead_verify_production',
+    'trade_lead_repair_contact_summary',
   ])
 })
 
