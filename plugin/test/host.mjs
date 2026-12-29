@@ -113,6 +113,31 @@ await test('画像版本四条路由都在，且都走 service 而不是直写 s
   assert.ok(source.includes('service.saveScorecard('), '/scorecard-save 未接到 saveScorecard')
 })
 
+await test('词典写回配置：只写本线追加的软件载体词，不复制全局表', async () => {
+  const source = await readFile(new URL('../lib/index.js', import.meta.url), 'utf8')
+  // 词典在 productLines[line] 顶层，与 scorecard 不同层，写回要点名各键
+  for (const key of ['categoryWords', 'codeWhitelist', 'descriptionExcludeWords', 'peerWords', 'nonBusinessWords']) {
+    assert.ok(source.includes(key), `index.js 的词典写回缺 ${key}`)
+  }
+  // softwareWords 读取时是「全局 + 本线」的合并结果，整份写回本线会把全局词复制一份，
+  // 之后改全局表对这条线不再生效
+  assert.ok(
+    source.includes('lineDictionaryPatch'),
+    '缺 lineDictionaryPatch，词表整份回写会把全局词复制进线级配置',
+  )
+})
+
+await test('评分卡工具的 patch 支持词典，与权重同一条链路', () => {
+  const tool = tools.find((t) => t.name === 'trade_lead_tune_scorecard')
+  assert.ok(tool.parameters.properties.dictionaries, '参数缺 dictionaries')
+  const desc = tool.parameters.properties.dictionaries.description
+  for (const key of ['categoryWords', 'codeWhitelist', 'softwareWords', 'peerWords', 'nonBusinessWords']) {
+    assert.ok(desc.includes(key), `参数说明没提到 ${key}`)
+  }
+  // 空词表会关掉 G2/G3，工具说明里必须写明，否则 Agent 会以为「清空就是不要这个门槛」
+  assert.ok(desc.includes('cannot be emptied'), '参数说明没写清空词表的后果')
+})
+
 await test('评分卡工具的动作覆盖草稿、发布、退休、回滚、列表', () => {
   const tool = tools.find((t) => t.name === 'trade_lead_tune_scorecard')
   assert.ok(tool, '缺 trade_lead_tune_scorecard')

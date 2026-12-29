@@ -6,14 +6,19 @@
 // 这些一旦破坏，错误不会当场报出来，只会在几个月后对账时发现分数查不清。
 import assert from 'node:assert/strict'
 
-import { resolveConfig, lineScorecard } from '../lib/config.js'
+import {
+  resolveConfig, lineScorecard, lineDictionaries, resolveLineDictionaries,
+  validateDictionariesPatch, buildPatchedDictionaries,
+} from '../lib/config.js'
 import {
   ENGINE_VERSION,
   VERSION_STATUSES,
   snapshotScorecard,
+  snapshotDictionaries,
   makeVersion,
   nextSeq,
   publishedOf,
+  publishedVersionOf,
   latestDraft,
   resolveScorecard,
   resolveVersionId,
@@ -359,6 +364,287 @@ await test('snapshotScorecard：深拷贝成 JSON 安全对象，undefined 被�
   assert.deepEqual(snap.nested.b, [1, 2], '嵌套数组未隔离')
   assert.deepEqual(snap.list, [{ c: 3 }], '嵌套对象未隔离')
   assert.equal(snapshotScorecard(null), null)
+})
+
+// ===========================================================================
+// 六、词典快照：改词表也要能回溯
+//
+// 词典决定 G2（品类词）与 G3（编码白名单），和权重一样会改分层。这里守的是
+// 「账户当时 G2 没过，用的是哪份词表」这件事有答案，以及没存过快照时退回
+// config 而不是报错。
+// ===========================================================================
+
+await test('lineDictionaries：两参返回值的形状与内容不变', () => {
+  const dicts = lineDictionaries(config, 'SATA-SSD')
+  assert.deepEqual(
+    Object.keys(dicts).sort(),
+    ['categoryWords', 'codeWhitelist', 'nonBusinessWords', 'peerWords', 'softwareWords'],
+    '词典形状变了，打分侧与清洗侧都按这五个键取值',
+  )
+  assert.equal(dicts.categoryWords.length, 10)
+  assert.deepEqual(dicts.codeWhitelist.exclude, ['85235121', '85238020', '9901'])
+  assert.deepEqual(dicts.softwareWords, config.dictionaries.softwareWords, '线里没有额外排除词时就是全局那份')
+  assert.deepEqual(dicts.peerWords, config.dictionaries.peerWords)
+  assert.deepEqual(dicts.nonBusinessWords, config.dictionaries.nonBusinessWords)
+
+  // 线层覆盖与拼接的语义也要钉住：softwareWords 是拼接，peerWords 是覆盖。
+  const local = resolveConfig({
+    productLines: {
+      'SATA-SSD': {
+        descriptionExcludeWords: ['oem only'],
+        peerWords: ['micron'],
+      },
+    },
+  })
+  const custom = lineDictionaries(local, 'SATA-SSD')
+  assert.deepEqual(custom.softwareWords, [...local.dictionaries.softwareWords, 'oem only'])
+  assert.deepEqual(custom.peerWords, ['micron'])
+})
+
+await test('snapshotDictionaries：JSON 往返深拷贝，缺失值得 null', () => {
+  const src = { categoryWords: ['ssd'], codeWhitelist: { include: ['85235111'], exclude: [] } }
+  const snap = snapshotDictionaries(src)
+  src.categoryWords.push('nvme')
+  src.codeWhitelist.include.push('84717090')
+  assert.deepEqual(snap, { categoryWords: ['ssd'], codeWhitelist: { include: ['85235111'], exclude: [] } })
+  assert.equal(snapshotDictionaries(undefined), null)
+  assert.equal(snapshotDictionaries(null), null)
+})
+
+await test('makeVersion：dictionaries 是 scorecard 的兄弟字段，且为深拷贝', () => {
+  const local = resolveConfig({})
+  const dicts = lineDictionaries(local, 'SATA-SSD')
+  const version = makeVersion({
+    lineKey: 'SATA-SSD', seq: 2, scorecard: draftCard(80), dictionaries: dicts, at: AT,
+  })
+
+  assert.deepEqual(version.dictionaries, JSON.parse(JSON.stringify(dicts)))
+  // 词典不属于评分卡，塞进去会让「只改了词表」看起来像换了整张卡
+  assert.equal('dictionaries' in version.scorecard, false, 'dictionaries 不该被塞进 scorecard')
+
+  // 改原 config（词典就挂在 productLines 顶层）不能影响已存快照
+  local.productLines['SATA-SSD'].categoryWords.push('新增词')
+  local.productLines['SATA-SSD'].codeWhitelist.include.push('99999999')
+  assert.equal(version.dictionaries.categoryWords.includes('新增词'), false, '改 config 污染了词典快照')
+  assert.equal(version.dictionaries.codeWhitelist.include.includes('99999999'), false)
+})
+
+await test('makeVersion：没传 dictionaries 时字段为 null，不编造空词表', () => {
+  const version = makeVersion({ lineKey: 'SATA-SSD', seq: 3, scorecard: draftCard(80), at: AT })
+  assert.equal(version.dictionaries, null)
+})
+
+await test('publishedVersionOf：有 published 返回记录本体，没有或 state 坏掉返回 null', () => {
+  const versions = publishVersion(
+    [makeVersion({ lineKey: 'SATA-SSD', seq: 1, scorecard: draftCard(75), at: AT })],
+    'SATA-SSD-v1',
+    AT,
+  )
+  assert.equal(publishedVersionOf({ profileVersions: { 'SATA-SSD': versions } }, 'SATA-SSD').id, 'SATA-SSD-v1')
+
+  for (const state of [{}, null, { profileVersions: null }, { profileVersions: { 'SATA-SSD': 'broken' } }]) {
+    assert.equal(publishedVersionOf(state, 'SATA-SSD'), null, `state=${JSON.stringify(state)} 应返回 null`)
+  }
+  // 两条 published 仍然抛错，不静默取第一条
+  assert.throws(() => publishedVersionOf({
+    profileVersions: {
+      'SATA-SSD': [
+        { id: 'SATA-SSD-v1', seq: 1, status: 'published' },
+        { id: 'SATA-SSD-v2', seq: 2, status: 'published' },
+      ],
+    },
+  }, 'SATA-SSD'), /published/)
+})
+
+await test('resolveLineDictionaries：有生效版本时用版本里的词典快照', () => {
+  const snapshot = {
+    categoryWords: ['ssd 专用词'],
+    codeWhitelist: { include: ['85235111'], exclude: [] },
+    softwareWords: ['snapshot only'],
+    peerWords: ['snapshot peer'],
+    nonBusinessWords: ['snapshot nonbusiness'],
+  }
+  const version = makeVersion({
+    lineKey: 'SATA-SSD', seq: 2, scorecard: draftCard(80), dictionaries: snapshot, status: 'draft', at: AT,
+  })
+  const published = publishVersion([version], 'SATA-SSD-v2', AT)
+  const state = { profileVersions: { 'SATA-SSD': published } }
+
+  assert.deepEqual(resolveLineDictionaries(state, config, 'SATA-SSD'), snapshot)
+  // 同一条线上的另一条产品线没有版本，仍按 config
+  assert.deepEqual(resolveLineDictionaries(state, config, 'RDIMM'), lineDictionaries(config, 'RDIMM'))
+})
+
+await test('resolveLineDictionaries：无生效版本、老版本没有 dictionaries 字段时退回 config', () => {
+  const fromConfig = JSON.parse(JSON.stringify(lineDictionaries(config, 'SATA-SSD')))
+  // 老版本记录：字段根本不存在
+  const legacy = { id: 'SATA-SSD-v1', seq: 1, status: 'published', scorecard: draftCard(75), origin: 'legacy', note: '' }
+  const states = [
+    {},
+    null,
+    { profileVersions: {} },
+    { profileVersions: { 'SATA-SSD': [legacy] } },
+    // 字段被写成 null，与缺失同义
+    { profileVersions: { 'SATA-SSD': [{ ...legacy, dictionaries: null }] } },
+    // 被别的流程写坏成字符串或数组
+    { profileVersions: { 'SATA-SSD': [{ ...legacy, dictionaries: 'broken' }] } },
+    { profileVersions: { 'SATA-SSD': [{ ...legacy, dictionaries: ['broken'] }] } },
+    // 只有草稿，没有生效版本
+    { profileVersions: { 'SATA-SSD': [{ ...legacy, status: 'draft' }] } },
+    // 生效版本已退休
+    { profileVersions: { 'SATA-SSD': [{ ...legacy, status: 'retired' }] } },
+  ]
+  for (const state of states) {
+    assert.deepEqual(
+      resolveLineDictionaries(state, config, 'SATA-SSD'),
+      fromConfig,
+      `state=${JSON.stringify(state)} 未退回 config`,
+    )
+  }
+})
+
+await test('resolveLineDictionaries：返回深拷贝，改返回值不污染版本存档与 config', () => {
+  const version = makeVersion({
+    lineKey: 'SATA-SSD',
+    seq: 2,
+    scorecard: draftCard(80),
+    dictionaries: lineDictionaries(config, 'SATA-SSD'),
+    status: 'published',
+    at: AT,
+  })
+  const state = { profileVersions: { 'SATA-SSD': [version] } }
+  const before = JSON.parse(JSON.stringify(version.dictionaries))
+
+  const dicts = resolveLineDictionaries(state, config, 'SATA-SSD')
+  dicts.categoryWords.push('就地追加')
+  dicts.codeWhitelist.include.push('99999999')
+
+  assert.deepEqual(state.profileVersions['SATA-SSD'][0].dictionaries, before, '改返回值污染了版本存档')
+  assert.equal(config.productLines['SATA-SSD'].categoryWords.includes('就地追加'), false, '改返回值污染了 config')
+})
+
+// ===========================================================================
+// 七、词典改动的校验与合入
+// ===========================================================================
+
+const baseDicts = () => lineDictionaries(resolveConfig({}), 'SATA-SSD')
+
+await test('validateDictionariesPatch：五个键各自单独改都通过', () => {
+  const single = [
+    [{ categoryWords: ['ssd'] }, 'categoryWords'],
+    [{ codeWhitelist: { include: ['85235111'], exclude: [] } }, 'codeWhitelist'],
+    [{ softwareWords: ['license'] }, 'softwareWords'],
+    [{ peerWords: ['micron'] }, 'peerWords'],
+    [{ nonBusinessWords: ['trading'] }, 'nonBusinessWords'],
+  ]
+  for (const [patch, key] of single) {
+    const out = validateDictionariesPatch(baseDicts(), patch)
+    assert.deepEqual(out.errors, [], `${key} 的好路径被判成错误：${out.errors.join('; ')}`)
+    assert.deepEqual(Object.keys(out.next), [key], `${key} 的 next 只该带这一个键`)
+  }
+
+  // 一次全改也通过，顺序不敏感
+  const all = validateDictionariesPatch(baseDicts(), {
+    categoryWords: ['ssd'],
+    codeWhitelist: { include: ['85235111', '84717090'], exclude: ['85235121'] },
+    softwareWords: ['license'],
+    peerWords: ['micron'],
+    nonBusinessWords: ['trading'],
+  })
+  assert.deepEqual(all.errors, [])
+  assert.deepEqual(all.warnings, [])
+  assert.deepEqual(all.next.categoryWords, ['ssd'])
+  assert.deepEqual(all.next.codeWhitelist, { include: ['85235111', '84717090'], exclude: ['85235121'] })
+})
+
+await test('validateDictionariesPatch：未知键报错，拼错的键不会被静默忽略', () => {
+  const out = validateDictionariesPatch(baseDicts(), { categoryWord: ['ssd'] })
+  assert.equal(out.errors.length, 1)
+  assert.match(out.errors[0], /categoryWord/)
+  assert.deepEqual(out.next, {}, '认不出的键不该被合入')
+
+  // 评分卡那些键也不能从这里进来
+  const bad = validateDictionariesPatch(baseDicts(), { tierThresholds: { A: 90 } })
+  assert.match(bad.errors[0], /tierThresholds/)
+})
+
+await test('validateDictionariesPatch：非字符串元素与形状不对都报错', () => {
+  assert.match(validateDictionariesPatch(baseDicts(), { categoryWords: ['ssd', 1] }).errors[0], /非字符串/)
+  assert.match(validateDictionariesPatch(baseDicts(), { peerWords: 'micron' }).errors[0], /数组/)
+  assert.match(validateDictionariesPatch(baseDicts(), { codeWhitelist: 'include' }).errors[0], /include/)
+  assert.match(validateDictionariesPatch(baseDicts(), { codeWhitelist: { include: '85235111' } }).errors[0], /数组/)
+  assert.match(validateDictionariesPatch(baseDicts(), null).errors[0], /对象/)
+  assert.match(validateDictionariesPatch(baseDicts(), ['ssd']).errors[0], /对象/)
+})
+
+await test('validateDictionariesPatch：清空品类词与白名单 include 报错，其余三项清空合法', () => {
+  const emptyCategories = validateDictionariesPatch(baseDicts(), { categoryWords: [] })
+  assert.equal(emptyCategories.errors.length, 1)
+  assert.match(emptyCategories.errors[0], /G2/)
+
+  const emptyInclude = validateDictionariesPatch(baseDicts(), { codeWhitelist: { include: [], exclude: [] } })
+  assert.equal(emptyInclude.errors.length, 1)
+  assert.match(emptyInclude.errors[0], /G3/)
+
+  for (const key of ['softwareWords', 'peerWords', 'nonBusinessWords']) {
+    const out = validateDictionariesPatch(baseDicts(), { [key]: [] })
+    assert.deepEqual(out.errors, [], `${key} 清空是合法值`)
+    assert.deepEqual(out.next[key], [])
+  }
+  // exclude 清空也合法：等于不做排除
+  const noExclude = validateDictionariesPatch(baseDicts(), { codeWhitelist: { include: ['85235111'], exclude: [] } })
+  assert.deepEqual(noExclude.errors, [])
+  assert.deepEqual(noExclude.next.codeWhitelist, { include: ['85235111'], exclude: [] })
+  // 只发 include 不发 exclude：exclude 保持当前值，不能被空数组顶掉，
+  // 否则一次只改白名单的保存会顺手撤掉全部排除码
+  const onlyInclude = validateDictionariesPatch(baseDicts(), { codeWhitelist: { include: ['85235111'] } })
+  assert.deepEqual(onlyInclude.errors, [])
+  assert.deepEqual(onlyInclude.next.codeWhitelist.exclude, baseDicts().codeWhitelist.exclude)
+})
+
+await test('validateDictionariesPatch：去重与 trim 生效，保留首次出现的顺序', () => {
+  const out = validateDictionariesPatch(baseDicts(), {
+    categoryWords: ['  SSD ', 'SSD', '', 'nvme', 'SSD', '  ', '\tnvme\t'],
+    codeWhitelist: { include: [' 85235111', '85235111', '85235111 '], exclude: [] },
+  })
+  assert.deepEqual(out.errors, [])
+  assert.deepEqual(out.next.categoryWords, ['SSD', 'nvme'], '去重与 trim 没生效')
+  assert.deepEqual(out.next.codeWhitelist.include, ['85235111'])
+})
+
+await test('validateDictionariesPatch：非 8 位编码只给 warning，不拦保存', () => {
+  const out = validateDictionariesPatch(baseDicts(), {
+    codeWhitelist: { include: ['85235111', '9901', '85235111-1'], exclude: ['x'] },
+  })
+  assert.deepEqual(out.errors, [], '脏编码不该让整次保存失败')
+  assert.equal(out.warnings.length, 3, `应给三条提示，实际 ${out.warnings.length}`)
+  assert.match(out.warnings[0], /8 位/)
+  assert.deepEqual(out.next.codeWhitelist.include, ['85235111', '9901', '85235111-1'], '提示归提示，值要留着')
+})
+
+await test('buildPatchedDictionaries：未提到的键保持原值，成功时返回完整五键', () => {
+  const current = baseDicts()
+  const before = JSON.parse(JSON.stringify(current))
+  const out = buildPatchedDictionaries(current, { categoryWords: ['ssd', 'nvme'] })
+
+  assert.deepEqual(out.errors, [])
+  assert.deepEqual(out.dictionaries.categoryWords, ['ssd', 'nvme'])
+  assert.deepEqual(out.dictionaries.codeWhitelist, before.codeWhitelist)
+  assert.deepEqual(out.dictionaries.peerWords, before.peerWords)
+  assert.deepEqual(
+    Object.keys(out.dictionaries).sort(),
+    ['categoryWords', 'codeWhitelist', 'nonBusinessWords', 'peerWords', 'softwareWords'],
+  )
+  // 没改的键也不能与 current 共用引用
+  out.dictionaries.peerWords.push('就地追加')
+  assert.deepEqual(current.peerWords, before.peerWords, 'buildPatchedDictionaries 把 current 的数组直接交了出来')
+})
+
+await test('buildPatchedDictionaries：有错误时只返回 errors 与 warnings，不给半成品', () => {
+  const out = buildPatchedDictionaries(baseDicts(), { categoryWords: [], peerWords: ['micron'] })
+  assert.ok(out.errors.length > 0)
+  assert.deepEqual(out.warnings, [])
+  assert.equal('dictionaries' in out, false, '有错误时不该返回一份部分合入的词典')
 })
 
 // ---------- 报告 ----------

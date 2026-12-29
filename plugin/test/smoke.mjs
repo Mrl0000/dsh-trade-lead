@@ -4,7 +4,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { normalizeHsCode, normalizeDomain, classifyEmailType, classifyFunctionTags, suggestDecisionMaker, rowFingerprint } from '../lib/model.js'
+import { normalizeHsCode, normalizeDomain, classifyEmailType, classifyFunctionTags, suggestDecisionMaker, rowFingerprint,
+  FUNCTION_TAGS, DEFAULT_ROLE_POLICY, contactRank } from '../lib/model.js'
 import { checkCodeWhitelist, scoreAccount } from '../lib/scoring.js'
 import { resolveConfig, lineDictionaries, lineScorecard } from '../lib/config.js'
 import { TradeLeadService } from '../lib/service.js'
@@ -172,6 +173,161 @@ await test('决策人三态：规模决定采购岗是否拍板，技术岗与�
   // 每条建议都要有依据，不能只给个布尔
   for (const tags of [['decision'], ['purchasing'], ['technical'], ['company_window'], []]) {
     assert.ok(suggestDecisionMaker(tags).basis.length > 0, `${tags} 缺依据`)
+  }
+})
+
+// ---------- 岗位口径：内置缺省与配置两处必须一致 ----------
+
+await test('职能标签：不传岗位口径时走内置缺省，与显式传缺省逐字一致', () => {
+  // 这条防的是「配置驱动的路径和不走配置的路径判出不同标签」。
+  // classifyFunctionTags 有二十多处调用点（含迁移脚本）都不传第二参，
+  // 历史账户的标签一旦漂移，存量分层就跟着变。
+  for (const title of [
+    'Managing Director', 'Assistant Purchasing Manager', 'Quality Engineer',
+    'Assistant to the Managing Director', 'Trưởng Phòng Mua Hàng', 'Director', 'xyz abc', '',
+  ]) {
+    assert.deepEqual(
+      classifyFunctionTags(title),
+      classifyFunctionTags(title, { rolePolicy: DEFAULT_ROLE_POLICY }),
+      `${title}：走内置缺省与显式传内置缺省结果应完全一致`,
+    )
+  }
+})
+
+await test('职能标签：口径随传入的 rolePolicy 变化（加词、删词）', () => {
+  const withWord = {
+    functionWords: {
+      ...DEFAULT_ROLE_POLICY.functionWords,
+      purchasing: [...DEFAULT_ROLE_POLICY.functionWords.purchasing, 'mua sắm'],
+    },
+  }
+  // 加一个词就该多认一个职称
+  assert.deepEqual(classifyFunctionTags('Nhân viên mua sắm').functionTags, [], '内置词表里没有 mua sắm，应判不出')
+  assert.deepEqual(classifyFunctionTags('Nhân viên mua sắm', { rolePolicy: withWord }).functionTags, ['purchasing'])
+
+  // 删一个词就该认不出。这条只有在「整块替换」下成立：
+  // 逐词合并的话，配置里删掉 chairman，内置缺省的那个词又加回来，行为不变。
+  const withoutChairman = {
+    functionWords: {
+      ...DEFAULT_ROLE_POLICY.functionWords,
+      decision: DEFAULT_ROLE_POLICY.functionWords.decision.filter((w) => w !== 'chairman'),
+    },
+  }
+  assert.deepEqual(classifyFunctionTags('Chairman').functionTags, ['decision'])
+  assert.deepEqual(classifyFunctionTags('Chairman', { rolePolicy: withoutChairman }).functionTags, [])
+
+  // 没传的那几块保持内置缺省：只换职能，拍板词表不受影响
+  assert.deepEqual(classifyFunctionTags('Chairman', { rolePolicy: withWord }).functionTags, ['decision'])
+
+  // seniority 同样整块替换：职级权重压低，置信度跟着降
+  const lowSeniority = {
+    seniority: {
+      ...DEFAULT_ROLE_POLICY.seniority,
+      manager: { words: DEFAULT_ROLE_POLICY.seniority.manager.words, weight: 0.1 },
+    },
+  }
+  assert.ok(
+    classifyFunctionTags('Engineering Manager', { rolePolicy: lowSeniority }).confidence
+      < classifyFunctionTags('Engineering Manager').confidence,
+    '换掉职级权重后置信度应随之下降',
+  )
+})
+
+await test('岗位口径：内置缺省与配置的 rolePolicy 内容一致', () => {
+  // 两处各存一份词表（model.js 不 import 配置）。抄漏一个词不会报错，
+  // 只会让同一份数据在两条路径上判出不同标签，所以必须对账。
+  const resolved = resolveConfig({})
+  assert.ok(resolved.rolePolicy, '配置里应有顶层 rolePolicy')
+  assert.deepEqual(DEFAULT_ROLE_POLICY, resolved.rolePolicy, '内置缺省必须与配置的 rolePolicy 逐字一致')
+
+  // 五条优先序列都要覆盖全部职能标签，写错键名会让排序静默失效
+  for (const [nature, order] of Object.entries(resolved.rolePolicy.rolePriority)) {
+    assert.ok(Array.isArray(order), `${nature} 的优先序列应是数组`)
+    assert.equal(order.length, FUNCTION_TAGS.length, `${nature} 的优先序列应覆盖全部职能标签`)
+    for (const tag of order) assert.ok(FUNCTION_TAGS.includes(tag), `${nature} 里有未知标签「${tag}」`)
+  }
+
+  // 这一轮只做顶层一份，产品线里不带岗位口径
+  for (const line of Object.keys(resolved.productLines)) {
+    assert.equal(resolved.productLines[line].rolePolicy, undefined, `${line} 不该带 rolePolicy`)
+  }
+})
+
+// ---------- 联系人排序键 ----------
+
+await test('联系人排序：否决者垫底，优先岗位按序列位次', () => {
+  const shape = { id: 'C00001', functionTags: ['purchasing'], isDecisionMaker: null, relationship: 'untouched', emails: [] }
+
+  // 否决者：其余字段完全一样，只把它推到后面
+  const veto = contactRank({ ...shape, relationship: 'blocker' }, { reachReady: true })
+  const normal = contactRank(shape, { reachReady: true })
+  assert.ok(veto.rank > normal.rank, '否决者应排在最后')
+  assert.ok(veto.basis.some((b) => /否决者/.test(b)), '依据里要写明为什么垫底')
+
+  // 优先岗位位次：终端客户先拍板后采购，换成分销序列就反过来
+  const ceo = { id: 'C00002', functionTags: ['decision'], isDecisionMaker: true, emails: [] }
+  const buyer = { id: 'C00003', functionTags: ['purchasing'], isDecisionMaker: true, emails: [] }
+  assert.ok(contactRank(ceo, {}).rank < contactRank(buyer, {}).rank, '终端序列：拍板管钱在前')
+  const channelB = DEFAULT_ROLE_POLICY.rolePriority.channel_b
+  assert.ok(
+    contactRank(buyer, { rolePriority: channelB }).rank < contactRank(ceo, { rolePriority: channelB }).rank,
+    '分销序列：采购经办在前',
+  )
+  assert.equal(contactRank(buyer, {}).priorityTag, 'purchasing')
+  assert.ok(contactRank(buyer, {}).basis.some((b) => /采购经办/.test(b)), '依据里要写明命中哪个优先岗位')
+
+  // 一个优先标签都没命中的，排在有标签的后面
+  const noTag = { id: 'C00004', functionTags: [], emails: [] }
+  assert.equal(contactRank(noTag, {}).priorityTag, null)
+  assert.ok(contactRank(buyer, {}).rank < contactRank(noTag, {}).rank)
+})
+
+await test('联系人排序：拍板三态、发信/触达分级、信任分与稳定兜底', () => {
+  const shape = { id: 'C00010', functionTags: ['purchasing'], relationship: 'untouched', emails: [] }
+
+  // 三态：是 > 不知道 > 否
+  const yes = contactRank({ ...shape, isDecisionMaker: true }, {})
+  const unknown = contactRank({ ...shape, isDecisionMaker: null }, {})
+  const no = contactRank({ ...shape, isDecisionMaker: false }, {})
+  assert.ok(yes.rank < unknown.rank && unknown.rank < no.rank, '三态顺序应为 是 > 不知道 > 否')
+  assert.ok(yes.basis.some((b) => /已确认拍板/.test(b)))
+
+  // 可发信 > 仅可触达 > 都不可
+  const canMail = contactRank(shape, { emailReady: true, reachReady: true })
+  const reachOnly = contactRank(shape, { emailReady: false, reachReady: true })
+  const nothing = contactRank(shape, { emailReady: false, reachReady: false })
+  assert.ok(canMail.rank < reachOnly.rank && reachOnly.rank < nothing.rank)
+  assert.ok(canMail.basis.some((b) => b === '可发信'))
+  assert.ok(reachOnly.basis.some((b) => /仅可触达不可发信/.test(b)))
+
+  // 信任分降序
+  assert.ok(contactRank(shape, { trustScore: 90 }).rank < contactRank(shape, { trustScore: 20 }).rank)
+
+  // 有邮箱地址的在前
+  assert.ok(
+    contactRank({ ...shape, emails: [{ address: 'a@b.com' }] }, {}).rank < contactRank(shape, {}).rank,
+    '有地址的人应排在没有任何地址的人前面',
+  )
+
+  // 编号兜底：只有编号不同时名次也必须分得开，且按字符串先后
+  const small = contactRank({ ...shape, id: 'C00002' }, {})
+  const big = contactRank({ ...shape, id: 'C00100' }, {})
+  assert.notEqual(small.rank, big.rank, '编号不同不能算出同一个名次')
+  assert.ok(small.rank < big.rank, '编号小的排前面')
+
+  // rank 是整数：各档如果换成小数相加，末位漂移会让两组不同依据撞成同一名次
+  assert.ok(Number.isInteger(contactRank(shape, {}).rank), 'rank 必须是整数')
+
+  // 完全相同的两行名次相等，交给排序稳定性保持原序
+  assert.equal(contactRank(shape, {}).rank, contactRank({ ...shape }, {}).rank)
+})
+
+await test('联系人排序：不传 options 也能跑，脏输入不抛', () => {
+  const plain = contactRank({ id: 'C00001', functionTags: ['decision'] })
+  assert.ok(Number.isFinite(plain.rank))
+  assert.ok(Array.isArray(plain.basis) && plain.basis.length > 0, '依据不能为空')
+  for (const input of [undefined, null, {}, { functionTags: null, emails: null }]) {
+    assert.ok(Number.isFinite(contactRank(input).rank), `${JSON.stringify(input)} 不该抛`)
   }
 })
 

@@ -7,7 +7,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { classifyFunctionTags, suggestDecisionMaker, classifyEmailType, channelTrust, CONTACT_CHANNELS } from '../lib/model.js'
+import { classifyFunctionTags, suggestDecisionMaker, classifyEmailType, channelTrust, CONTACT_CHANNELS, FUNCTION_TAGS, contactRank } from '../lib/model.js'
 import { scoreAccount, checkCodeWhitelist, GATE_RULES, DIMENSION_RULES } from '../lib/scoring.js'
 import { resolveConfig, lineDictionaries, lineScorecard } from '../lib/config.js'
 import { TradeLeadService, assessContactQuality } from '../lib/service.js'
@@ -1036,6 +1036,123 @@ await test('账户就绪：只有 WhatsApp 的拍板人也算缺邮箱，不算�
     assert.equal(summary.reachReadyCount, 1)
   } finally {
     await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ===========================================================================
+// 关键人排序：按主体性质决定先联系谁
+//
+// 守的是「档案页的联系人顺序确实按 rolePriority 排」，而不是碰巧按建档顺序排。
+// 排序依据只用结构化字段（标签、三态、可发信、可信度），不用展示文案。
+// ===========================================================================
+
+await test('关键人排序：贸易商先找老板，终端客户也先找老板，但渠道商先找采购', () => {
+  // 同一个人的数据，只换主体性质，顺序应当不同。若换性质后顺序不变，
+  // 说明 rolePriority 根本没接上，排序只是在按别的字段碰巧排。
+  const config = resolveConfig({})
+  const boss = { id: 'C1', functionTags: ['decision'], isDecisionMaker: true, emails: [{ type: 'personal' }] }
+  const buyer = { id: 'C2', functionTags: ['purchasing'], isDecisionMaker: true, emails: [{ type: 'role' }] }
+
+  const order = (nature) => {
+    const priority = config.rolePolicy.rolePriority[nature]
+    const ranked = [boss, buyer].map((c) => ({
+      id: c.id,
+      rank: contactRank(c, {
+        rolePriority: priority,
+        emailReady: true,
+        reachReady: true,
+        trustScore: 70,
+      }).rank,
+    })).sort((a, b) => a.rank - b.rank)
+    return ranked.map((r) => r.id).join(',')
+  }
+
+  // 终端与贸易商：拍板的人排第一
+  assert.equal(order('terminal'), 'C1,C2', '终端客户应先找老板')
+  assert.equal(order('trader'), 'C1,C2', '贸易商应先找老板')
+  // 一级渠道：采购经办既选型又议价，排在老板前面
+  assert.equal(order('channel_a'), 'C2,C1', '一级渠道应先找采购经办')
+  // 五条序列都在，且含全部五个标签
+  for (const nature of ['terminal', 'channel_a', 'channel_b', 'trader', 'unknown']) {
+    const seq = config.rolePolicy.rolePriority[nature]
+    assert.ok(Array.isArray(seq) && seq.length === 5, `${nature} 的优先序列不完整`)
+    assert.deepEqual([...seq].sort(), [...FUNCTION_TAGS].sort(), `${nature} 的序列没覆盖全部职能标签`)
+  }
+})
+
+await test('关键人排序：accountDetail 按主体性质排好序，并给出依据', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trade-lead-rank-'))
+  try {
+    const service = new TradeLeadService(resolveConfig({}))
+    service.store.root = dir
+    service.store.file = join(dir, 'state.json')
+    service.store.state = null
+    service.store.mtimeMs = 0
+
+    const batch = await service.createBatch({ name: '测试', productLine: 'SATA-SSD', country: '越南' })
+    await service.importRows(batch.id, [{
+      name: 'Aurora Tech', domain: 'aurora.example', hsCode: '85235111',
+      description: 'SATA SSD', shipmentCount: 10,
+    }])
+    let state = await service.state()
+    const account = Object.values(state.accounts)[0]
+
+    // 一个人只有邮箱、没有通道；另一个没有任何联系方式。先建的排前面时，
+    // 排序是否生效就看不出来了，所以故意把「该排后面的」先建。
+    await service.upsertContact({
+      accountId: account.id, name: 'Tran Van A', title: 'Sales Manager',
+      emails: ['a@aurora.example'], channel: 'official_site',
+    })
+    await service.upsertContact({
+      accountId: account.id, name: 'Nguyen Van B', title: 'Purchasing Manager',
+      emails: ['b@aurora.example'], channel: 'official_site',
+    })
+
+    // 主体性质换成一类渠道：采购经办应排第一
+    await service.store.mutate((s) => { s.accounts[account.id].entityNature = 'channel_a' })
+    const detail = await service.accountDetail(account.id)
+    assert.equal(detail.entityNature, 'channel_a')
+    assert.deepEqual(detail.rolePriority, resolveConfig({}).rolePolicy.rolePriority.channel_a)
+    assert.equal(detail.contacts[0].functionTags[0], 'purchasing',
+      `一级渠道应把采购排第一，实际顺序 ${detail.contacts.map((c) => c.functionTags.join('/')).join(' > ')}`)
+    // 每个人都要带排序依据，否则界面上顺序看起来是随机的
+    for (const contact of detail.contacts) {
+      assert.equal(typeof contact.rank, 'number', '联系人缺排序键')
+      assert.ok(Array.isArray(contact.rankBasis) && contact.rankBasis.length > 0, '联系人缺排序依据')
+    }
+
+    // 换成贸易商：老板先排第一
+    await service.upsertContact({
+      accountId: account.id, name: 'Le Van C', title: 'General Director',
+      emails: ['c@aurora.example'], channel: 'official_site',
+    })
+    await service.store.mutate((s) => { s.accounts[account.id].entityNature = 'trader' })
+    const trading = await service.accountDetail(account.id)
+    assert.equal(trading.contacts[0].functionTags[0], 'decision', '贸易商应把老板排第一')
+
+    // 主体性质判不出来时按终端客户排，不能排成空序列
+    await service.store.mutate((s) => { s.accounts[account.id].entityNature = 'unknown' })
+    const unknown = await service.accountDetail(account.id)
+    assert.deepEqual(unknown.rolePriority, resolveConfig({}).rolePolicy.rolePriority.unknown)
+    assert.ok(unknown.contacts.length === 3)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('关键人排序：不传 rolePolicy 时职能标签判定与原来逐字一致', () => {
+  // 历史 24 处调用点都不传第二参，配置没接上也不该让老账户的标签漂移
+  const titles = [
+    'Managing Director', 'Assistant Purchasing Manager', 'Engineering Manager',
+    'Assistant to the Managing Director', 'Trưởng Phòng Mua Hàng', 'Nhân viên mua hàng',
+    'Quality Engineer', '', 'xyz abc',
+  ]
+  const config = resolveConfig({})
+  for (const title of titles) {
+    const bare = classifyFunctionTags(title)
+    const withPolicy = classifyFunctionTags(title, { rolePolicy: config.rolePolicy })
+    assert.deepEqual(withPolicy.functionTags, bare.functionTags, `「${title}」的标签随配置变了`)
+    assert.equal(withPolicy.confidence, bare.confidence, `「${title}」的置信度随配置变了`)
   }
 })
 

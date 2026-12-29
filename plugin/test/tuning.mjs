@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import {
-  resolveConfig, lineScorecard, lineDictionaries, validateScorecardPatch, buildPatchedScorecard,
+  resolveConfig, lineScorecard, lineDictionaries, resolveLineDictionaries,
+  validateScorecardPatch, buildPatchedScorecard,
 } from '../lib/config.js'
 import { TradeLeadService } from '../lib/service.js'
 import { ENGINE_VERSION } from '../lib/profile.js'
@@ -794,6 +795,168 @@ await test('门槛策略：存草稿后发布，版本快照带着新策略，�
     assert.equal(afterAccount.tier, 'B', `cap_tier 应压到 B，实际 ${afterAccount.tier}`)
     assert.match(afterAccount.tierReason, /最高 B/)
     assert.equal(afterAccount.fitDetail.needsEvidence, false, 'cap_tier 不进待补证名单')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ===========================================================================
+// 七、词典走完整链路：草稿 → 预览 → 发布
+//
+// 守的是「改了词表确实落进版本快照并改变分层」。词典不进 scorecard，走的是
+// 版本记录的兄弟字段与 resolveLineDictionaries，中间任何一处吞掉它，
+// 界面上看到的都是「词表改了、分层没动」。
+// ===========================================================================
+
+await test('词典：草稿不接受清空品类词，返回 400', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-dict-reject-'))
+  try {
+    const service = await makeService(dir)
+    await assert.rejects(
+      () => service.saveScorecard('SATA-SSD', { dictionaries: { categoryWords: [] } }),
+      (e) => e.status === 400 && e.message.includes('不能清空'),
+    )
+    await assert.rejects(
+      () => service.saveScorecard('SATA-SSD', { dictionaries: { codeWhitelist: { include: [] } } }),
+      (e) => e.status === 400 && e.message.includes('不能清空'),
+    )
+    // 不认的键要报错，不静默忽略：拼错的键保存成功而实际什么都没改，最难查
+    await assert.rejects(
+      () => service.saveScorecard('SATA-SSD', { dictionaries: { categoryWord: ['ssd'] } }),
+      (e) => e.status === 400 && e.message.includes('不能通过这里改'),
+    )
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('词典：只改权重时不传 dictionaries，草稿仍带上当前词表', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-dict-keep-'))
+  try {
+    const service = await makeService(dir)
+    const current = lineDictionaries(service.config, 'SATA-SSD')
+    const result = await service.saveScorecard('SATA-SSD', {
+      weights: { categoryStrength: 20, scaleActivity: 35 },
+    })
+    // 关键：留 null 会让这一版退回 config，「只改权重的版本顺手把词表版本丢了」
+    assert.ok(result.dictionaries, '只改权重时草稿也要带词表')
+    assert.deepEqual(result.dictionaries.categoryWords, current.categoryWords)
+    const state = await service.state()
+    const version = state.profileVersions['SATA-SSD'].find((v) => v.id === result.draft.id)
+    assert.ok(version.dictionaries, '磁盘上的版本记录要带 dictionaries 字段')
+    assert.deepEqual(version.dictionaries.codeWhitelist.include, current.codeWhitelist.include)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('词典：预览用候选词表算，发布后分层确实变', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-dict-chain-'))
+  try {
+    const saved = []
+    const service = await makeService(dir, { saveScorecard: async (p) => { saved.push(p) } })
+    const batch = await seedScored(service)
+    const beforeState = JSON.parse(JSON.stringify(await service.state()))
+    const beforeAccount = Object.values(beforeState.accounts).find((a) => a.batchId === batch.id)
+
+    // 把品类词换成一个描述里根本没有的词：G2 会从 pass 变 fail，账户落 D
+    const draft = await service.saveScorecard('SATA-SSD', {
+      dictionaries: { categoryWords: ['不存在的品类词'] },
+    })
+    assert.equal(saved.length, 0, '存草稿不该写配置文件')
+    assert.deepEqual(
+      lineDictionaries(service.config, 'SATA-SSD').categoryWords,
+      lineDictionaries(resolveConfig({}), 'SATA-SSD').categoryWords,
+      '草稿不该改配置里的词表',
+    )
+
+    // 预览要按候选词表算：只算权重的话这里会显示「一家都没动」
+    const preview = await service.previewScorecard('SATA-SSD', {
+      dictionaries: { categoryWords: ['不存在的品类词'] },
+    })
+    assert.deepEqual(preview.errors, [])
+    assert.equal(preview.candidate.dictionaries.categoryWords[0], '不存在的品类词')
+    assert.ok(
+      preview.moved.some((m) => m.accountId === beforeAccount.id && m.to === 'D'),
+      `候选词表应让账户落 D，实际移动 ${JSON.stringify(preview.moved)}`,
+    )
+
+    await service.publishProfileVersion('SATA-SSD', draft.draft.id)
+    assert.equal(saved.length, 1, '发布要写配置文件')
+    assert.deepEqual(saved[0].dictionaries.categoryWords, ['不存在的品类词'], '发布要把词表交给配置写入')
+
+    const afterState = await service.state()
+    const afterAccount = Object.values(afterState.accounts).find((a) => a.batchId === batch.id)
+    assert.equal(afterAccount.tier, 'D', `G2 不过应落 D，实际 ${afterAccount.tier}`)
+
+    // 版本快照里存的是新词表，这是「事后能查当时用的哪份词表」的唯一依据
+    const raw = await service.state()
+    const rawVersion = raw.profileVersions['SATA-SSD'].find((v) => v.id === draft.draft.id)
+    assert.deepEqual(rawVersion.dictionaries.categoryWords, ['不存在的品类词'])
+    assert.deepEqual(
+      rawVersion.dictionaries.peerWords,
+      lineDictionaries(resolveConfig({}), 'SATA-SSD').peerWords,
+      '没动过的词表要保持原样',
+    )
+
+    // 打分确实按版本快照读，不再看 config
+    const resolved = resolveLineDictionaries(afterState, service.config, 'SATA-SSD')
+    assert.deepEqual(resolved.categoryWords, ['不存在的品类词'], '打分应读生效版本的词表')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('词典：回滚把词表一起带回去', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-dict-rollback-'))
+  try {
+    const service = await makeService(dir, { saveScorecard: async () => {} })
+    await seedScored(service)
+    const original = lineDictionaries(resolveConfig({}), 'SATA-SSD').categoryWords
+
+    // v2：换掉品类词并发布
+    const v2 = await service.saveScorecard('SATA-SSD', {
+      dictionaries: { categoryWords: ['另一套品类词'] },
+    })
+    await service.publishProfileVersion('SATA-SSD', v2.draft.id)
+    assert.deepEqual(
+      resolveLineDictionaries(await service.state(), service.config, 'SATA-SSD').categoryWords,
+      ['另一套品类词'],
+    )
+
+    // 回滚到 v1：词表要跟着回去，只回权重等于回滚了一半
+    const v1 = (await service.listProfileVersions('SATA-SSD')).lines['SATA-SSD']
+      .versions.find((v) => v.origin === 'legacy')
+    const rolled = await service.rollbackProfileVersion('SATA-SSD', v1.id)
+    assert.equal(rolled.rolledBackFrom, v1.id)
+    const afterState = await service.state()
+    assert.deepEqual(
+      resolveLineDictionaries(afterState, service.config, 'SATA-SSD').categoryWords,
+      original,
+      '回滚后词表要回到 v1 那一份',
+    )
+    const rawVersion = afterState.profileVersions['SATA-SSD'].find((v) => v.id === rolled.versionId)
+    assert.deepEqual(rawVersion.dictionaries.categoryWords, original, '回滚造的版本快照要带词表')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('词典：版本摘要给出条目数，能看出这一版换没换词表', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sc-dict-summary-'))
+  try {
+    const service = await makeService(dir, { saveScorecard: async () => {} })
+    await seedScored(service)
+    const draft = await service.saveScorecard('SATA-SSD', {
+      dictionaries: { categoryWords: ['a', 'b', 'c'] },
+    })
+    const list = await service.listProfileVersions('SATA-SSD')
+    const row = list.lines['SATA-SSD'].versions.find((v) => v.id === draft.draft.id)
+    assert.equal(row.dictionaryCounts.categoryWords, 3)
+    assert.ok(row.dictionaryCounts.codeInclude > 0, '白名单条数也要给出来')
+    // 老版本没有词典快照时是 null，不是 0：0 会被读成「词表是空的」
+    const legacy = list.lines['SATA-SSD'].versions.find((v) => v.origin === 'legacy')
+    assert.equal(typeof legacy.dictionaryCounts, 'object')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

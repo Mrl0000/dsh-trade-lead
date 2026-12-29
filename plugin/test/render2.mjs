@@ -320,16 +320,49 @@ await test('微调面板的门槛分区：策略可改、规则不可改、不�
   for (const needle of ['gatesTitle', 'gatesHint', 'gatePolicy', 'gatePolicyUnset', 'policies']) {
     assert.ok(src.includes(needle), `client.js 缺 ${needle} 的渲染`)
   }
-  // 提交载荷必须带 gates，否则改了下拉框也不会上传
+  // 提交载荷必须带 gates，否则改了下拉框也不会上传。
+  // 词典与门槛并列在同一份 patch 里：两者都会改分层，分开两处发会出现
+  // 「预览按新词表算、保存只存了门槛」这种半生效状态。
   assert.match(
     src,
-    /patch: \{ weights, tierThresholds: thresholds, gates: policies \}/,
-    '提交的 patch 里没有 gates，界面改了也发不上去',
+    /weights,\s*\n\s*tierThresholds: thresholds,\s*\n\s*gates: policies,\s*\n\s*dictionaries: \{/,
+    '提交的 patch 里没有 gates 或 dictionaries，界面改了也发不上去',
   )
   // 不可配的门槛要显示一行说明，而不是给个能点但无效的下拉
   assert.ok(src.includes("t('gatePolicyNa')"), '不可配的门槛要有说明文案')
   // 中英两份字典都要有这几个键
   for (const key of ['gatesTitle', 'gatesHint', 'gatePolicy', 'gatePolicyNa', 'gateRulesFixed']) {
+    const hits = src.split(`        ${key}:`).length - 1
+    assert.ok(hits >= 2, `文案键 ${key} 中英未齐，只出现 ${hits} 次`)
+  }
+})
+
+await test('微调面板的词典分区：五个词表可改、来源可辨、清空有提示', () => {
+  // 六个文本域（品类词、白名单两栏、软件载体词、同行词、非生产主体词）
+  for (const needle of ['dictTitle', 'dictHint', 'dictCategory', 'dictCodeInclude',
+    'dictCodeExclude', 'dictSoftware', 'dictPeer', 'dictNonBusiness']) {
+    assert.ok(src.includes(needle), `client.js 缺 ${needle} 的渲染`)
+  }
+  // 词表从版本读还是从配置文件读，必须能看出来：两种情况下「改了词表却没生效」
+  // 的原因完全不同，界面上分不清就会一直怀疑改动丢了。
+  assert.ok(src.includes('dictionariesFromVersion'), '缺「词表来自哪」的标记')
+  assert.ok(src.includes("t('dictEmptyForbidden')"), '缺清空词表的提示')
+  // 文本域按行切分，空行丢掉
+  assert.match(src, /const splitWords = \(text\) => text\.split\('\\n'\)/, '词表没有按行切分')
+  for (const key of ['dictTitle', 'dictHint', 'dictEmptyForbidden', 'dictFromVersion', 'dictFromConfig']) {
+    const hits = src.split(`        ${key}:`).length - 1
+    assert.ok(hits >= 2, `文案键 ${key} 中英未齐，只出现 ${hits} 次`)
+  }
+})
+
+await test('微调面板的关键人策略分区：五态顺序与排序依据可见', () => {
+  for (const needle of ['roleTitle', 'roleHint', 'roleNature', 'rolePriorityOrder', 'NATURE_ORDER']) {
+    assert.ok(src.includes(needle), `client.js 缺 ${needle} 的渲染`)
+  }
+  // 五态固定顺序，不按对象键序：键序是配置文件的书写顺序，改一次配置就换一遍列顺序
+  assert.match(src, /const NATURE_ORDER = \['terminal', 'channel_a', 'channel_b', 'trader', 'unknown'\]/,
+    '主体性质五态没有固定顺序')
+  for (const key of ['roleTitle', 'roleHint', 'rolePriorityOrder']) {
     const hits = src.split(`        ${key}:`).length - 1
     assert.ok(hits >= 2, `文案键 ${key} 中英未齐，只出现 ${hits} 次`)
   }
