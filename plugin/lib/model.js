@@ -212,6 +212,75 @@ export function classifyEmailType(address, domain = '') {
 }
 
 /**
+ * 岗位词典与找人优先序列的**内置缺省**。
+ *
+ * 为什么不从 config.js 读：这个模块按约定不 import 项目内其它模块，纯函数要能被
+ * 单独调用、单独测试。所以缺省值留在这里一份，config.js 的 rolePolicy 留一份同样
+ * 内容，两边靠测试对账（漏抄一个词不会报错，只会让同一份数据在两条路径上判出
+ * 不同标签）。调用方要改口径就通过 context.rolePolicy 传进来，不传时用这份。
+ *
+ * seniority 只管职级，影响置信度，不产生职能标签；functionWords 管职能，一个人
+ * 可以同时命中多类。rolePriority 是「先联系谁」的序列，见 config.js 里的说明。
+ */
+export const DEFAULT_ROLE_POLICY = {
+  seniority: {
+    owner: { words: ['owner', 'proprietor', 'president', 'ceo', 'chief executive', 'chairman', 'founder', 'managing director', 'general director', 'general manager', 'tổng giám đốc', 'giám đốc', '总经理', '老板', '董事', '总裁', '法人'], weight: 1 },
+    head: { words: ['vice president', 'vp', 'director', 'head of', 'chief', 'md', 'gm', 'deputy general manager', 'phó tổng giám đốc', 'phó giám đốc', '副总', '总监'], weight: 0.85 },
+    manager: { words: ['manager', 'supervisor', 'lead', 'trưởng phòng', 'trưởng bộ phận', '经理', '主管', '组长'], weight: 0.6 },
+    staff: { words: ['executive', 'officer', 'specialist', 'coordinator', 'assistant', 'engineer', 'buyer', 'nhân viên', 'chuyên viên', '专员', '工程师', '助理'], weight: 0.4 },
+  },
+  /**
+   * 职能词典。一个职位可以同时命中多个，全部保留。
+   * 顺序只影响依据文案的排列，不影响标签是否成立。
+   */
+  functionWords: {
+    decision: ['owner', 'proprietor', 'president', 'ceo', 'chief executive', 'chairman', 'founder',
+      'managing director', 'general director', 'general manager', 'tổng giám đốc', 'giám đốc',
+      '总经理', '老板', '董事', '总裁', '法人'],
+    purchasing: ['purchas', 'procure', 'buyer', 'buying', 'sourcing', 'supply chain', 'category manager',
+      'import manager', 'mua hàng', 'thu mua', 'cung ứng', '采购', '买手', '供应链', '寻源'],
+    technical: ['engineer', 'engineering', 'technical', 'technology', 'quality', 'q&a', 'qc', 'qa',
+      'r&d', 'rd ', 'product', 'technologist', 'production', 'plant', 'kỹ thuật', 'chất lượng',
+      '工程', '技术', '品质', '研发', '生产', '品控'],
+    user_dept: ['sales manager', 'sales director', 'business development', 'project manager',
+      'export manager', '业务', '项目', '销售'],
+    company_window: ['assistant', 'secretary', 'receptionist', 'admin', 'office manager', 'front desk',
+      'clerk', 'thư ký', '助理', '秘书', '前台', '文员'],
+  },
+  // 与 config.js 的 rolePolicy.rolePriority 同内容；contactRank 不传 options 时用这一条。
+  rolePriority: {
+    terminal: ['decision', 'purchasing', 'technical', 'user_dept', 'company_window'],
+    channel_a: ['purchasing', 'decision', 'technical', 'user_dept', 'company_window'],
+    channel_b: ['purchasing', 'user_dept', 'decision', 'technical', 'company_window'],
+    trader: ['decision', 'purchasing', 'user_dept', 'technical', 'company_window'],
+    unknown: ['decision', 'purchasing', 'technical', 'user_dept', 'company_window'],
+  },
+}
+
+/**
+ * 取本次判定要用的岗位口径。
+ *
+ * 传进来的 rolePolicy 按「整体替换」合入：seniority、functionWords、rolePriority
+ * 三项各自整块换掉，不做逐词合并。逐词合并看起来更省事，但那样「删掉一个词」
+ * 就没法表达——配置里删了词，合并后内置缺省的那个词又回来了，行为不变。
+ */
+function pickRolePolicy(context) {
+  const given = context && typeof context === 'object' ? context.rolePolicy : null
+  if (!given || typeof given !== 'object') return DEFAULT_ROLE_POLICY
+  const pick = (key) => {
+    const value = given[key]
+    const usable = value !== null && typeof value === 'object' && !Array.isArray(value)
+    return usable ? value : DEFAULT_ROLE_POLICY[key]
+  }
+  return { seniority: pick('seniority'), functionWords: pick('functionWords'), rolePriority: pick('rolePriority') }
+}
+
+function matchAny(text, words) {
+  for (const w of words) if (text.includes(w)) return w
+  return null
+}
+
+/**
  * 岗位职能标签判定。可返回多个标签。
  *
  * 与旧「单一角色」的差别：不再要求一个人只能属于一类。
@@ -222,44 +291,14 @@ export function classifyEmailType(address, domain = '') {
  * 2. 「助理」要区分对象：`assistant to the managing director` 是前台窗口；
  *    `assistant manager` 是次级管理者。
  * 3. 判不了就给空标签，不硬塞。
- */
-
-const SENIORITY = {
-  owner: { words: ['owner', 'proprietor', 'president', 'ceo', 'chief executive', 'chairman', 'founder', 'managing director', 'general director', 'general manager', 'tổng giám đốc', 'giám đốc', '总经理', '老板', '董事', '总裁', '法人'], weight: 1 },
-  head: { words: ['vice president', 'vp', 'director', 'head of', 'chief', 'md', 'gm', 'deputy general manager', 'phó tổng giám đốc', 'phó giám đốc', '副总', '总监'], weight: 0.85 },
-  manager: { words: ['manager', 'supervisor', 'lead', 'trưởng phòng', 'trưởng bộ phận', '经理', '主管', '组长'], weight: 0.6 },
-  staff: { words: ['executive', 'officer', 'specialist', 'coordinator', 'assistant', 'engineer', 'buyer', 'nhân viên', 'chuyên viên', '专员', '工程师', '助理'], weight: 0.4 },
-}
-
-/**
- * 职能词典。一个职位可以同时命中多个，全部保留。
- * 顺序只影响依据文案的排列，不影响标签是否成立。
- */
-const FUNCTION_WORDS = {
-  decision: ['owner', 'proprietor', 'president', 'ceo', 'chief executive', 'chairman', 'founder',
-    'managing director', 'general director', 'general manager', 'tổng giám đốc', 'giám đốc',
-    '总经理', '老板', '董事', '总裁', '法人'],
-  purchasing: ['purchas', 'procure', 'buyer', 'buying', 'sourcing', 'supply chain', 'category manager',
-    'import manager', 'mua hàng', 'thu mua', 'cung ứng', '采购', '买手', '供应链', '寻源'],
-  technical: ['engineer', 'engineering', 'technical', 'technology', 'quality', 'q&a', 'qc', 'qa',
-    'r&d', 'rd ', 'product', 'technologist', 'production', 'plant', 'kỹ thuật', 'chất lượng',
-    '工程', '技术', '品质', '研发', '生产', '品控'],
-  user_dept: ['sales manager', 'sales director', 'business development', 'project manager',
-    'export manager', '业务', '项目', '销售'],
-  company_window: ['assistant', 'secretary', 'receptionist', 'admin', 'office manager', 'front desk',
-    'clerk', 'thư ký', '助理', '秘书', '前台', '文员'],
-}
-
-function matchAny(text, words) {
-  for (const w of words) if (text.includes(w)) return w
-  return null
-}
-
-/**
+ *
  * @param {string} title 原始职位文本
  * @param {object} [context]
  * @param {string} [context.department] 已知部门（来自 LinkedIn 分组、官网组织架构）
  * @param {'small'|'medium'|'large'} [context.companySize] 公司规模，影响决策人建议
+ * @param {object} [context.rolePolicy] 岗位口径（seniority / functionWords / rolePriority），
+ *   不传用 DEFAULT_ROLE_POLICY；传了按整块替换合入。这条参数是给配置驱动的调用方用的，
+ *   历史调用点一律不传，行为与改动前逐字一致。
  */
 export function classifyFunctionTags(title, context = {}) {
   const raw = typeof title === 'string' ? title.trim() : ''
@@ -267,6 +306,7 @@ export function classifyFunctionTags(title, context = {}) {
     return { functionTags: [], confidence: 0, basis: ['职位为空，无法判定'] }
   }
 
+  const policy = pickRolePolicy(context)
   const t = raw.toLowerCase().replace(/\s+/g, ' ')
   const text = `${t} ${String(context.department || '').toLowerCase()}`
   const basis = []
@@ -283,7 +323,7 @@ export function classifyFunctionTags(title, context = {}) {
   }
 
   // ② 逐个职能检查，命中即加标签。
-  for (const [tag, words] of Object.entries(FUNCTION_WORDS)) {
+  for (const [tag, words] of Object.entries(policy.functionWords)) {
     const hit = matchAny(text, words)
     if (hit) {
       tags.push(tag)
@@ -296,7 +336,7 @@ export function classifyFunctionTags(title, context = {}) {
   }
 
   // ③ 置信度：看职级是否明确。只有职能没有职级时仍然给标签，只是置信度低。
-  const seniorityKey = Object.entries(SENIORITY).find(([, v]) => matchAny(t, v.words))
+  const seniorityKey = Object.entries(policy.seniority).find(([, v]) => matchAny(t, v.words))
   const seniorityWeight = seniorityKey ? seniorityKey[1].weight : 0
 
   let confidence
@@ -346,6 +386,124 @@ export function suggestDecisionMaker(functionTags, context = {}) {
     return { isDecisionMaker: false, basis: '公司对外窗口，不参与决策' }
   }
   return { isDecisionMaker: null, basis: '无职能标签，无法判断' }
+}
+
+/**
+ * 联系人排序键：把「先联系谁」压成一个数字，越小越靠前。
+ *
+ * 为什么压成一个数字而不是返回比较器：调用方要把一张联系人表排好、
+ * 要挑出第一个人写开发信、要缓存排序结果。单一数值最省事（a.rank - b.rank），
+ * 也不必把整份口径带着走。
+ *
+ * 只读字段，不读任何展示文案：标签、三态、关系、邮箱数量、编号都是结构化字段；
+ * 能不能发信、信任分由调用方从 contactQualityOf 的结果传进来，这个模块不 import
+ * service，自己算不了。
+ *
+ * 权重从高到低：否决者垫底 → 岗位优先序列 → 是否拍板 → 能否发信 → 能否触达 →
+ * 信任分 → 有没有邮箱 → 编号兜底。顺序按下单效率排的：先排除不该先打扰的人，
+ * 再按该找谁排，然后才看联系得通不通。
+ *
+ * rank 用「定长进制定点」拼接：每一档占固定位宽，依次乘进位基数再加下一档，
+ * 全程整数运算。不把各档权重折算成小数相加——0.7 + 0.2 这类累加会在末位漂移，
+ * 两组依据不同的联系人会算出同一个数。整数拼接没有这个问题：编号之前那一截
+ * 最坏取到 29087，乘上后缀 64^6 约 2.0e15，在 2^53 之内，不丢精度。
+ *
+ * @param {object} contact 联系人
+ * @param {object} [options]
+ * @param {string[]} [options.rolePriority] 优先岗位序列，不传用终端客户那条
+ * @param {boolean} [options.emailReady] 能否发信，取自 contactQualityOf
+ * @param {boolean} [options.reachReady] 能否触达，取自 contactQualityOf
+ * @param {number} [options.trustScore] 信任分 0–100，取自 contactQualityOf
+ * @returns {{ rank: number, basis: string[], priorityTag: string|null }}
+ */
+export function contactRank(contact, options = {}) {
+  const person = contact && typeof contact === 'object' ? contact : {}
+  const opts = options && typeof options === 'object' ? options : {}
+  const order = Array.isArray(opts.rolePriority) && opts.rolePriority.length > 0
+    ? opts.rolePriority
+    : DEFAULT_ROLE_POLICY.rolePriority.terminal
+  const tags = Array.isArray(person.functionTags) ? person.functionTags : []
+  const basis = []
+
+  // ① 否决者排最后：他不推进，先联系他等于先把阻力请进来。
+  const blocker = person.relationship === 'blocker' ? 1 : 0
+  basis.push(blocker ? '否决者，排最后' : '非否决者')
+
+  // ② 优先岗位：命中序列里最靠前的那个标签，位次越小越靠前。一个都没命中垫底。
+  let priorityTag = null
+  let priorityIndex = order.length
+  for (let i = 0; i < order.length; i += 1) {
+    if (tags.includes(order[i])) {
+      priorityTag = order[i]
+      priorityIndex = i
+      break
+    }
+  }
+  basis.push(priorityTag
+    ? `命中优先岗位「${FUNCTION_TAG_INFO[priorityTag] ? FUNCTION_TAG_INFO[priorityTag].label : priorityTag}」`
+    : '未命中优先岗位')
+
+  // ③ 三态：true 优先于 null（判不了，还要人确认）优先于 false（确认不拍板）。
+  const dm = person.isDecisionMaker
+  const dmCode = dm === true ? 0 : dm === false ? 2 : 1
+  basis.push(dm === true ? '已确认拍板' : dm === false ? '已确认不拍板' : '是否拍板未确认')
+
+  // ④ 能否发信，再退一步能否触达。
+  const emailReady = opts.emailReady === true
+  const reachReady = opts.reachReady === true
+  basis.push(emailReady ? '可发信' : reachReady ? '仅可触达不可发信' : '无可用触达通道')
+
+  // ⑤ 信任分降序。没给就按 0 算，不按 50 算：编一个中间值会让缺结论的人
+  //    排在有结论的人前面，而这里本来就该「不知道的往后排」。
+  const rawScore = Number(opts.trustScore)
+  const scoreKnown = opts.trustScore !== undefined && opts.trustScore !== null && Number.isFinite(rawScore)
+  const trustScore = scoreKnown ? Math.min(100, Math.max(0, Math.round(rawScore))) : 0
+  basis.push(scoreKnown ? `信任分 ${trustScore}` : '未给信任分')
+
+  // ⑥ 有没有邮箱：发不了信的人至少还能走别的通道，一个地址都没有的排在后面。
+  const emailCount = Array.isArray(person.emails) ? person.emails.length : 0
+  basis.push(emailCount > 0 ? `有 ${emailCount} 个邮箱地址` : '无邮箱地址')
+
+  // ⑦ 编号兜底，保证同分时顺序确定。
+  const id = String(person.id === null || person.id === undefined ? '' : person.id)
+  basis.push(`编号 ${id || '为空'}`)
+
+  let rank = blocker
+  rank = rank * (order.length + 1) + priorityIndex
+  rank = rank * 3 + dmCode
+  rank = rank * 2 + (emailReady ? 0 : 1)
+  rank = rank * 2 + (reachReady ? 0 : 1)
+  rank = rank * 101 + (100 - trustScore)
+  rank = rank * 2 + (emailCount > 0 ? 0 : 1)
+  rank = rank * RANK_ID_RADIX ** RANK_ID_DIGITS + rankIdCode(id)
+
+  return { rank, basis, priorityTag }
+}
+
+/** 编号在 rank 低位占 6 个 64 进制位：现有编号是「一个字母 + 5 位数字」，正好放得下。 */
+const RANK_ID_DIGITS = 6
+const RANK_ID_RADIX = 64
+
+/**
+ * 编号 → 整数键。按 0-9、A-Z、a-z 依次编码，与 JS 字符串比较的先后一致；
+ * 不足 6 位补 0，补位值小于任何真实字符，所以 `C1` 排在 `C10` 前面。
+ * 超过 6 位只取前 6 位：编号位数是固定的，真出现更长的号码，同前缀的两行
+ * 会算出同一个 rank，由排序的稳定性保持原序，不会乱。
+ */
+function rankIdCode(id) {
+  let code = 0
+  for (let i = 0; i < RANK_ID_DIGITS; i += 1) {
+    const ch = i < id.length ? id.charCodeAt(i) : 0
+    let digit = 0
+    if (i < id.length) {
+      if (ch >= 48 && ch <= 57) digit = ch - 48 + 1
+      else if (ch >= 65 && ch <= 90) digit = ch - 65 + 11
+      else if (ch >= 97 && ch <= 122) digit = ch - 97 + 37
+      else digit = 63
+    }
+    code = code * RANK_ID_RADIX + digit
+  }
+  return code
 }
 
 /**

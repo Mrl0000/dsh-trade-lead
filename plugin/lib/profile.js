@@ -42,13 +42,32 @@ export function snapshotScorecard(scorecard) {
   return JSON.parse(JSON.stringify(scorecard))
 }
 
+// 词典快照，口径与评分卡快照一致：JSON 往返、深拷贝。
+//
+// 为什么要存词典：categoryWords 决定 G2，codeWhitelist 决定 G3，改一次词表，
+// 下次重算就把全库账户的分层一起改掉。事后看到某账户 G2 没过，必须能答出
+// 「当时用的是哪份词表」，否则分数和权重一样说不清。
+//
+// 为什么不并进 scorecard：词典不属于评分卡。scorecard 是打分引擎的输入契约
+// （门槛、维度、阈值），词典是采集与匹配口径，两者改动的原因不同；混在一起
+// 之后，只调了词表也会看起来像换了整张卡。
+export function snapshotDictionaries(dicts) {
+  if (dicts === undefined || dicts === null) return null
+  return JSON.parse(JSON.stringify(dicts))
+}
+
 // 造一条版本记录。`at` 缺省为 null 时字段就写 null，不拿当前时间充当：
 // 调用方没给时间戳，说明它不知道这一刻是什么时候，模块自己编一个会让
 // 「迁移发生的时间」和「版本产生的时间」混成一件事。
+//
+// dictionaries 与 scorecard 同级，不塞进 scorecard：见 snapshotDictionaries。
+// 老版本记录没有这个字段，读出来是 undefined，读侧一律按「没有快照」处理，
+// 退回 config 里的词表，不因为缺字段报错。
 export function makeVersion({
   lineKey,
   seq,
   scorecard,
+  dictionaries,
   status = 'draft',
   note = '',
   origin = 'created',
@@ -62,6 +81,9 @@ export function makeVersion({
     seq,
     status,
     scorecard: snapshotScorecard(scorecard),
+    // 调用方没传词表时写 null。null 与老版本记录的「字段不存在」在读侧同义：
+    // 都表示这一版没有存词表，一律退回 config 里的词表。
+    dictionaries: snapshotDictionaries(dictionaries),
     origin,
     note,
     createdAt: at,
@@ -140,6 +162,19 @@ function versionsOf(state, lineKey) {
   return Array.isArray(versions) ? versions : []
 }
 
+// 当前生效版本的记录本体。
+//
+// publishedOf 收的是版本数组，versionsOf 才是「按 state 和产品线取数组」这一步。
+// 本模块内部两处都用这两步组合；config.js 解析词典时也要走同一条路径，
+// 所以把这组合暴露成一个导出函数。让 config.js 自己去读 state.profileVersions
+// 会多出第二处形状判断，两处判断迟早不一致。
+//
+// 返回的是版本记录本身，不是它的拷贝：调用方要自己决定拷不拷（取快照时必须拷）。
+// 没有生效版本、state 形状不对都返回 null，不抛错，理由与 versionsOf 一致。
+export function publishedVersionOf(state, lineKey) {
+  return publishedOf(versionsOf(state, lineKey))
+}
+
 // 打分实际用哪份卡：已发布版本 → 配置文件 → null。
 //
 // 第三条是兼容期兜底：没发布过版本的库（以及版本被全部退休的线）仍然按
@@ -186,7 +221,12 @@ export function makeEvaluatedWith(versionId, at) {
 //
 // 不修改传入的 state：迁移可能在任何一次读 state 时被触发，就地改会让
 // 「谁在什么时候写了 state」变得说不清。返回新对象，由调用方决定落盘时机。
-export function ensureLegacyVersions(state, config, at) {
+//
+// 第四个参数是取词表的回调，不是词表本身。理由：本模块零 import，不能调
+// config.js 的 lineDictionaries（那道合并规则只该有一份实现）。回调也不由
+// 本模块调用，而是由 service 传进来；不传时 v1 的词典写成 null，读侧退回
+// config，与「老库没有词表快照」同一条兜底路径。
+export function ensureLegacyVersions(state, config, at, dictionariesOf) {
   const existing = isObj(state) && isObj(state.profileVersions) ? state.profileVersions : {}
   const versions = {}
   for (const [lineKey, list] of Object.entries(existing)) {
@@ -205,6 +245,9 @@ export function ensureLegacyVersions(state, config, at) {
         lineKey,
         seq: 1,
         scorecard: line.scorecard,
+        // v1 的词典取迁移这一刻配置文件里的合并结果：这一版记的是「库一开始
+        // 按哪份词表判的」，之后改词表要发新版，v1 的词表就不再变。
+        dictionaries: typeof dictionariesOf === 'function' ? dictionariesOf(lineKey) : null,
         status: 'published',
         origin: 'legacy',
         note: LEGACY_NOTE,

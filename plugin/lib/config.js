@@ -9,6 +9,10 @@
 // 界面上能选的值和引擎实际认的值就会对不上。
 import { UNKNOWN_POLICIES, gateSupportsUnknownPolicy } from './scoring.js'
 
+// 词典解析要问「这条产品线有没有生效版本」，这个判断只在 profile.js 里有一份。
+// 依赖方向是 config → profile → 无，scoring → confidence → 无，不构成环。
+import { publishedVersionOf } from './profile.js'
+
 export const DEFAULT_CONFIG = {
   activeProductLine: 'SATA-SSD',
 
@@ -230,6 +234,68 @@ export const DEFAULT_CONFIG = {
   },
 
   /**
+   * 岗位词典与找人的优先序列。
+   *
+   * 为什么在配置里而不在模型里：词表是口径，换市场就会变（越南语职称、越南本地公司
+   * 对一把手的叫法都和英文不一样），口径不该编译进引擎。model.js 是纯函数模块，
+   * 不 import 配置，所以它自己保留一份同样的内置缺省 DEFAULT_ROLE_POLICY，
+   * 两边内容必须逐字一致，靠测试对账。删词要两边一起删：只删一边不会报错，
+   * 只会让同一份数据在走配置的路径和不走配置的路径上判出不同标签。
+   *
+   * 两个字段的分工：
+   * - seniority 是职级，只影响置信度，不产生职能标签。
+   * - functionWords 是职能，一个人可以同时命中多类，全部保留；键的先后只影响
+   *   依据文案的排列，不影响标签是否成立。
+   *
+   * rolePriority 是「先联系谁」的序列，按主体性质分五条，越靠前越先联系。
+   * 五条含的标签完全相同，只是排法不同：
+   * - terminal  终端客户（自己有生产、自己会用）：先找拍板的人。预算与产线规划卡在
+   *             那里，采购经办只是执行；技术把关排第三，进厂要过参数与认证；
+   *             使用部门只提需求；前台窗口最后。
+   * - channel_a 一级渠道/授权代理：采购经办既选型又议价，谈的都是他的事；老板
+   *             通常不管具体型号，排第二；技术上要对原厂和下级同时负责（兼容、
+   *             售后），排第三；门店销售反馈在这类公司不挡事。
+   * - channel_b 分销零售：卖什么由门店与销售反馈决定，采购按反馈下单，所以使用
+   *             部门排在老板前面；没有产线，技术判断不参与决策。
+   * - trader    贸易商：多为十几个人的小公司，报价往往老板一句话定，先找老板比先
+   *             找跟单采购快；转手买卖没有技术把关，也没有门店销售。
+   * - unknown   判不出主体性质时与终端同序。漏掉拍板人的代价比多问一句大，所以按
+   *             「直接买家」假设排。
+   *
+   * 产品线级覆盖（productLines[line].rolePolicy）这一轮不做：现在没有产品线的
+   * 词表需求差异，先留顶层一份。
+   */
+  rolePolicy: {
+    seniority: {
+      owner: { words: ['owner', 'proprietor', 'president', 'ceo', 'chief executive', 'chairman', 'founder', 'managing director', 'general director', 'general manager', 'tổng giám đốc', 'giám đốc', '总经理', '老板', '董事', '总裁', '法人'], weight: 1 },
+      head: { words: ['vice president', 'vp', 'director', 'head of', 'chief', 'md', 'gm', 'deputy general manager', 'phó tổng giám đốc', 'phó giám đốc', '副总', '总监'], weight: 0.85 },
+      manager: { words: ['manager', 'supervisor', 'lead', 'trưởng phòng', 'trưởng bộ phận', '经理', '主管', '组长'], weight: 0.6 },
+      staff: { words: ['executive', 'officer', 'specialist', 'coordinator', 'assistant', 'engineer', 'buyer', 'nhân viên', 'chuyên viên', '专员', '工程师', '助理'], weight: 0.4 },
+    },
+    functionWords: {
+      decision: ['owner', 'proprietor', 'president', 'ceo', 'chief executive', 'chairman', 'founder',
+        'managing director', 'general director', 'general manager', 'tổng giám đốc', 'giám đốc',
+        '总经理', '老板', '董事', '总裁', '法人'],
+      purchasing: ['purchas', 'procure', 'buyer', 'buying', 'sourcing', 'supply chain', 'category manager',
+        'import manager', 'mua hàng', 'thu mua', 'cung ứng', '采购', '买手', '供应链', '寻源'],
+      technical: ['engineer', 'engineering', 'technical', 'technology', 'quality', 'q&a', 'qc', 'qa',
+        'r&d', 'rd ', 'product', 'technologist', 'production', 'plant', 'kỹ thuật', 'chất lượng',
+        '工程', '技术', '品质', '研发', '生产', '品控'],
+      user_dept: ['sales manager', 'sales director', 'business development', 'project manager',
+        'export manager', '业务', '项目', '销售'],
+      company_window: ['assistant', 'secretary', 'receptionist', 'admin', 'office manager', 'front desk',
+        'clerk', 'thư ký', '助理', '秘书', '前台', '文员'],
+    },
+    rolePriority: {
+      terminal: ['decision', 'purchasing', 'technical', 'user_dept', 'company_window'],
+      channel_a: ['purchasing', 'decision', 'technical', 'user_dept', 'company_window'],
+      channel_b: ['purchasing', 'user_dept', 'decision', 'technical', 'company_window'],
+      trader: ['decision', 'purchasing', 'user_dept', 'technical', 'company_window'],
+      unknown: ['decision', 'purchasing', 'technical', 'user_dept', 'company_window'],
+    },
+  },
+
+  /**
    * 各国城市表，用于从官网正文回填 account.city。
    *
    * 匹配在去声调之后的文本上做，所以 aliases 一律写小写无调形式；带调写法由
@@ -363,6 +429,28 @@ export function lineScorecard(config, lineKey) {
 }
 
 /**
+ * 打分实际用哪份词典：已发布版本里存了词表快照就用它，否则退回 config。
+ *
+ * 为什么要这一层：词典和权重一样会改分层，账户上的分数只记了 profileVersionId，
+ * 「G2 没过」这件事必须能回溯到当时用的词表。没有快照时退回 config 是兼容期
+ * 兜底，与 resolveScorecard 同一条思路，否则所有还没发布过词典版本的库立刻
+ * 拿不到词表。
+ *
+ * 返回深拷贝：调用方可能把词表交给打分引擎，谁哪天在返回的对象上就地补一项，
+ * 改的就是已发布版本的存档本身。拷一次的成本比追溯失效低。
+ *
+ * 只有「是对象且不为 null」的快照才算数：老版本记录没有这个字段，写成 null 或
+ * 被别的流程写坏成字符串，都按没有快照处理，退回 config 而不是抛错。
+ */
+export function resolveLineDictionaries(state, config, lineKey) {
+  const snapshot = publishedVersionOf(state, lineKey)?.dictionaries
+  if (snapshot !== null && typeof snapshot === 'object' && !Array.isArray(snapshot)) {
+    return clone(snapshot)
+  }
+  return lineDictionaries(config, lineKey)
+}
+
+/**
  * 校验一份评分卡改动：维度满分 + 阈值 + 门槛 unknown 策略。
  * 返回错误清单（空 = 通过）和归一化后的值。
  *
@@ -477,4 +565,157 @@ export function buildPatchedScorecard(template, patch = {}) {
     return merged
   })
   return { errors: [], template: { ...template, dimensions, tierThresholds, gates } }
+}
+
+// 允许通过 patch 改的五个键。列表之外的键一律报错：要么是打错了（拼错的键
+// 静默忽略，保存看似成功而实际什么都没改），要么是改到了不该改的东西。
+const EDITABLE_DICTIONARY_KEYS = ['categoryWords', 'codeWhitelist', 'softwareWords', 'peerWords', 'nonBusinessWords']
+
+// 词表里的空值、重复项、首尾空白都在这一步清掉。
+//
+// 为什么要去重：categoryWords 用来在描述里找品类词，重复项不影响判定，但会
+// 让「这个词表有几条」这个数失真，改没改过也看不出来。保留首次出现的顺序，
+// 因为顺序对外可见，重排会让两份内容相同的词表比较起来不相等。
+//
+// 空串直接丢，不报错：从表格里粘过来的词表常带空行，那是粘贴残留，不是用户
+// 想加一个空词。只有本来就该拦的（整个列表清空）在调用处单独报错。
+function normalizeWordList(value, label, errors) {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) {
+    errors.push(`「${label}」必须是字符串数组`)
+    return undefined
+  }
+  const out = []
+  const seen = new Set()
+  for (const item of value) {
+    if (typeof item !== 'string') {
+      errors.push(`「${label}」里有非字符串项，只能改字符串`)
+      return undefined
+    }
+    const word = item.trim()
+    if (word === '') continue
+    if (seen.has(word)) continue
+    seen.add(word)
+    out.push(word)
+  }
+  return out
+}
+
+// 编码表：结构问题报错，脏值只报 warning。
+//
+// 台账里实际出现过带后缀、位数不对的编码（比如 9901、85235111-1）。硬拒会让
+// 一次带着历史脏值的保存整体失败，用户只能先去别的工具里改数据才能保存词表；
+// 而这类值真正的影响是「这个码永远匹配不上」，属于该提示不该拦的事。
+function normalizeCodeList(value, label, warnings, errors) {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) {
+    errors.push(`「${label}」必须是字符串数组`)
+    return undefined
+  }
+  const out = []
+  const seen = new Set()
+  for (const item of value) {
+    if (typeof item !== 'string') {
+      errors.push(`「${label}」里有非字符串项，只能改字符串`)
+      return undefined
+    }
+    const code = item.trim()
+    if (code === '') continue
+    if (seen.has(code)) continue
+    seen.add(code)
+    out.push(code)
+    if (!/^\d{8}$/.test(code)) {
+      warnings.push(`「${label}」里的 ${code} 不是 8 位数字编码，海关编码按 8 位比对，它不会命中`)
+    }
+  }
+  return out
+}
+
+/**
+ * 校验一份词典改动，返回 { errors, warnings, next }。
+ *
+ * next 里只放 patch 提到并归一化后的键，调用方按它覆盖当前值，没提到的键保持原值。
+ *
+ * 为什么空词表要分情况：categoryWords 清空后 G2（品类对味）对全部账户返回
+ * unknown，codeWhitelist.include 清空后 G3（编码在白名单内）同样如此，整条线
+ * 的账户会一次性全部降级成「证据不足」。这不是「暂时没填」，是把判定关掉了，
+ * 所以按错误拦下。其余三项清空只影响拦截与剔除，允许。
+ */
+export function validateDictionariesPatch(current, patch = {}) {
+  const errors = []
+  const warnings = []
+  const next = {}
+
+  if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) {
+    errors.push('词典改动必须是对象')
+    return { errors, warnings, next }
+  }
+
+  const unknown = Object.keys(patch).filter((key) => !EDITABLE_DICTIONARY_KEYS.includes(key))
+  for (const key of unknown) errors.push(`不能通过这里改「${key}」，可改的只有 ${EDITABLE_DICTIONARY_KEYS.join(' / ')}`)
+
+  const source = current || {}
+  const words = {
+    categoryWords: '品类词',
+    softwareWords: '软件载体词',
+    peerWords: '同行/原厂词',
+    nonBusinessWords: '非生产主体词',
+  }
+  for (const [key, label] of Object.entries(words)) {
+    const value = normalizeWordList(patch[key], label, errors)
+    if (value === undefined) continue
+    if (key === 'categoryWords' && value.length === 0) {
+      // 空品类词表等于关掉 G2，见上面的说明。
+      errors.push('品类词不能清空：清空后 G2（品类对味）对全部账户都判定为证据不足')
+      continue
+    }
+    next[key] = value
+  }
+
+  if (patch.codeWhitelist !== undefined) {
+    const raw = patch.codeWhitelist
+    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+      errors.push('编码白名单必须是 { include, exclude } 形状')
+    } else {
+      const currentList = source.codeWhitelist || {}
+      const include = normalizeCodeList(raw.include, '白名单 include', warnings, errors)
+      const exclude = normalizeCodeList(raw.exclude, '白名单 exclude', warnings, errors)
+      const merged = {
+        include: include === undefined ? (Array.isArray(currentList.include) ? [...currentList.include] : []) : include,
+        exclude: exclude === undefined ? (Array.isArray(currentList.exclude) ? [...currentList.exclude] : []) : exclude,
+      }
+      if (merged.include.length === 0) {
+        errors.push('白名单 include 不能清空：清空后 G3（编码在白名单内）对全部账户都判定为证据不足')
+      } else {
+        next.codeWhitelist = merged
+      }
+    }
+  }
+
+  return { errors, warnings, next }
+}
+
+/**
+ * 用改动生成一份候选词典（不落盘，用于预览与保存）。
+ *
+ * 有错误时只返回 { errors, warnings }，不返回一份「部分合入」的词典：半成品
+ * 被当成下一次的 current 用，错误那几项会被悄悄丢掉，看不出是没改还是改漏了。
+ */
+export function buildPatchedDictionaries(current, patch = {}) {
+  const { errors, warnings, next } = validateDictionariesPatch(current, patch)
+  if (errors.length > 0) return { errors, warnings }
+  const source = current || {}
+  // 没被 patch 提到的键也拷一份再给出去：直接把 current 里的数组交回去，
+  // 调用方在后面追加一个词，改的就是当前生效的那份词表，保存动作还没发生。
+  const dictionaries = {
+    categoryWords: clone('categoryWords' in next ? next.categoryWords : (source.categoryWords || [])),
+    codeWhitelist: clone('codeWhitelist' in next ? next.codeWhitelist : {
+      include: source.codeWhitelist?.include || [],
+      exclude: source.codeWhitelist?.exclude || [],
+    }),
+    softwareWords: clone('softwareWords' in next ? next.softwareWords : (source.softwareWords || [])),
+    peerWords: clone('peerWords' in next ? next.peerWords : (source.peerWords || [])),
+    nonBusinessWords: clone('nonBusinessWords' in next ? next.nonBusinessWords : (source.nonBusinessWords || [])),
+  }
+  return { errors: [], warnings, dictionaries }
 }
