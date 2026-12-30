@@ -35,7 +35,7 @@ import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
 import { generateDomainCandidates, judgeDomainIdentity } from './research/domain.js'
 import { verifyAddress as verifyAddressNetwork } from './research/mailverify.js'
 import { fetchPage as fetchPageNetwork } from './research/http.js'
-import { extractContacts, extractSerpEmails, extractorReport, parseSerp, rankContactPages, listSameSiteLinks } from './research/site.js'
+import { extractContacts, extractSerpEmails, extractorReport, parseSerp, rankContactPages, listSameSiteLinks, extractAboutText } from './research/site.js'
 import { judgeProduction, judgeEntityNature, rankProductionPages, ENTITY_NATURES } from './research/production.js'
 import { createQhsClient, mapToContactInputs } from './research/qhs.js'
 import { parseTabularFile } from './importer.js'
@@ -104,6 +104,11 @@ const METHOD_LABEL = {
 // 只看非死地址：smtp_invalid 与 hard_bounce 都不算能发信。
 const DEAD_EMAIL_STATUSES = ['smtp_invalid', 'hard_bounce']
 
+// 人工复核能下的三种结论。刻意不复用 domain.js 的 DOMAIN_VERDICTS：
+// 那一组是身份判定引擎的输出，rejected 不在其中——机器永远不「否定」一个候选，
+// 它只会判 none（没找到）。「不是这家」是人才做的判断，属于另一套词汇。
+const HUMAN_DOMAIN_VERDICTS = ['confirmed', 'related_entity', 'rejected']
+
 // 请求参数不合法统一按 400 回。Host 路由与 Agent 工具都调同一批方法，
 // 状态码只能靠 error.status 让路由层区分「用户填错」和「程序出错」。
 function badRequest(message) {
@@ -129,6 +134,29 @@ function toHttpUrl(value) {
   } catch {
     return ''
   }
+}
+
+/**
+ * 从多页抽出结果里挑一条当业务简介。
+ *
+ * 按来源优先级挑，不按长度挑：关于页的段落说的是「这家公司做什么」，
+ * meta 描述说的是「这个网站卖什么」，后者经常只是一句广告词，长也说明不了什么。
+ * 同一优先级下取最长的：同一类来源里，句子越短越可能是标题或口号。
+ */
+function pickBrief(harvested) {
+  const RANK = { about_section: 4, og_description: 3, meta_description: 2, longest_block: 1 }
+  let best = { text: '', source: '', url: '' }
+  let bestRank = 0
+  for (const page of harvested || []) {
+    const item = page?.brief
+    if (!item || !item.text) continue
+    const rank = RANK[item.source] || 0
+    if (rank > bestRank || (rank === bestRank && item.text.length > best.text.length)) {
+      best = { text: item.text, source: item.source, url: page.url || '' }
+      bestRank = rank
+    }
+  }
+  return best
 }
 
 /** 电话既可以存字符串，也可以存 { value, channel, verifiedAt }。读取时统一成后一种。 */
@@ -1072,10 +1100,10 @@ export class TradeLeadService {
         const versionId = resolveVersionId(state, this.config, lineKey)
 
         const dicts = resolveLineDictionaries(state, this.config, lineKey)
-        // 这行拼接在 scoring.js 加了 descriptionText 归一之后已经冗余，留着无害：
-        // 引擎自己会认 descriptions 数组，删不删都不影响结果。
-        const input = { ...account, description: (account.descriptions || []).join(' | ') }
-        const result = scoreAccount(input, { template, dictionaries: dicts, scoring: globalScoring })
+        // 直接把账户交给引擎，不在这里拼 description。
+        // 拼了反而是错的：descriptionText 见到 description 就原样返回，深挖补来的
+        // profileBrief.text 会被挡在外面，简介写得再好也进不了 G2 与品类强度。
+        const result = scoreAccount(account, { template, dictionaries: dicts, scoring: globalScoring })
 
         // 层级变化留痕：旧 tier 存进 tierHistory，便于回溯「改造前是几层」
         if (account.tier && account.tier !== result.tier) {
@@ -1182,6 +1210,20 @@ export class TradeLeadService {
     if (!account) throw new Error(`账户不存在：${accountId}`)
 
     const name = String(account.name || '')
+    // 人工结论优先于自动判定，force 也不覆盖。
+    // 少了这道判断，人工确认过一次的域名会被下一轮自动核验当成「上一轮我自己写的」撤回
+    // （撤回逻辑见下面 previous.verdict === 'confirmed' 那一段），人工的判断等于白做。
+    // 要重新让机器判，先在场站上撤掉 byHuman。
+    if (account.domainStatus && account.domainStatus.byHuman === true) {
+      return {
+        accountId,
+        name,
+        skipped: true,
+        reason: '域名已人工确认，自动核验跳过',
+        domain: account.domain || '',
+        verdict: account.domainStatus.verdict || '',
+      }
+    }
     if (account.domain && !options.force) {
       return { accountId, name, skipped: true, reason: '已有域名', domain: account.domain }
     }
@@ -1265,6 +1307,9 @@ export class TradeLeadService {
         pageStatus: Number.isFinite(page?.status) ? page.status : null,
         pageError: page?.error || '',
         bodyLength: page?.bodyText ? page.bodyText.length : 0,
+        // 页面标题要留着。判定依据里反复出现「标题指向关联企业」「标题未含完整公司名」，
+        // 但标题本身不存的话，人工复核时看不到到底是哪个页面，只能信一个结论。
+        pageTitle: page?.title || '',
         signals: judge.signals || {},
       }
       attempts.push(attempt)
@@ -1406,6 +1451,164 @@ export class TradeLeadService {
         featureWords: plan.featureWords,
         placeWords: plan.placeWords,
         candidates: attempts,
+      }
+    })
+  }
+
+  /**
+   * 待人工复核的域名清单。
+   *
+   * 只列「机器给了倾向性结论、但没有落到 account.domain」的账户：
+   * likely 说明证据够不着确认门槛，related_entity 说明抓到的站是关联企业，
+   * 这两种都需要人看一眼才能定。confirmed 已经自己写进主档，none 是明确不成立，
+   * 两者都不需要复核，放进来只会把清单撑长。
+   *
+   * 已人工定过的（byHuman）也排除：复核是一次性的，定完就不该反复出现在队列里。
+   */
+  async domainReview(batchId) {
+    const state = await this.store.read()
+    const rows = []
+    for (const account of Object.values(state.accounts)) {
+      if (batchId && account.batchId !== batchId) continue
+      if (account.stage === STAGE_EXCLUDED) continue
+      if (account.domain) continue
+      const status = account.domainStatus
+      if (!status || typeof status !== 'object') continue
+      if (status.byHuman === true) continue
+      const verdict = status.verdict || ''
+      if (verdict !== 'likely' && verdict !== 'related_entity') continue
+      rows.push({
+        accountId: account.id,
+        name: account.name || '',
+        country: account.country || '',
+        website: account.website || '',
+        domain: account.domain || '',
+        verdict,
+        basis: status.basis || '',
+        checkedAt: status.checkedAt || '',
+        candidates: (Array.isArray(account.domainCandidates) ? account.domainCandidates : [])
+          .map((candidate) => ({
+            domain: candidate.domain || '',
+            tier: candidate.tier ?? null,
+            reason: candidate.reason || '',
+            verdict: candidate.verdict || '',
+            basis: candidate.basis || '',
+            pageTitle: candidate.pageTitle || '',
+            pageStatus: candidate.pageStatus ?? null,
+            pageError: candidate.pageError || '',
+            bodyLength: candidate.bodyLength || 0,
+            parked: candidate.signals?.parked === true,
+            countryMismatch: candidate.signals?.countryMismatch === true,
+            matchedWords: Array.isArray(candidate.matchedWords) ? candidate.matchedWords : [],
+          })),
+      })
+    }
+    rows.sort((a, b) => a.accountId.localeCompare(b.accountId))
+    return { rows, total: rows.length }
+  }
+
+  /**
+   * 人工确认域名归属。这是 Agent 不能走的路径：确认归属是授予权威的动作，
+   * 机器判定和人工签字必须能分开，事后才能答出「这个域名是谁定的」。
+   *
+   * verdict 三态：
+   * - confirmed      写 account.domain 与 website，补一条 strong 证据，进评分；
+   * - related_entity 不写 domain，只在 domainStatus 留结论；
+   * - rejected       不写 domain，同上。
+   *
+   * 后两种若此前是本模块自动写进 domain 的，一并撤回：人工已经否了，
+   * 机器留下的那份不能继续给「可及」维度供分。
+   */
+  async confirmDomain(accountId, input = {}) {
+    return this.store.mutate((state) => {
+      const target = state.accounts[accountId]
+      if (!target) throw new Error(`账户不存在：${accountId}`)
+
+      const name = target.name || ''
+      const verdict = String(input.verdict || 'confirmed').trim()
+      if (!HUMAN_DOMAIN_VERDICTS.includes(verdict)) {
+        const error = new Error(`未知的域名判定：${verdict}，可选 ${HUMAN_DOMAIN_VERDICTS.join(' / ')}`)
+        error.status = 400
+        throw error
+      }
+      const rawDomain = String(input.domain || '').trim()
+      const domain = normalizeDomain(rawDomain)
+      if (verdict === 'confirmed' && domain === '') {
+        const error = new Error('确认为这家公司时必须给出域名')
+        error.status = 400
+        throw error
+      }
+
+      const now = isoNow()
+      const reason = String(input.reason || '').trim()
+      const previous = target.domainStatus && typeof target.domainStatus === 'object'
+        ? target.domainStatus
+        : null
+      const previousDomain = previous && previous.domain === target.domain ? target.domain : ''
+
+      let droppedDomain = ''
+      let written = { domain: false, website: false, verdict: true }
+
+      if (verdict === 'confirmed') {
+        if (target.domain !== domain) {
+          target.domain = domain
+          written.domain = true
+        }
+        if (!target.website && domain) {
+          // 确认了归属却留着一个空的 website，官网收割就没有起点。
+          target.website = /^https?:\/\//i.test(rawDomain) ? rawDomain : `https://${domain}`
+          written.website = true
+        }
+      } else if (previousDomain) {
+        // 只有机器写的那一份才撤。人工先前定的、而被这次改判为非本体的，
+        // previousDomain 同样是 target.domain，正好也在撤回范围内。
+        target.domain = ''
+        droppedDomain = previousDomain
+        written.domain = true
+      }
+
+      target.domainStatus = {
+        verdict,
+        // 这里记的是「被判定的那个域名」，不是「已入主档的域名」。两者分开存，
+        // 判成 related_entity / rejected 时也能回看出当时人在审哪一个。
+        domain,
+        basis: reason || `人工确认：${verdict}`,
+        checkedAt: now,
+        byHuman: true,
+      }
+      if (droppedDomain) {
+        target.domainStatus.droppedDomain = droppedDomain
+        target.domainStatus.droppedReason = `人工改判为 ${verdict}，撤回此前写入的 domain`
+      }
+
+      // 证据只补 confirmed 的：一个被否掉的候选不该在证据链里留下一条「官网」，
+      // 否则置信度会把一次否定算成一次独立来源。
+      if (verdict === 'confirmed') {
+        const url = target.website || `https://${domain}`
+        target.evidence = Array.isArray(target.evidence) ? target.evidence : []
+        const dup = target.evidence.some((item) => item
+          && item.method === 'official_site'
+          && normalizeDomain(item.source) === domain)
+        if (!dup) {
+          target.evidence.push({
+            source: url,
+            at: now,
+            method: 'official_site',
+            strength: 'strong',
+            note: reason || '人工确认域名归属',
+            claim: 'domain',
+          })
+        }
+      }
+
+      return {
+        accountId,
+        name,
+        domain: target.domain || '',
+        website: target.website || '',
+        verdict,
+        droppedDomain,
+        written,
       }
     })
   }
@@ -1887,6 +2090,10 @@ export class TradeLeadService {
         geo: this.config.geo,
         country: account.country,
       })
+      // 业务简介：G2 品类门槛与品类强度维度读的就是这段文本。
+      // 放在这里抽而不是另开一次抓取，因为它和联系人来自同一批页面，多抓一遍纯属浪费。
+      // 抽不到返回空串，不抛异常，所以不需要 try/catch。
+      const brief = extractAboutText(page.html)
       pages.push({
         url,
         channel,
@@ -1907,8 +2114,10 @@ export class TradeLeadService {
         // 逐通道三态：found / missed / absent。
         // 没有这一项时，界面上的「WhatsApp 0 个」分不清是页面没有还是抽取器坏了。
         extractorReport: extractorReport(page.html, data),
+        brief: brief.text,
+        briefSource: brief.source,
       })
-      return { url, channel, data, page }
+      return { url, channel, data, page, brief }
     }
 
     const first = await visit(startUrl, 'official_site')
@@ -2130,12 +2339,19 @@ export class TradeLeadService {
     const cityVotes = [...new Set(harvested.map((h) => h.data.city).filter(Boolean))]
     const city = cityVotes.length === 1 ? cityVotes[0] : ''
 
+    // 业务简介：按来源优先级挑一条，不按长度挑。
+    // 关于页的段落说的是「这家公司做什么」，meta 描述说的是「这个网站卖什么」，
+    // 后者经常只是一句广告词，长度更长也说明不了什么。
+    const brief = pickBrief(harvested)
+
     if (options.dryRun === true) {
-      return { accountId, name: account.name, startUrl, pages, serp: serpInfo, dryRun: true, city, contacts: inputs }
+      return {
+        accountId, name: account.name, startUrl, pages, serp: serpInfo, dryRun: true, city, brief, contacts: inputs,
+      }
     }
 
-    const write = inputs.length === 0 && !city
-      ? { created: 0, updated: 0, city: '' }
+    const write = inputs.length === 0 && !city && !brief.text
+      ? { created: 0, updated: 0, city: '', brief: '' }
       : await this.store.mutate((state) => {
         let created = 0
         let updated = 0
@@ -2153,7 +2369,24 @@ export class TradeLeadService {
           target.city = city
           wrote = city
         }
-        return { created, updated, city: wrote }
+        let wroteBrief = ''
+        if (target && brief.text) {
+          const current = target.profileBrief
+          // Agent 补写的简介不覆盖：那条是读完整个官网后写的，比句子抽取准，
+          // 属于兜底层。官网重抓一遍就把它冲掉，等于每次收割都在降级。
+          const lockedByAgent = current && current.byAgent === true
+          if (!lockedByAgent && (!current || current.text !== brief.text)) {
+            target.profileBrief = {
+              text: brief.text,
+              source: brief.source,
+              url: brief.url,
+              at: isoNow(),
+              byAgent: false,
+            }
+            wroteBrief = brief.text
+          }
+        }
+        return { created, updated, city: wrote, brief: wroteBrief }
       })
 
     return {
@@ -2163,7 +2396,218 @@ export class TradeLeadService {
       pages,
       serp: serpInfo,
       city,
+      brief,
       written: write,
+    }
+  }
+
+  /**
+   * Agent 写回业务简介。官网抽句子抽不出可用文字时的兜底路径，
+   * 也是「让 agent 读完整个官网后写一句结构化描述」那条路线的落盘口。
+   *
+   * 与 extractAboutText 抽出来的共用 profileBrief 字段，用 byAgent 区分来源：
+   * 官网页重抓不会覆盖 byAgent 的版本（见 harvestFromSite），
+   * 但 agent 可以随时重写，因为它的输入比一次抓取完整。
+   */
+  async writeProfileBrief(input = {}) {
+    const accountId = String(input.accountId || '').trim()
+    if (!accountId) {
+      const error = new Error('缺少 accountId')
+      error.status = 400
+      throw error
+    }
+    const text = String(input.text || '').trim()
+    if (text === '') {
+      const error = new Error('简介文本为空')
+      error.status = 400
+      throw error
+    }
+    return this.store.mutate((state) => {
+      const target = state.accounts[accountId]
+      if (!target) throw new Error(`账户不存在：${accountId}`)
+      const before = target.profileBrief && target.profileBrief.text !== text
+        ? target.profileBrief.text
+        : ''
+      target.profileBrief = {
+        text,
+        source: 'agent',
+        url: String(input.url || '').trim(),
+        at: isoNow(),
+        byAgent: true,
+      }
+      return {
+        accountId,
+        name: target.name || '',
+        text,
+        replaced: before,
+      }
+    })
+  }
+
+  /**
+   * 批量补全：一次点击把深挖的六个动作串起来跑。
+   *
+   * 为什么按「一家做完再做下一家」而不是「一个动作扫全批」：
+   * 后面的动作依赖前面的结果——没有域名就抓不到官网，抓不到官网就没邮箱可验证。
+   * 按动作横扫会让所有账户在第一轮都拿不到官网，整批白跑。
+   *
+   * 为什么一家失败不中断整批：批量补全是对着一批账户点的，其中一家的官网挂了
+   * 不该让剩下二十家都不做。失败原因逐家记下来回传给界面。
+   *
+   * 不带环球搜 token 时跳过那一步并如实说明，不静默跳过：
+   * 少跑一个渠道而界面上看不出来，会让人以为「这家在环球搜上没有任何人」。
+   */
+  async enrichAccounts(accountIds, options = {}) {
+    const ids = (Array.isArray(accountIds) ? accountIds : [])
+      .map((id) => String(id || '').trim())
+      .filter(Boolean)
+    if (ids.length === 0) throw badRequest('没有指定要补全的账户')
+
+    const report = options.report && typeof options.report === 'function' ? options.report : () => {}
+    const results = []
+    for (let i = 0; i < ids.length; i += 1) {
+      const accountId = ids[i]
+      const snapshot = await this.store.read()
+      const account = snapshot.accounts[accountId]
+      if (!account) {
+        results.push({ accountId, name: '', ok: false, skipped: false, steps: {}, error: '账户不存在' })
+        continue
+      }
+      const name = account.name || ''
+      report({ done: i, total: ids.length, current: name, step: '开始' })
+
+      const steps = {}
+      const errors = []
+      const runStep = async (key, label, fn) => {
+        report({ done: i, total: ids.length, current: name, step: label })
+        try {
+          steps[key] = await fn()
+        } catch (error) {
+          steps[key] = { failed: true, reason: error.message }
+          errors.push(`${label}：${error.message}`)
+        }
+      }
+
+      // 1. 域名核验。已有域名、或人工定过的不再跑（方法内部各自会跳过）。
+      await runStep('domain', '域名核验', () => this.researchDomain(accountId, {
+        googleHits: options.googleHits,
+        fetchPage: options.fetchPage,
+        timeoutMs: options.timeoutMs,
+      }))
+
+      // 重新读一次：域名可能是上一步刚写进去的，官网收割要用最新的 website。
+      const afterDomain = await this.store.read()
+      const current = afterDomain.accounts[accountId]
+
+      // 2. 官网收割。没有官网也没有域名时直接跳过，不报错——
+      // 这是「数据不够」，不是「执行失败」，界面要能分开显示。
+      if (!current.website && !current.domain) {
+        steps.site = { skipped: true, reason: '账户没有官网也没有域名' }
+      } else {
+        await runStep('site', '官网收割', () => this.harvestFromSite(accountId, {
+          maxPages: options.maxPages,
+          fetchPage: options.fetchPage,
+          timeoutMs: options.timeoutMs,
+          serpHtml: options.serpHtml,
+        }))
+        // 有官网却一页都没抓到，是失败不是跳过：这种账户需要有人去看是不是官网挂了、
+        // 或者域名定错了。记成跳过的话，界面上写着「已补全」而联系人一个没多，
+        // 事后没人知道该去修哪一家。
+        const site = steps.site
+        if (site && !site.failed && !site.skipped) {
+          const fetched = Array.isArray(site.pages) && site.pages.some((p) => p.ok === true)
+          if (!fetched) {
+            const reason = Array.isArray(site.pages) && site.pages.length > 0
+              ? (site.pages[0].error || '页面抓取失败')
+              : '没有可抓的页面'
+            site.failed = true
+            site.reason = `所有页面都抓不到：${reason}`
+            errors.push(`官网收割：${site.reason}`)
+          }
+        }
+      }
+
+      // 3. 环球搜收割。没有 token 就记一条说明，不算失败。
+      if (!options.qhsToken) {
+        steps.qhs = { skipped: true, reason: '未提供环球搜 token' }
+      } else {
+        await runStep('qhs', '环球搜收割', () => this.harvestFromQhs(accountId, {
+          token: options.qhsToken,
+          onlyPool: true,
+          country: options.qhsCountry,
+          timeoutMs: options.timeoutMs,
+        }))
+      }
+
+      // 4. 邮箱验证。探测是逐条 SMTP，一批几十封会很慢，所以限量。
+      await runStep('emails', '邮箱验证', () => this.verifyAccountEmails(accountId, {
+        maxEmails: Number.isFinite(options.maxEmails) ? options.maxEmails : 20,
+        gapMs: Number.isFinite(options.gapMs) ? options.gapMs : 0,
+        timeoutMs: options.emailTimeoutMs,
+        resolveMx: options.resolveMx,
+        connect: options.connect,
+      }))
+
+      // 5. 生产属性核验。dryRun 必须显式传 false，这个方法默认只判不写。
+      await runStep('production', '生产属性核验', () => this.verifyProduction(accountId, {
+        maxPages: options.maxPages,
+        fetchPage: options.fetchPage,
+        timeoutMs: options.timeoutMs,
+        dryRun: false,
+      }))
+
+      const brief = steps.site && !steps.site.skipped && !steps.site.failed
+        ? steps.site.brief
+        : null
+      // 三档分开：有错是失败，没错但一步没产出是跳过，其余是成功。
+      //
+      // 为什么不能只看「有没有抛错」：域名核验判 none、邮箱验证一条没验证到，
+      // 都不会抛错，但这家公司确实什么都没补上。把它算成成功，界面上就会写成
+      // 「补全 12 家成功」，点开一看全是空的。
+      // 「跑过了」不等于「补上了」。这里看的是有没有产出，不是有没有执行：
+      // 官网收割跑完但 0 联系人 0 简介、邮箱验证跑了但一条地址都没有，
+      // 都算没补上。按执行算会让界面上写成「12 家成功」，点开全是空的。
+      const siteWrote = steps.site && !steps.site.skipped && !steps.site.failed
+        ? ((Number(steps.site.written?.created) || 0) + (Number(steps.site.written?.updated) || 0) > 0
+          || Boolean(steps.site.written?.city)
+          || Boolean(steps.site.brief && steps.site.brief.text))
+        : false
+      const productive = [
+        steps.domain && steps.domain.verdict && steps.domain.verdict !== 'none',
+        siteWrote,
+        steps.qhs && steps.qhs.skipped !== true && steps.qhs.failed !== true
+          && ((Number(steps.qhs.written?.created) || 0) + (Number(steps.qhs.written?.updated) || 0) > 0),
+        steps.emails && steps.emails.checked > 0,
+        steps.production && steps.production.verdict && steps.production.verdict !== 'pending',
+      ].some(Boolean)
+      const skipReasons = Object.entries(steps)
+        .filter(([, step]) => step && step.skipped === true && step.reason)
+        .map(([key, step]) => `${key}：${step.reason}`)
+      results.push({
+        accountId,
+        name,
+        ok: errors.length === 0 && productive,
+        skipped: errors.length === 0 && !productive,
+        skipReason: errors.length === 0 && !productive ? skipReasons.join('；') : '',
+        steps,
+        error: errors.join('；'),
+        brief: brief ? brief.text : '',
+      })
+      report({ done: i + 1, total: ids.length, current: name, step: '完成' })
+    }
+
+    // 全部跑完重算一次，而不是每家跑完算一次：逐家重算是整库遍历，
+    // 二十家就是二十遍，而中途看到的分层变化反正还会被下一次覆盖。
+    const summary = await this.scoreBatch()
+    const ok = results.filter((r) => r.ok).length
+    const skipped = results.filter((r) => r.skipped).length
+    return {
+      total: results.length,
+      ok,
+      skipped,
+      failed: results.length - ok - skipped,
+      results,
+      summary,
     }
   }
 
@@ -2738,6 +3182,14 @@ export class TradeLeadService {
           .filter(Boolean),
         sources: methods.map((m) => SOURCE_LABEL[m] || m),
         firstSeen,
+        // 域名复核要用的三个字段。清单页与筛选都读这里，不再为筛选单开一条请求：
+        // 一次 /overview 已经把所有账户读出来了，再查一遍只是多一次往返。
+        domainVerdict: account.domainStatus?.verdict || '',
+        domainReviewed: account.domainStatus?.byHuman === true,
+        domainNeedsReview: !account.domain
+          && account.domainStatus?.byHuman !== true
+          && (account.domainStatus?.verdict === 'likely'
+            || account.domainStatus?.verdict === 'related_entity'),
       })
     }
 
@@ -3391,9 +3843,8 @@ export class TradeLeadService {
     for (const account of Object.values(state.accounts)) {
       const key = account.productLine || this.config.activeProductLine
       if (key !== lineKey) continue
-      // 同 scoreBatch：拼接已冗余，引擎自己认 descriptions
-      const input = { ...account, description: (account.descriptions || []).join(' | ') }
-      const result = scoreAccount(input, { template: built.template, dictionaries: dicts, scoring })
+      // 同 scoreBatch：把账户原样交给引擎，简介才能参与判定。
+      const result = scoreAccount(account, { template: built.template, dictionaries: dicts, scoring })
       after[result.tier] += 1
       if (account.tier) before[account.tier] += 1
       if (account.tier !== result.tier) {

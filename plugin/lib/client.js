@@ -401,11 +401,68 @@ window.__ModuleLoader__.load({
         leadActDevelop: '一键开发',
         leadActEnrich: '一键补全',
         leadActPending: '接口待接，点击暂不生效',
+        leadActEnrichHint: '逐家跑域名核验、官网收割、环球搜、邮箱验证与生产属性核验，跑完统一重算分层',
         leadSelectAll: '全选',
         leadSelectRow: '选择 {name}',
         leadBulkSelected: '已选 {n} 家',
         leadBulkClear: '取消选择',
         leadBulkStatus: '更新状态',
+        // 域名复核：候选表是「这家到底是谁」的举证，四个动作都落在选中的那一条上。
+        // 整表一起确认没有意义——人工签字要能指向具体一个域名。
+        domainReviewOpen: '域名未确认，查看候选',
+        domainCandidates: '候选域名',
+        domainNoCandidate: '这个账户还没有候选域名，先跑一次域名解析。',
+        domainTier: '档位',
+        domainPageTitle: '页面标题',
+        domainNoTitle: '无标题',
+        domainBodyChars: '字',
+        domainFetchFailed: '抓取失败',
+        domainParked: '停放页',
+        domainCountryMismatch: '国家不符',
+        domainConfirmOwn: '确认归属',
+        domainMarkRelated: '标为关联企业',
+        domainReject: '不是这家',
+        domainHumanReason: '人工理由（可空）',
+        domainSaved: '已记录：{n}',
+        domainVerdictConfirmed: '已确认',
+        domainVerdictLikely: '疑似这家',
+        domainVerdictRelated: '关联企业',
+        domainVerdictNone: '不成立',
+        domainVerdictRejected: '已否决',
+        domainSrcEmail: '已知邮箱域名',
+        domainSrcHuisi: '慧思站点',
+        domainSrcSerpExact: '检索精确命中',
+        domainSrcSerpFeature: '检索特征命中',
+        domainSrcPattern: '域名拼猜',
+        domainSrcUnknown: '来源未知',
+        domainReviewFilter: '待复核域名（{n}）',
+        domainReviewHint: '只显示域名未确认、机器给了倾向结论的账户',
+        domainReviewUnavailable: '这个后端版本还没把待复核标记放进总览，筛选暂不可用',
+        // 业务简介：G2 判品类时也读这段文字，不只是给人看的补充说明。
+        briefTitle: '业务简介',
+        briefMissing: '尚未采集，可用「一键补全」补上',
+        briefByAgent: '由 Agent 补写',
+        briefSourceAbout: '官网关于页',
+        briefSourceMeta: '网页描述标签',
+        briefSourceOg: '分享卡片描述',
+        briefSourceBlock: '首页正文',
+        briefSourceAgent: 'Agent 补写',
+        briefSourceUnknown: '未知',
+        // 一键补全走后台任务：进度按家数报，一家失败不中断整批。
+        enrichQueued: '补全任务已提交，排队中',
+        enrichRunning: '正在补全 {done}/{total}',
+        enrichDone: '补全完成',
+        enrichFailed: '补全失败',
+        enrichCountOk: '成功 {n} 家',
+        enrichCountFailed: '失败 {n} 家',
+        enrichCountSkipped: '跳过 {n} 家',
+        enrichShowList: '查看明细（{n}）',
+        enrichHideList: '收起明细',
+        enrichRowFailed: '失败',
+        enrichRowSkipped: '跳过',
+        enrichClose: '关闭补全进度',
+        enrichPollError: '读取补全进度失败',
+        enrichSubmitFailed: '补全任务没有返回任务号',
       },
       en: {
         nav: 'Trade lead',
@@ -769,11 +826,64 @@ window.__ModuleLoader__.load({
         leadActDevelop: 'Develop',
         leadActEnrich: 'Enrich',
         leadActPending: 'Not wired yet',
+        leadActEnrichHint: 'Per account: domain check, site harvest, QHS harvest, email verify, production check; rescores when done',
         leadSelectAll: 'Select all',
         leadSelectRow: 'Select {name}',
         leadBulkSelected: '{n} selected',
         leadBulkClear: 'Clear selection',
         leadBulkStatus: 'Update status',
+        domainReviewOpen: 'Domain unconfirmed, view candidates',
+        domainCandidates: 'Candidate domains',
+        domainNoCandidate: 'No candidate domains yet; run domain resolution first.',
+        domainTier: 'Tier',
+        domainPageTitle: 'Page title',
+        domainNoTitle: 'No title',
+        domainBodyChars: 'chars',
+        domainFetchFailed: 'Fetch failed',
+        domainParked: 'Parked page',
+        domainCountryMismatch: 'Country mismatch',
+        domainConfirmOwn: 'Confirm ownership',
+        domainMarkRelated: 'Mark as related entity',
+        domainReject: 'Not this company',
+        domainHumanReason: 'Human reason (optional)',
+        domainSaved: 'Recorded: {n}',
+        domainVerdictConfirmed: 'Confirmed',
+        domainVerdictLikely: 'Likely this company',
+        domainVerdictRelated: 'Related entity',
+        domainVerdictNone: 'Not supported',
+        domainVerdictRejected: 'Rejected',
+        domainSrcEmail: 'Known email domain',
+        domainSrcHuisi: 'Huisi site',
+        domainSrcSerpExact: 'Exact search hit',
+        domainSrcSerpFeature: 'Feature search hit',
+        domainSrcPattern: 'Domain guess',
+        domainSrcUnknown: 'Unknown source',
+        domainReviewFilter: 'Domain review ({n})',
+        domainReviewHint: 'Only accounts without a confirmed domain whose machine verdict needs a human',
+        domainReviewUnavailable: 'This backend version does not publish the review flag; filter unavailable',
+        briefTitle: 'Business profile',
+        briefMissing: 'Not collected yet; use "Enrich all" to fill it',
+        briefByAgent: 'Written by agent',
+        briefSourceAbout: 'Site about section',
+        briefSourceMeta: 'Meta description',
+        briefSourceOg: 'OG description',
+        briefSourceBlock: 'Home page body',
+        briefSourceAgent: 'Written by agent',
+        briefSourceUnknown: 'Unknown',
+        enrichQueued: 'Enrich job submitted, queued',
+        enrichRunning: 'Enriching {done}/{total}',
+        enrichDone: 'Enrich finished',
+        enrichFailed: 'Enrich failed',
+        enrichCountOk: '{n} succeeded',
+        enrichCountFailed: '{n} failed',
+        enrichCountSkipped: '{n} skipped',
+        enrichShowList: 'Details ({n})',
+        enrichHideList: 'Hide details',
+        enrichRowFailed: 'failed',
+        enrichRowSkipped: 'skipped',
+        enrichClose: 'Close enrich progress',
+        enrichPollError: 'Failed to read enrich progress',
+        enrichSubmitFailed: 'Enrich job returned no job id',
       },
     }
 
@@ -1032,6 +1142,38 @@ window.__ModuleLoader__.load({
 .tl-lead-bulk-x { appearance:none; margin-left:auto; width:24px; height:24px; border:none; border-radius:5px;
   background:transparent; color:var(--dsw-alias-label-secondary); font-size:15px; line-height:1; cursor:pointer; }
 .tl-lead-bulk-x:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
+/* 待复核域名的入口：域名没确认时这一行要能点开看候选。入口做成虚线小按钮，
+   与只读的文字值区分开——它是个动作，不是一条信息。 */
+.tl-lead-domain-btn { appearance:none; font-family:inherit; font-size:11px; padding:2px 8px; border-radius:5px;
+  border:1px dashed var(--dsw-alias-border-l2); background:transparent; color:var(--dsw-alias-brand-primary); cursor:pointer; }
+.tl-lead-domain-btn:hover { background:var(--dsw-alias-bg-layer-2); }
+.tl-lead-domain-btn:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:1px; }
+.tl-domain-review { margin-top:10px; }
+.tl-domain-actions { display:flex; flex-direction:column; gap:6px; margin-top:9px; }
+.tl-domain-reason { width:100%; box-sizing:border-box; }
+.tl-lead-act-primary[disabled], .tl-lead-act-ghost[disabled] { opacity:0.45; cursor:not-allowed; }
+/* 业务简介正文放大行高：它是一段要读的文字，不是标签。 */
+.tl-lead-brief { font-size:12px; line-height:1.65; white-space:pre-line; }
+.tl-lead-brief-a { display:block; font-size:10px; color:var(--dsw-alias-brand-primary); word-break:break-all; margin-top:2px; }
+/* 批量补全的进度浮条。挂在页签下方而不是抽屉里：补全既能从抽屉点起也能从
+   底部批量条点起，进度要有固定落点，切页签不该把它留在原地看不见。 */
+.tl-enrich { display:flex; align-items:flex-start; gap:10px; margin:0 20px 12px; padding:9px 12px;
+  border:1px solid var(--dsw-alias-border-l2); border-radius:8px; background:var(--dsw-alias-bg-layer-1); font-size:12px; }
+.tl-enrich-main { flex:1; min-width:0; }
+.tl-enrich-h { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.tl-enrich-dot { width:7px; height:7px; border-radius:50%; background:var(--dsw-alias-brand-primary); animation:tl-pulse 1.1s ease-in-out infinite; }
+.tl-enrich-dot[data-done="true"] { animation:none; background:var(--dsw-alias-state-success-primary); }
+.tl-enrich-bar { height:5px; border-radius:3px; background:var(--dsw-alias-bg-layer-2); overflow:hidden; margin-top:6px; }
+.tl-enrich-bar i { display:block; height:100%; background:var(--dsw-alias-brand-primary); }
+.tl-enrich-toggle { appearance:none; font-family:inherit; font-size:11px; padding:2px 8px; border-radius:5px;
+  border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-secondary); cursor:pointer; }
+.tl-enrich-toggle:hover { color:var(--dsw-alias-label-primary); }
+.tl-enrich-fails { margin-top:6px; }
+.tl-enrich-fail { font-size:11px; color:var(--dsw-alias-label-secondary); padding:3px 0; border-top:1px dashed var(--dsw-alias-border-l1); }
+.tl-enrich-fail b { color:var(--dsw-alias-state-error-primary); font-weight:500; }
+.tl-enrich-x { appearance:none; flex:none; width:22px; height:22px; border:none; border-radius:5px; background:transparent;
+  color:var(--dsw-alias-label-secondary); font-size:15px; line-height:1; cursor:pointer; }
+.tl-enrich-x:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
 .tl-empty { text-align:center; padding:48px 20px; color:var(--dsw-alias-label-secondary); font-size:12px; }
 .tl-empty-t { font-size:13px; color:var(--dsw-alias-label-primary); margin-bottom:6px; }
 .tl-err { padding:16px; border:1px solid var(--dsw-alias-state-error-primary); border-radius:8px; color:var(--dsw-alias-state-error-primary); font-size:12px; }
@@ -2036,6 +2178,63 @@ window.__ModuleLoader__.load({
       ['source', 'leadTabSource'],
     ]
 
+    // 候选域名的来源。后端用数据词汇，界面要翻成人话：huisi_site 是采集站点，
+    // 不是客户自己的站，照抄「huisi_site」会让人以为那是客户官网。
+    const DOMAIN_REASON_KEY = {
+      email_domain: 'domainSrcEmail',
+      huisi_site: 'domainSrcHuisi',
+      serp_exact: 'domainSrcSerpExact',
+      serp_feature: 'domainSrcSerpFeature',
+      pattern_guess: 'domainSrcPattern',
+    }
+
+    const DOMAIN_VERDICT_KEY = {
+      confirmed: 'domainVerdictConfirmed',
+      likely: 'domainVerdictLikely',
+      related_entity: 'domainVerdictRelated',
+      none: 'domainVerdictNone',
+      rejected: 'domainVerdictRejected',
+    }
+
+    /**
+     * 默认选中哪条候选。
+     *
+     * 不选第一行：后端按 tier 升序排，而 tier 只说明「这个域名从哪来」，
+     * 不说明「这个域名验过」。人工确认是盖章动作，默认落点要是机器最看好的
+     * 那一条，否则一路点下去就是给错的公司盖章。同判定再按 tier 小的优先。
+     */
+    const DOMAIN_VERDICT_RANK = { confirmed: 0, likely: 1, related_entity: 2, none: 3, rejected: 4 }
+    // 徽章配色按语义走，不按 rank：rank 只用来排序，confirmed 和 rejected 隔着三档，
+    // 用同一个渐变色带会读成「程度不同」。
+    const DOMAIN_VERDICT_TONE = {
+      confirmed: 'ok', likely: 'warn', related_entity: 'idle', none: 'idle', rejected: 'err',
+    }
+
+    function defaultDomainPick(list) {
+      let best = null
+      for (const item of list) {
+        if (!item || !item.domain) continue
+        const rank = DOMAIN_VERDICT_RANK[item.verdict]
+        const tier = Number.isFinite(item.tier) ? item.tier : 99
+        if (!best) { best = { domain: item.domain, rank, tier }; continue }
+        const bestRank = best.rank === undefined ? 9 : best.rank
+        if (rank !== undefined && (rank < bestRank || (rank === bestRank && tier < best.tier))) {
+          best = { domain: item.domain, rank, tier }
+        }
+      }
+      return best ? best.domain : ''
+    }
+
+    // 简介来源。'' 是「采集到了文字但来源没记」，与「没采集」是两件事，
+    // 所以这里给它一个「未知」而不是并到缺失文案里。
+    const BRIEF_SOURCE_KEY = {
+      about_section: 'briefSourceAbout',
+      meta_description: 'briefSourceMeta',
+      og_description: 'briefSourceOg',
+      longest_block: 'briefSourceBlock',
+      agent: 'briefSourceAgent',
+    }
+
     /** 搜索命中范围：客户名、域名、城市，以及联系人的姓名与职位。 */
     function leadMatches(row, needle) {
       if (!needle) return true
@@ -2056,12 +2255,15 @@ window.__ModuleLoader__.load({
       const [channels, setChannels] = useState(null)
       // 抽屉里点重试时加一，详情 effect 的依赖里有它
       const [detailTick, setDetailTick] = useState(0)
-      // 勾选集合只存 id。批量动作还没接后端，只用来渲染底部那条浮条。
+      // 勾选集合只存 id：列表刷新后行对象是新的，id 才是稳定的。
       const [picked, setPicked] = useState([])
       // 改开发状态后要靠它重拉列表与抽屉：写在本地而不是让父组件 bump tick，
       // 因为改完只有这一屏需要刷新，全页重拉会把评分卡与看板也一起重算。
       const [localTick, setLocalTick] = useState(0)
       const [bulkError, setBulkError] = useState(null)
+      // 待复核域名筛选。计数直接从列表行里现算，不为筛选另开一条请求：
+      // /overview 已经把每个账户的 domainNeedsReview 带出来了。
+      const [reviewOnly, setReviewOnly] = useState(false)
 
       // 渠道清单只需拉一次，和选中哪个账户无关
       useEffect(() => {
@@ -2129,8 +2331,14 @@ window.__ModuleLoader__.load({
       }, [])
 
       const needle = q.trim().toLowerCase()
+      // 字段缺失说明后端这版还没把待复核标记放进总览。这时复选框置灰而不是
+      // 静默勾上：勾了却筛不出任何行，看的人会以为库里真的没有待复核账户。
+      const hasReviewField = accounts.some((row) => 'domainNeedsReview' in row)
+      const reviewCount = accounts.filter((row) => row.domainNeedsReview === true).length
       const visible = accounts.filter((row) =>
-        (capFilter === 'all' || row.capability === capFilter) && leadMatches(row, needle))
+        (capFilter === 'all' || row.capability === capFilter)
+        && (!reviewOnly || row.domainNeedsReview === true)
+        && leadMatches(row, needle))
 
       // 勾选只存 id，不存行对象：列表刷新后行对象是新的，id 才是稳定的。
       const togglePick = (id) => setPicked((cur) =>
@@ -2159,9 +2367,11 @@ window.__ModuleLoader__.load({
       /**
        * 批量动作的出口。
        *
-       * 三个动作里只有 status（更新客户开发状态）已接后端；develop（一键开发）与
-       * enrich（一键补全）还是空实现，走 onBulk 出去，等后续定。抽屉里的同名按钮
-       * 与底部浮条走的是同一条路径，只是 ids 一个是单个、一个是勾选集合。
+       * status（更新客户开发状态）就地发请求，改完只重拉这一屏；
+       * enrich（一键补全）交给 onBulk，由面板层转成后台任务；
+       * develop（一键开发）的后端通道还没开，onBulk 收到后只打一行日志。
+       * 抽屉里的同名按钮与底部浮条走的是同一条路径，只是 ids 一个是单个、
+       * 一个是勾选集合。
        */
       const fireBulk = (action, ids, extra) => {
         if (action === 'status') {
@@ -2201,7 +2411,22 @@ window.__ModuleLoader__.load({
               'aria-label': t('leadCapLabel'),
               onChange: (event) => setCapFilter(event.target.value),
             }, Object.keys(CAP_KEY).map((key) => h('option', { key, value: key }, t(CAP_KEY[key])))),
+            h('label', {
+              className: 'tl-field',
+              title: hasReviewField ? t('domainReviewHint') : t('domainReviewUnavailable'),
+            },
+              h('input', {
+                type: 'checkbox',
+                checked: reviewOnly,
+                disabled: !hasReviewField,
+                onChange: (event) => setReviewOnly(event.target.checked),
+              }),
+              t('domainReviewFilter').replace('{n}', String(reviewCount))),
             h('span', { className: 'tl-lead-hint' }, t('leadCount').replace('{n}', visible.length))),
+
+          hasReviewField
+            ? null
+            : h('div', { className: 'tl-lead-note' }, t('domainReviewUnavailable')),
 
           listError ? h('div', { className: 'tl-err' }, `${t('error')}：${listError}`) : null,
 
@@ -2286,7 +2511,7 @@ window.__ModuleLoader__.load({
               }, t('leadActDevelop')),
               h('button', {
                 className: 'tl-lead-act-ghost',
-                title: t('leadActPending'),
+                title: t('leadActEnrichHint'),
                 onClick: () => fireBulk('enrich', pickedLive),
               }, t('leadActEnrich')),
               h('select', {
@@ -2329,7 +2554,8 @@ window.__ModuleLoader__.load({
 
     /**
      * 右侧抽屉。四个页签的数据都来自同一次 /account 请求，切页签不再发请求。
-     * onAction 是「一键开发」「一键补全」的出口，目前只做界面，点击不落地。
+     * onAction 是「一键开发」「一键补全」的出口：补全已接后端转后台任务，
+     * 开发那一侧还没开通道，点下去只记一行日志。
      */
     function LeadDrawer({ t, detail, error, tab, channels, onTab, onClose, onRetry, onAction }) {
       const account = detail ? detail.account : null
@@ -2359,7 +2585,9 @@ window.__ModuleLoader__.load({
       } else if (tab === 'source') {
         body = h(LeadSourcePane, { t, detail, channels })
       } else {
-        body = h(LeadSummaryPane, { t, detail, onAction })
+        // onRetry 一路传到概况里的域名复核面板：确认完归属分层会变，
+        // 抽屉手上这份详情已经旧了，让它按同一个入口自己重拉。
+        body = h(LeadSummaryPane, { t, detail, onAction, onRetry })
       }
 
       return h('div', { className: 'tl-lead-dr-in' },
@@ -2381,7 +2609,7 @@ window.__ModuleLoader__.load({
               }, t('leadActDevelop')),
               h('button', {
                 className: 'tl-lead-act-ghost',
-                title: t('leadActPending'),
+                title: t('leadActEnrichHint'),
                 onClick: () => onAction('enrich', [account.id]),
               }, t('leadActEnrich')))
             : null),
@@ -2394,8 +2622,19 @@ window.__ModuleLoader__.load({
         h('div', { className: 'tl-lead-dr-body' }, body))
     }
 
-    function LeadSummaryPane({ t, detail, onAction }) {
+    function LeadSummaryPane({ t, detail, onAction, onRetry }) {
       const account = detail.account
+      // 候选面板默认收起：域名定过的账户占多数，替所有人摊开一张表只是噪声。
+      const [domainOpen, setDomainOpen] = useState(false)
+      // 复核用的状态都放在这一层，面板本身做成无 hook 的纯渲染函数：
+      // 测试里的假 React 按调用顺序存 hook 槽，嵌套组件各自从 0 起编会串值。
+      const [review, setReview] = useState(null)
+      const [reviewLoading, setReviewLoading] = useState(false)
+      const [reviewError, setReviewError] = useState(null)
+      const [pick, setPick] = useState('')
+      const [reason, setReason] = useState('')
+      const [reviewBusy, setReviewBusy] = useState(false)
+      const [reviewSaved, setReviewSaved] = useState('')
       const shipment = account.shipment || {}
       const check = account.productionCheck
       const nature = check?.entityNature || account.entityNature
@@ -2404,6 +2643,54 @@ window.__ModuleLoader__.load({
       const pendingCount = (detail.decisionMakerPendingContacts || []).length
       const touchCount = (detail.touches || []).length
       const topScore = detail.quality?.rows?.[0]?.quality?.score
+      const domainConfirmed = typeof account.domain === 'string' && account.domain !== ''
+
+      // 只有真的展开去核对时才拉清单：这一屏默认没人看候选表，
+      // 每开一次抽屉就多一条请求是白花。
+      useEffect(() => {
+        if (!domainOpen || domainConfirmed) return undefined
+        let abandoned = false
+        setReviewLoading(true)
+        setReviewError(null)
+        const query = account.batchId ? `?batchId=${encodeURIComponent(account.batchId)}` : ''
+        get(`/domain-review${query}`)
+          .then((body) => {
+            if (abandoned) return
+            const list = Array.isArray(body.rows) ? body.rows : []
+            const hit = list.find((item) => item.accountId === account.id) || null
+            setReview(hit)
+            setPick(hit ? defaultDomainPick(hit.candidates || []) : '')
+          })
+          .catch((e) => { if (!abandoned) setReviewError(e.message) })
+          .finally(() => { if (!abandoned) setReviewLoading(false) })
+        return () => { abandoned = true }
+      }, [domainOpen, domainConfirmed, account.id, account.batchId])
+
+      /**
+       * 提交人工判定。
+       *
+       * 不拿返回值就地改分层：确认域名会让后端重算评分，抽屉手上这份详情
+       * 整个旧了。走 onRetry 重拉一次，界面上分数、证据、候选表才会一致。
+       */
+      const submitDomain = (verdict) => {
+        if (reviewBusy) return
+        setReviewBusy(true)
+        setReviewError(null)
+        setReviewSaved('')
+        postJSON('/confirm-domain', {
+          accountId: account.id,
+          domain: pick,
+          verdict,
+          reason: reason.trim(),
+        })
+          .then(() => {
+            const shown = pick || t(DOMAIN_VERDICT_KEY[verdict] || 'domainVerdictNone')
+            setReviewSaved(t('domainSaved').replace('{n}', shown))
+            if (typeof onRetry === 'function') onRetry()
+          })
+          .catch((e) => setReviewError(e.message))
+          .finally(() => setReviewBusy(false))
+      }
 
       const dots = []
       const filled = Math.round((account.fitScore || 0) / 10)
@@ -2443,7 +2730,15 @@ window.__ModuleLoader__.load({
           kv(t('accountList'), account.id),
           kv(t('country'), account.country || '—'),
           kv(t('leadCity'), account.city || t('leadCityMissing')),
-          kv(t('domain'), account.domain || t('leadDomainMissing')),
+          // 域名没确认时这一格给动作而不是给一行灰字：只写「未采集」等于把
+          // 「机器给了倾向但等你拍板」和「压根没跑过解析」说成同一件事。
+          kv(t('domain'), account.domain
+            || h('button', {
+              className: 'tl-lead-domain-btn',
+              'aria-expanded': domainOpen ? 'true' : 'false',
+              title: t('domainReviewOpen'),
+              onClick: () => setDomainOpen((open) => !open),
+            }, `${t('leadDomainMissing')} · ${t('domainReviewOpen')}`)),
           kv(t('leadWebsite'), account.website || '—'),
           kv(t('leadShipment'), shipmentText),
           kv(t('entityNatureLabel'), t(NATURE_KEY[nature] || 'natureUnknown')),
@@ -2462,6 +2757,22 @@ window.__ModuleLoader__.load({
             }, DEV_STATUS_ORDER.map((value) => h('option', { key: value, value },
               t(DEV_STATUS_KEY[value])))),
             devCaption ? h('span', { className: 'tl-lead-hint' }, devCaption) : null))),
+
+        domainConfirmed || !domainOpen
+          ? null
+          : h(DomainReviewPanel, {
+            t,
+            loading: reviewLoading,
+            error: reviewError,
+            row: review,
+            pick,
+            reason,
+            busy: reviewBusy,
+            saved: reviewSaved,
+            onPick: (domain) => setPick(domain),
+            onReason: (value) => setReason(value),
+            onSubmit: submitDomain,
+          }),
 
         h('div', { className: 'tl-lead-sect' },
           h('div', { className: 'tl-lead-sect-t' }, t('leadProfile')),
@@ -2535,6 +2846,8 @@ window.__ModuleLoader__.load({
             kv(t('gap'), gaps.length ? gaps.join(' / ') : '0'),
             kv(t('quality'), topScore ?? '—'))),
 
+        h(BriefSection, { t, brief: account.profileBrief }),
+
         account.fitDetail
           ? h('div', { className: 'tl-lead-sect' },
             h('div', { className: 'tl-lead-sect-t' }, t('gates')),
@@ -2557,6 +2870,139 @@ window.__ModuleLoader__.load({
         // 以及账户对象上的 account.evalHistory。取到哪个用哪个，免得接口
         // 收窄返回字段时整节静默消失。
         h(EvalHistoryPanel, { t, history: detail.evalHistory || account.evalHistory }))
+    }
+
+    /**
+     * 域名复核候选表。
+     *
+     * 不带 hook 的纯渲染：状态全部由上面的概况层持有。这样做的原因是
+     * 面板只在展开时才挂载，如果自己存 pick，收起再展开会丢掉已选的那一行，
+     * 而外面那层的 state 不会。
+     *
+     * 每一行都要把机器看到的东西列全：候选域名、档位、来源、判定、页面标题、
+     * 状态码与正文字数、抓不到的原文错误。让人能判断「凭什么说是这家」，
+     * 而不是只给一个结论让人盖章。
+     */
+    function DomainReviewPanel({ t, loading, error, row, pick, reason, busy, saved, onPick, onReason, onSubmit }) {
+      if (loading) return h('div', { className: 'tl-domain-review' }, h(Empty, { t: t('loading') }))
+      if (error) return h('div', { className: 'tl-domain-review' }, h('div', { className: 'tl-err' }, error))
+
+      const candidates = Array.isArray(row?.candidates) ? row.candidates : []
+      if (candidates.length === 0) {
+        return h('div', { className: 'tl-domain-review' },
+          h('div', { className: 'tl-lead-sect-t' }, t('domainCandidates')),
+          h('div', { className: 'tl-lead-note' }, t('domainNoCandidate')))
+      }
+
+      return h('div', { className: 'tl-domain-review' },
+        h('div', { className: 'tl-lead-sect-t' }, t('domainCandidates')),
+        row?.basis ? h('div', { className: 'tl-lead-note' }, `${t('leadTierBasis')}：${row.basis}`) : null,
+        h('table', { className: 'tl-table' },
+          h('thead', null, h('tr', null,
+            h('th', { scope: 'col' }, t('domain')),
+            h('th', { scope: 'col' }, t('domainTier')),
+            h('th', { scope: 'col' }, t('leadColSource')),
+            h('th', { scope: 'col' }, t('verdictLabel')),
+            h('th', { scope: 'col' }, t('domainPageTitle')))),
+          h('tbody', null, candidates.map((item, i) => {
+            const on = item.domain && item.domain === pick
+            const verdictKey = DOMAIN_VERDICT_KEY[item.verdict]
+            const notes = []
+            if (item.parked) notes.push(t('domainParked'))
+            if (item.countryMismatch) notes.push(t('domainCountryMismatch'))
+            if (item.pageError) notes.push(`${t('domainFetchFailed')}：${item.pageError}`)
+            return h('tr', {
+              key: `${item.domain || 'x'}-${i}`,
+              role: 'button',
+              tabIndex: 0,
+              'data-on': on ? 'true' : undefined,
+              'aria-pressed': on ? 'true' : 'false',
+              onClick: () => { if (item.domain) onPick(item.domain) },
+              onKeyDown: (event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return
+                if (event.preventDefault) event.preventDefault()
+                if (item.domain) onPick(item.domain)
+              },
+            },
+              h('td', { className: 'tl-mono' }, item.domain || '—'),
+              h('td', { className: 'tl-mono' }, item.tier === null || item.tier === undefined ? '—' : String(item.tier)),
+              h('td', null, t(DOMAIN_REASON_KEY[item.reason] || 'domainSrcUnknown')),
+              h('td', null, verdictKey
+                ? h(Tag, { tone: DOMAIN_VERDICT_TONE[item.verdict] || 'idle' }, t(verdictKey))
+                : '—'),
+              h('td', null,
+                h('div', null, item.pageTitle || t('domainNoTitle')),
+                h('div', { className: 'tl-lead-hint' },
+                  `${item.pageStatus ?? '—'} / ${item.bodyLength || 0} ${t('domainBodyChars')}`),
+                notes.length > 0
+                  ? h('div', { className: 'tl-lead-hint', style: { color: 'var(--dsw-alias-state-warn-primary)' } },
+                    notes.join(' · '))
+                  : null,
+                item.basis ? h('div', { className: 'tl-lead-hint' }, item.basis) : null))
+          }))),
+
+        h('div', { className: 'tl-domain-actions' },
+          h('input', {
+            className: 'tl-input tl-domain-reason',
+            type: 'text',
+            value: reason,
+            placeholder: t('domainHumanReason'),
+            'aria-label': t('domainHumanReason'),
+            onChange: (event) => onReason(event.target.value),
+          }),
+          h('button', {
+            className: 'tl-lead-act-primary',
+            disabled: busy || !pick,
+            onClick: () => onSubmit('confirmed'),
+          }, t('domainConfirmOwn')),
+          h('button', {
+            className: 'tl-lead-act-ghost',
+            disabled: busy,
+            onClick: () => onSubmit('related_entity'),
+          }, t('domainMarkRelated')),
+          h('button', {
+            className: 'tl-lead-act-ghost',
+            disabled: busy,
+            onClick: () => onSubmit('rejected'),
+          }, t('domainReject'))),
+
+        saved ? h('div', { className: 'tl-lead-note', style: { color: 'var(--dsw-alias-state-success-primary)' } }, saved) : null)
+    }
+
+    /**
+     * 业务简介。
+     *
+     * 单独一节而不是塞进概况网格：简介是整段文字，进网格会被压成一行省略号。
+     * 没有简介时也保留这一节，写清「未采集」和补的入口——整节不渲染的话，
+     * 看的人不会知道这个字段存在，也就不会想到去跑补全。
+     */
+    function BriefSection({ t, brief }) {
+      const text = typeof brief?.text === 'string' ? brief.text.trim() : ''
+      if (!text) {
+        return h('div', { className: 'tl-lead-sect' },
+          h('div', { className: 'tl-lead-sect-t' }, t('briefTitle')),
+          h('div', { className: 'tl-lead-note' }, t('briefMissing')))
+      }
+      const sourceKey = BRIEF_SOURCE_KEY[brief.source] || 'briefSourceUnknown'
+      const url = typeof brief.url === 'string' ? brief.url : ''
+      return h('div', { className: 'tl-lead-sect' },
+        h('div', { className: 'tl-lead-sect-t' }, t('briefTitle')),
+        h('div', { className: 'tl-lead-brief' }, text),
+        h('div', { className: 'tl-lead-brief-a' },
+          `${t(sourceKey)} · ${localDate(brief.at)}`,
+          url
+            ? [' · ', h('a', {
+              key: 'a',
+              href: url,
+              target: '_blank',
+              rel: 'noreferrer noopener',
+            }, url)]
+            : null),
+        // byAgent 要单独标出来：那份是读完整个官网后写的，比句子抽取准，
+        // 而且官网重抓不会覆盖它。看的人得知道眼前这段是哪种来源。
+        brief.byAgent === true
+          ? h('div', { className: 'tl-lead-hint' }, t('briefByAgent'))
+          : null)
     }
 
     /**
@@ -3699,6 +4145,85 @@ window.__ModuleLoader__.load({
 
     // ---------- 主面板 ----------
 
+    /**
+     * 补全进度浮条。
+     *
+     * 三态各自要说清楚：排队中只有一句话；跑起来要给「已做/总共」与当前这一步，
+     * 因为补全慢，光一个转圈看不出是在动还是卡住；跑完了要分开报成功、失败、
+     * 跳过——跳过是「没官网也没域名，没啥可做」，不是失败，混成一个数字会
+     * 让人以为有一批账户崩了。
+     *
+     * 明细默认收起：二十家里失败两三家是常态，全摊开把页签挤满。
+     */
+    function EnrichBar({ t, job, open, onToggle, onClose }) {
+      const status = job.status || 'queued'
+      const progress = job.progress || null
+      const result = job.result || null
+      const done = status === 'done'
+      const failed = status === 'failed'
+      const list = Array.isArray(result?.results) ? result.results : []
+      // skipped 与 failed 分开数：后端把两者都放在 results 里，ok=false 的
+      // 那些里有一部分是「跳过」，把它们算成失败会让报出的失败数虚高。
+      const failedRows = list.filter((row) => row && row.ok === false && row.skipped !== true)
+      const skippedRows = list.filter((row) => row && row.skipped === true)
+      const doneCount = Number.isFinite(result?.ok) ? result.ok : 0
+      const failedCount = Number.isFinite(result?.failed) ? result.failed : failedRows.length
+      const skippedCount = Number.isFinite(result?.skipped) ? result.skipped : skippedRows.length
+      const total = progress && Number.isFinite(progress.total) ? progress.total : 0
+      const current = progress && Number.isFinite(progress.done) ? progress.done : 0
+      const pct = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0
+      // 明细只列没成的：成的那几家各自跑了四五步，列出来没人看。
+      const detailRows = failedRows.concat(skippedRows)
+
+      let headline
+      if (failed) {
+        headline = `${t('enrichFailed')}${job.error?.message ? `：${job.error.message}` : ''}`
+      } else if (done) {
+        headline = t('enrichDone')
+      } else if (!progress) {
+        headline = t('enrichQueued')
+      } else {
+        const step = progress.step ? ` · ${progress.step}` : ''
+        const who = progress.current ? ` · ${progress.current}` : ''
+        headline = t('enrichRunning')
+          .replace('{done}', String(current))
+          .replace('{total}', String(total)) + who + step
+      }
+
+      return h('div', { className: 'tl-enrich', role: 'status' },
+        h('span', { className: 'tl-enrich-dot', 'data-done': done || failed ? 'true' : 'false' }),
+        h('div', { className: 'tl-enrich-main' },
+          h('div', { className: 'tl-enrich-h' },
+            h('span', null, headline),
+            done
+              ? h('span', { className: 'tl-lead-hint' },
+                `${t('enrichCountOk').replace('{n}', String(doneCount))} · `
+                + `${t('enrichCountFailed').replace('{n}', String(failedCount))} · `
+                + t('enrichCountSkipped').replace('{n}', String(skippedCount)))
+              : null,
+            detailRows.length > 0
+              ? h('button', { className: 'tl-enrich-toggle', onClick: onToggle },
+                open ? t('enrichHideList') : t('enrichShowList').replace('{n}', String(detailRows.length)))
+              : null),
+          done || failed
+            ? null
+            : h('div', { className: 'tl-enrich-bar' }, h('i', { style: { width: `${pct}%` } })),
+          open && detailRows.length > 0
+            ? h('div', { className: 'tl-enrich-fails' }, detailRows.map((row, i) => h('div', {
+              key: `${row.accountId || row.name || 'row'}-${i}`,
+              className: 'tl-enrich-fail',
+            },
+              h('b', null, row.skipped === true ? t('enrichRowSkipped') : t('enrichRowFailed')),
+              ` ${row.name || row.accountId || '—'}`,
+              row.skipped === true
+                ? (row.skipReason ? `：${row.skipReason}` : '')
+                : (row.error ? `：${row.error}` : ''))))
+            : null),
+        // 关闭用带文字的按钮而不是一个 ×：抽屉头上已经有一个 ×，
+        // 两个同样的记号挨着摆，点错就是把进度条收了却以为关了抽屉。
+        h('button', { className: 'tl-enrich-toggle', onClick: onClose }, t('enrichClose')))
+    }
+
     // 会话镜像渲染的是 DSH 自己的会话：局部 slot 里再取一次 conversation.session，
     // 与原生对话是同一份对象，不是另一份需要同步的状态。
     function FixedChatView(viewProps) {
@@ -3772,6 +4297,13 @@ window.__ModuleLoader__.load({
       const [autoMs, setAutoMs] = useState(0)
       // 操作台有后台任务在跑或确认框开着时暂停自动刷新，否则定时重拉会打断手上这步
       const [opsBusy, setOpsBusy] = useState(false)
+      // 一键补全的进度。放面板层而不是线索池里：补全从抽屉和底部批量条两处都能
+      // 点起，而且跑完会改分层与列表，进度落在页签外面切页签也不会丢。
+      const [enrichJob, setEnrichJob] = useState(null)
+      const [enrichOpen, setEnrichOpen] = useState(false)
+      // 轮询计时器与连续失败计数放 ref：它们不参与渲染，改了不该引起重渲染。
+      const enrichTimer = useRef(null)
+      const enrichFails = useRef(0)
 
       // renderFactorySlot 由 slot 入口固定拿到。拿不到时不画图标，
       // 免得给一个点了没反应的按钮。
@@ -3830,12 +4362,91 @@ window.__ModuleLoader__.load({
 
       const consumeOpen = useCallback(() => setOpenAccountId(null), [])
 
-      // 线索池的批量动作里，只有「更新状态」已接后端（走 PeopleTab 内部的
-      // postJSON('/dev-status')）；一键开发、一键补全还是空实现，落到这里只打日志。
-      // 抽屉里的同名按钮与底部浮条共用同一条路径，接后端时只改这一处。
-      const noopBulk = useCallback((action, ids, extra) => {
-        console.info('[trade-lead] bulk action not wired yet', action, ids, extra || null)
+      /**
+       * 停掉补全轮询。
+       *
+       * 任务在 Host 里照跑，停的只是这边的计时器：重开一次、切走页面、
+       * 或者连续失败到上限时都要调它，否则两个计时器会同时往状态里写。
+       */
+      const stopEnrich = useCallback(() => {
+        if (enrichTimer.current) clearTimeout(enrichTimer.current)
+        enrichTimer.current = null
+        enrichFails.current = 0
       }, [])
+
+      /**
+       * 问一次补全任务的状态。未结束时按 JOB_POLL_MS 再问。
+       *
+       * 单次读失败不算任务失败：任务在 Host 里跑着，网络抖一下不该把界面判成
+       * 出错。连续三次才停，并把原因显示出来。
+       */
+      const pollEnrich = useCallback((jobId) => {
+        get(`/jobs?id=${encodeURIComponent(jobId)}`)
+          .then((payload) => {
+            const job = payload.job || null
+            enrichFails.current = 0
+            setEnrichJob(job)
+            if (!job || job.status === 'done' || job.status === 'failed') {
+              stopEnrich()
+              // 补全会改账户数据，跑完要让总览与列表一起重拉。
+              if (job && job.status === 'done') setTick((n) => n + 1)
+              return
+            }
+            enrichTimer.current = setTimeout(() => pollEnrich(jobId), JOB_POLL_MS)
+          })
+          .catch((e) => {
+            enrichFails.current += 1
+            if (enrichFails.current >= 3) {
+              stopEnrich()
+              setEnrichJob({
+                status: 'failed',
+                error: { message: `${t('enrichPollError')}：${e.message}` },
+              })
+              return
+            }
+            enrichTimer.current = setTimeout(() => pollEnrich(jobId), JOB_POLL_MS)
+          })
+      }, [stopEnrich, t])
+
+      /**
+       * 提交一键补全。
+       *
+       * 走后台任务而不是同步接口：一家要跑域名核验、官网收割、邮箱验证四五步，
+       * 二十家就是几分钟，同步等会把请求挂死，也看不到进度。
+       */
+      const startEnrich = useCallback((ids) => {
+        stopEnrich()
+        setEnrichOpen(false)
+        setEnrichJob({ status: 'queued', progress: null })
+        postJSON('/jobs', { endpoint: '/bulk-enrich', body: { accountIds: ids } })
+          .then((payload) => {
+            const job = payload.job || null
+            if (!job || !job.id) {
+              setEnrichJob({ status: 'failed', error: { message: t('enrichSubmitFailed') } })
+              return
+            }
+            setEnrichJob(job)
+            enrichTimer.current = setTimeout(() => pollEnrich(job.id), JOB_POLL_MS)
+          })
+          .catch((e) => {
+            setEnrichJob({ status: 'failed', error: { message: e.message } })
+          })
+      }, [stopEnrich, pollEnrich, t])
+
+      // 线索池的批量动作出口。「更新状态」在线索池内部就地发请求；一键补全
+      // 到这里转后台任务；一键开发的后端通道还没开，只打日志，不留一个点了
+      // 不响应的按钮。
+      const bulkDispatch = useCallback((action, ids, extra) => {
+        if (action === 'enrich') {
+          if (!ids || ids.length === 0) return
+          startEnrich(ids)
+          return
+        }
+        console.info('[trade-lead] bulk action not wired yet', action, ids, extra || null)
+      }, [startEnrich])
+
+      // 关掉面板时停掉轮询，否则计时器会继续往已卸载的组件里写状态。
+      useEffect(() => stopEnrich, [stopEnrich])
 
       const tabDoc = {
         pipeline: ['docTitle', 'docSub'],
@@ -4073,6 +4684,16 @@ window.__ModuleLoader__.load({
               h('div', { style: { marginTop: 10 } },
                 h('button', { className: 'tl-btn', onClick: () => setTick((n) => n + 1) }, t('retry')))) : null,
 
+            enrichJob
+              ? h(EnrichBar, {
+                t,
+                job: enrichJob,
+                open: enrichOpen,
+                onToggle: () => setEnrichOpen((v) => !v),
+                onClose: () => { stopEnrich(); setEnrichJob(null); setEnrichOpen(false) },
+              })
+              : null,
+
             !error && tab === 'pipeline'
               ? h(PipelineTab, { t, data: overview, onOpenAccount: openAccount }) : null,
             !error && tab === 'score'
@@ -4080,7 +4701,7 @@ window.__ModuleLoader__.load({
             !error && tab === 'people'
               ? h(PeopleTab, {
                 t, batchId, openAccountId, onConsumeOpen: consumeOpen, onOpenAccount: openAccount, tick,
-                onBulk: noopBulk,
+                onBulk: bulkDispatch,
               }) : null,
             !error && tab === 'ops'
               ? h(OpsTab, {

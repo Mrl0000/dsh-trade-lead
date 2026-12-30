@@ -8,6 +8,7 @@ import {
   CONTACT_PATH_HINTS,
   NEGATIVE_PATH_HINTS,
   COUNTRY_TLD,
+  extractAboutText,
   extractContacts,
   extractSerpEmails,
   parseSerp,
@@ -740,6 +741,143 @@ await test('一张完整官网页面上各类联系方式同时抽出', () => {
   assert.equal(r.socials.zalo.length, 1)
   assert.equal(r.contactPageLinks.length, 1)
   assert.equal(r.contactPageLinks[0].url, 'https://fpt.com.vn/lien-he')
+})
+
+// ===========================================================================
+// 十一、extractAboutText
+// ===========================================================================
+
+await test('extractAboutText 从「关于我们」标题后的正文抽出', () => {
+  const html =
+    '<header><nav>Home About Products Contact</nav></header>' +
+    '<h2>About us</h2>' +
+    '<p>Acme Technology is a manufacturer of industrial SATA solid state drives for OEM clients in Southeast Asia.</p>' +
+    '<p>Our factory in Bac Ninh produces 200000 units per month.</p>' +
+    '<footer>Copyright 2024 Acme. All rights reserved.</footer>'
+  const r = extractAboutText(html)
+  assert.equal(r.source, 'about_section')
+  assert.ok(r.text.startsWith('Acme Technology is a manufacturer'))
+  assert.ok(r.text.includes('Our factory in Bac Ninh'))
+  // 页脚与导航都不能混进来
+  assert.ok(!r.text.includes('All rights reserved'))
+  assert.ok(!r.text.includes('Contact'))
+  assert.equal(r.trimmed, false)
+  assert.equal(r.length, Array.from(r.text).length)
+})
+
+await test('extractAboutText 没有关于段落时落回 meta description', () => {
+  const html =
+    '<html><head><meta name="description" content="Acme is a leading supplier of industrial memory modules and SSDs for OEM and enterprise clients."></head>' +
+    '<body><nav>Home Contact</nav></body></html>'
+  const r = extractAboutText(html)
+  assert.equal(r.source, 'meta_description')
+  assert.ok(r.text.includes('industrial memory modules'))
+})
+
+await test('extractAboutText 只有 og:description 时用它', () => {
+  const html =
+    '<html><head><meta property="og:description" content="Acme manufactures DRAM modules and flash storage products for global system builders." /></head>' +
+    '<body></body></html>'
+  const r = extractAboutText(html)
+  assert.equal(r.source, 'og_description')
+  assert.ok(r.text.includes('DRAM modules'))
+})
+
+await test('extractAboutText 无标题无摘要时取最长正文块', () => {
+  const html =
+    '<body><div>Home Products Contact</div>' +
+    '<p>Acme builds DRAM modules.</p>' +
+    '<p>Acme Technology Co Ltd designs and manufactures DDR4 and DDR5 memory modules for enterprise servers and industrial computers worldwide.</p>' +
+    '</body>'
+  const r = extractAboutText(html)
+  assert.equal(r.source, 'longest_block')
+  assert.ok(r.text.includes('DDR4 and DDR5'))
+})
+
+await test('extractAboutText 空页面与各类垃圾输入返回空串，不抛', () => {
+  for (const input of ['', '   ', null, undefined, 123, {}, [], '<html><body></body></html>']) {
+    const r = extractAboutText(input)
+    assert.equal(typeof r.text, 'string')
+    assert.equal(r.text, '')
+    assert.equal(r.source, '')
+    assert.equal(r.length, 0)
+    assert.equal(r.trimmed, false)
+  }
+})
+
+await test('extractAboutText 只有导航与页脚声明时返回空串', () => {
+  // 导航标签与免责声明都不是业务简介，抽出来会把品类词稀释掉。
+  const html =
+    '<body>' +
+    '<nav>Home Products Services About Contact Careers Login</nav>' +
+    '<footer>Copyright 2024. All rights reserved. Privacy Policy. Cookie Settings. Sitemap.</footer>' +
+    '</body>'
+  const r = extractAboutText(html)
+  assert.equal(r.text, '')
+  assert.equal(r.source, '')
+})
+
+await test('extractAboutText 截到 200 字以内且停在句子边界', () => {
+  const html = '<h2>About us</h2><p>' + 'Acme makes industrial SSDs. '.repeat(30) + '</p>'
+  const r = extractAboutText(html)
+  assert.equal(r.trimmed, true)
+  assert.ok(Array.from(r.text).length <= 200)
+  assert.ok(r.text.endsWith('.'))
+  assert.ok(r.length > 200)
+})
+
+await test('extractAboutText 第一句就超长时硬断并加省略号', () => {
+  const html = '<h2>About us</h2><p>' + '固态硬盘专业制造商'.repeat(40) + '</p>'
+  const r = extractAboutText(html)
+  assert.equal(r.trimmed, true)
+  assert.ok(Array.from(r.text).length <= 201)
+  assert.ok(r.text.endsWith('…'))
+})
+
+await test('extractAboutText 归一实体、&nbsp; 与多余空白', () => {
+  const html =
+    '<h2>About us</h2>' +
+    '<p>Acme&nbsp;Technology &amp; Co.,&nbsp;&nbsp;Ltd.&nbsp;manufactures   industrial   SSDs&nbsp;for OEM clients worldwide.</p>'
+  const r = extractAboutText(html)
+  assert.equal(r.text, 'Acme Technology & Co., Ltd. manufactures industrial SSDs for OEM clients worldwide.')
+  assert.ok(!r.text.includes('&nbsp;'))
+  assert.ok(!/  /.test(r.text))
+})
+
+await test('extractAboutText 不破坏越南语声调', () => {
+  const html =
+    '<h2>Giới thiệu</h2>' +
+    '<p>Chúng tôi là nhà sản xuất ổ cứng SSD công nghiệp, cung cấp cho khách hàng OEM tại Việt Nam và Đông Nam Á với công suất 200.000 sản phẩm mỗi tháng.</p>'
+  const r = extractAboutText(html)
+  assert.equal(r.source, 'about_section')
+  assert.ok(r.text.startsWith('Chúng tôi là nhà sản xuất ổ cứng SSD công nghiệp'))
+  assert.ok(r.text.includes('Việt Nam và Đông Nam Á'))
+  assert.ok(!r.text.includes('\uFFFD'))
+})
+
+await test('extractAboutText 中文标题命中，日文标题也命中', () => {
+  const cn = extractAboutText(
+    '<h2>公司简介</h2><p>本公司成立于二零零三年，专业生产工业级固态硬盘与内存条，产品远销东南亚与欧洲市场。</p>',
+  )
+  assert.equal(cn.source, 'about_section')
+  assert.ok(cn.text.startsWith('本公司成立于'))
+
+  const jp = extractAboutText(
+    '<h2>会社概要</h2><p>当社は産業用SSDの製造販売を行っており、国内外のOEM顧客に製品を供給しています。年間生産能力は50万台です。</p>',
+  )
+  assert.equal(jp.source, 'about_section')
+  assert.ok(jp.text.includes('産業用SSD'))
+})
+
+await test('extractAboutText 省略 options 也能工作，options 可调长度', () => {
+  const html = '<h2>About us</h2><p>Acme manufactures industrial SSDs for OEM clients worldwide every year.</p>'
+  const plain = extractAboutText(html)
+  assert.equal(plain.source, 'about_section')
+  const short = extractAboutText(html, { maxLength: 30 })
+  assert.equal(short.trimmed, true)
+  // 30 字内没有句末，只能硬断，省略号补在 30 字之后，所以是 31 个字符
+  assert.ok(Array.from(short.text).length <= 31)
+  assert.ok(short.text.endsWith('…'))
 })
 
 // ---------- 报告 ----------

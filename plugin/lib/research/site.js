@@ -1644,3 +1644,441 @@ export function rankContactPages(links, options) {
   sorted.sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
   return sorted.slice(0, maxPages)
 }
+
+// ---------------------------------------------------------------------------
+// 十七、extractAboutText
+// ---------------------------------------------------------------------------
+
+/**
+ * 业务简介的长度上限，按 Unicode 码点计。
+ * 抽出来的文本进账户的 descriptions，而 descriptions 是评分卡 G2（品类匹配）
+ * 与品类强度维度的唯一输入。200 字足够写出主营品类与产能，再长会把地址、
+ * 认证罗列、免责声明一起塞进去，品类词被噪音稀释，G2 反而更容易判错。
+ */
+const ABOUT_MAX_LENGTH = 200
+
+/** 一段文字算「有实质内容」的下限。低于这个长度的多是 Welcome、Trang chủ 这类残留。 */
+const ABOUT_MIN_LENGTH = 24
+
+/** 「关于我们」标题向下取多少字符。够覆盖三四段正文，又不至于圈进下一屏的产品文案。 */
+const ABOUT_SECTION_SPAN = 2500
+
+/** class/id 命中的块向下取多少字符。这类块没有可靠的闭合标记，取短一些少圈下一节。 */
+const ABOUT_BLOCK_SPAN = 1500
+
+/** 一段简介最多拼几个块。拼接是为了凑够信息量，拼太多会把相邻栏目混进来。 */
+const ABOUT_MAX_BLOCKS = 3
+
+/** 截断时能接受的最短句末位置。太靠前的句末点不是真分句，见 shortenAboutText。 */
+const ABOUT_MIN_SENTENCE = 60
+
+/**
+ * 「关于我们」标题词。已归成小写、去声调、单词之间单个空格的形式。
+ * 中文与日文标题之间没有空格，foldForMatch 不删非拉丁文字，所以整块比对即可命中。
+ */
+const ABOUT_HEADING_WORDS = [
+  'about',
+  'about us',
+  'about the company',
+  'about our company',
+  'company profile',
+  'company overview',
+  'company introduction',
+  'who we are',
+  'our story',
+  'our company',
+  'overview',
+  '关于我们',
+  '关于本公司',
+  '公司简介',
+  '公司介绍',
+  '企业简介',
+  '企业介绍',
+  '集团简介',
+  '關於我們',
+  '公司簡介',
+  '会社概要',
+  '会社案内',
+  '企業情報',
+  '企業概要',
+  '私たちについて',
+  '회사 소개',
+  '회사소개',
+  've chung toi',
+  'gioi thieu',
+  'gioi thieu chung toi',
+  'gioi thieu ve chung toi',
+  'gioi thieu cong ty',
+  've cong ty',
+  'thong tin cong ty',
+  'tong quan',
+  'tong quan cong ty',
+]
+
+/**
+ * 命中即说明抓错了块的词组。全部是小写去声调形式，比对前文本也做同样归并。
+ * 不收单个 cookie、privacy、career 这类词：饼干厂的简介里就有 cookie，
+ * 只有 cookie policy、隐私政策这种成句形式才是页脚声明。
+ */
+const ABOUT_JUNK_PHRASES = [
+  'all rights reserved',
+  'copyright',
+  '©',
+  'privacy policy',
+  'privacy statement',
+  'cookie policy',
+  'cookie settings',
+  'we use cookies',
+  'accept cookies',
+  'terms of service',
+  'terms and conditions',
+  'powered by',
+  'newsletter',
+  'sitemap',
+  '版权所有',
+  '版权归',
+  '隐私政策',
+  '隐私条款',
+  '免责声明',
+  '网站地图',
+  '使用条款',
+  '服务条款',
+  '友情链接',
+  '招聘',
+  '誠聘',
+  'chinh sach bao mat',
+  'chinh sach cookie',
+  'dieu khoan su dung',
+  'dieu khoan va chinh sach',
+  'tuyen dung',
+  'ban quyen',
+]
+
+/**
+ * 导航标签词。只收英文：越南语单词太短且互相重叠（he、tin、nam 都是普通词），
+ * 收进来会把正常简介判成导航，方向刚好反了。
+ */
+const NAV_LABEL_WORDS = new Set([
+  'home',
+  'products',
+  'product',
+  'services',
+  'service',
+  'about',
+  'contact',
+  'news',
+  'blog',
+  'careers',
+  'career',
+  'support',
+  'login',
+  'register',
+  'search',
+  'menu',
+  'sitemap',
+])
+
+/**
+ * 判导航用的虚词表。它只用来「排除导航」：命中一个虚词就认定这句是正文。
+ * 表宁可长一点，漏判只会让一段导航混进候选，多收一个虚词不会把正文误删。
+ */
+const NAV_STOPWORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'is', 'are', 'was',
+  'we', 'our', 'your', 'it', 'its', 'that', 'this', 'from', 'by', 'as', 'at', 'has', 'have',
+  'had', 'be', 'will', 'can', 'all', 'more',
+  'la', 'va', 'cua', 'chung', 'toi', 'voi', 'duoc', 'cac', 'trong', 'cho', 'mot', 'nhu',
+  'theo', 'khi', 'de', 'nhung', 'tai', 'den', 'tu', 'da', 'se',
+])
+
+/** 按码点计长度。中文一个字算一个，代理对不会被算成两个。 */
+function textLength(value) {
+  let count = 0
+  for (const ch of asText(value)) count += 1
+  return count
+}
+
+/**
+ * 归成「前后各留一个空格、标点折成空格」的小写串，用于整词与整块比对。
+ * 不能复用 wordPadded：那个把非 a-z0-9 全删掉，中日文标题会被清空，
+ * 结果所有中文「关于我们」都匹配不上。
+ */
+function foldForMatch(value) {
+  const folded = foldVietnamese(asText(value))
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return folded ? ` ${folded} ` : ''
+}
+
+/** 标题文字是否属于「关于我们」这一类。 */
+function isAboutHeading(text) {
+  const padded = foldForMatch(text)
+  if (!padded) return false
+  for (const word of ABOUT_HEADING_WORDS) {
+    if (padded.includes(` ${word} `)) return true
+  }
+  return false
+}
+
+/** 文本里是否出现页脚、声明类词组。 */
+function looksLikeJunk(text) {
+  const folded = foldVietnamese(asText(text)).toLowerCase()
+  if (!folded) return false
+  for (const phrase of ABOUT_JUNK_PHRASES) {
+    if (folded.includes(phrase)) return true
+  }
+  return false
+}
+
+/**
+ * 文本是否像一串导航标签而不是句子。
+ *
+ * 判据是「不像句子」：没有句读标点、至少四个词、不含虚词。
+ * 只看词数不够，`Industrial SSD manufacturer supplying OEM clients worldwide`
+ * 这类没有句点的简介也是六七个词，按词数会误删，所以再要求首字母大写占比高
+ * （导航标签基本每个词都大写开头），或命中两个以上导航标签词。
+ */
+function looksLikeNav(text) {
+  const line = asText(text).trim()
+  if (!line) return false
+  if (/[。！？；，、：!?;]/.test(line)) return false
+  if (/\.\s/.test(line) || /\.$/.test(line)) return false
+  if (textLength(line) >= 160) return false
+  const tokens = line.split(/\s+/).filter(Boolean)
+  if (tokens.length < 4) return false
+
+  const words = foldVietnamese(line).split(/[^a-z0-9]+/).filter(Boolean)
+  if (words.some((word) => NAV_STOPWORDS.has(word))) return false
+
+  // 中文与日文没有大小写，只剩「多个短标签并排」这一条可判
+  if (/[\u4e00-\u9fff\u3040-\u30ff]/.test(line)) return tokens.length >= 4
+
+  const letters = tokens.filter((token) => /[A-Za-z]/.test(token))
+  if (letters.length === 0) return false
+  const titled = letters.filter((token) => /^[^a-z]*[A-Z]/.test(token))
+  if (titled.length / letters.length >= 0.6) return true
+  return words.filter((word) => NAV_LABEL_WORDS.has(word)).length >= 2
+}
+
+/** 一段文本能不能当简介用：够长、不是声明、不是导航。 */
+function isUsableText(text, minLength) {
+  const clean = asText(text).trim()
+  if (!clean) return false
+  if (textLength(clean) < minLength) return false
+  if (looksLikeJunk(clean)) return false
+  if (looksLikeNav(clean)) return false
+  return true
+}
+
+/**
+ * 把 HTML 转成按块分行的候选文本。
+ * stripHtml 先删标签再解实体，`&lt;p&gt;` 这类写法解码后会剩下尖括号，
+ * 这里补一刀再归一空白。`<` 后必须紧跟字母才算标签，正文里的「a < b」不受影响。
+ */
+function aboutPlainText(html) {
+  let text = stripHtml(html)
+  if (!text) return ''
+  text = text.replace(/<\/?[a-zA-Z][^>]{0,80}>/g, ' ')
+  return text
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .trim()
+}
+
+/** 按块挑出可用的正文块。块由 stripHtml 的块级标签换行切出来。 */
+function usableBlocks(text, minLength) {
+  const out = []
+  for (const piece of asText(text).split('\n')) {
+    const line = piece.trim()
+    if (!isUsableText(line, minLength)) continue
+    out.push(line)
+  }
+  return out
+}
+
+/** 把一段 HTML 里可用的块拼成简介候选。拼到够长就停，避免把相邻栏目带进来。 */
+function joinUsableBlocks(html, minLength) {
+  const blocks = usableBlocks(aboutPlainText(html), minLength)
+  if (blocks.length === 0) return ''
+  const picked = []
+  let total = 0
+  for (const block of blocks) {
+    if (picked.length >= ABOUT_MAX_BLOCKS) break
+    picked.push(block)
+    total += textLength(block)
+    if (total >= ABOUT_MAX_LENGTH) break
+  }
+  return picked.join(' ')
+}
+
+/** 去掉导航、页脚、侧栏、脚本与注释。这些位置全是链接词和声明，留着只会干扰挑块。 */
+function stripPageChrome(html) {
+  let out = asText(html)
+  if (!out) return ''
+  out = out.replace(/<!--[\s\S]*?-->/g, ' ')
+  out = out.replace(/<(script|style|noscript|template|svg|iframe)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+  out = out.replace(/<nav\b[\s\S]*?<\/nav\s*>/gi, ' ')
+  out = out.replace(/<footer\b[\s\S]*?<\/footer\s*>/gi, ' ')
+  out = out.replace(/<aside\b[\s\S]*?<\/aside\s*>/gi, ' ')
+  return out
+}
+
+/** 读 head 里的两个摘要。同名 meta 出现多次时取第一个，与浏览器一致。 */
+function readMetaContent(html) {
+  const out = { description: '', ogDescription: '' }
+  const re = /<meta\b([^>]*)>/gi
+  let match
+  while ((match = re.exec(asText(html)))) {
+    const attrs = parseAttributes(match[1])
+    const content = attrs.content
+    if (!content) continue
+    const name = asText(attrs.name).trim().toLowerCase()
+    const property = asText(attrs.property).trim().toLowerCase()
+    if (!out.description && name === 'description') out.description = content
+    if (!out.ogDescription && property === 'og:description') out.ogDescription = content
+  }
+  return out
+}
+
+/**
+ * 标题式「关于我们」段落。
+ * 取标题到下一个标题之间的内容：多段简介通常这样排，遇到下一个标题就说明本节结束。
+ * 下一个标题在 2500 字符之外的不算边界，否则整页只有一个 h2 时会把全站文本都圈进来。
+ */
+function headingSectionTexts(html, minLength) {
+  const out = []
+  const headings = []
+  const re = /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi
+  let match
+  while ((match = re.exec(html))) {
+    const start = match.index
+    headings.push({ start, end: start + match[0].length, label: stripHtml(match[2]) })
+  }
+  for (let i = 0; i < headings.length; i += 1) {
+    const heading = headings[i]
+    if (!isAboutHeading(heading.label)) continue
+    const limit = heading.end + ABOUT_SECTION_SPAN
+    const stop = headings[i + 1] ? Math.min(headings[i + 1].start, limit) : limit
+    if (stop <= heading.end) continue
+    const text = joinUsableBlocks(html.slice(heading.end, stop), minLength)
+    if (text) out.push(text)
+  }
+  return out
+}
+
+/**
+ * 没有「关于我们」标题、但块本身带 about 类名的站点。
+ * 这类块没有可靠的闭合标签可用（div 会嵌套），所以只取 1500 字符以内，
+ * 并优先切到最近的 section、article、main 收尾处。
+ */
+function attributeBlockTexts(html, minLength) {
+  const out = []
+  const re =
+    /<(?:div|section|article|main|aside)\b[^>]*(?:id|class)\s*=\s*["'][^"']*(?:about|company-profile|company-overview|company-info|who-we-are|gioi-thieu|ve-chung-toi)[^"']*["'][^>]*>/gi
+  let match
+  while ((match = re.exec(html))) {
+    const end = match.index + match[0].length
+    const slice = html.slice(end, end + ABOUT_BLOCK_SPAN)
+    const close = slice.search(/<\/(?:section|article|main)\s*>/i)
+    const text = joinUsableBlocks(close >= 0 ? slice.slice(0, close) : slice, minLength)
+    if (text) out.push(text)
+  }
+  return out
+}
+
+/** 全部「关于我们」候选段落的文本。调用方按长度取最长的那个。 */
+function aboutSectionTexts(html, minLength) {
+  return [...headingSectionTexts(html, minLength), ...attributeBlockTexts(html, minLength)]
+}
+
+/**
+ * 按句末截断到 maxLength 以内。
+ *
+ * 句子边界取最后一个落在上限内的句末标点：中文句号问号感叹号分号，
+ * 以及后面跟空白的西文句点（`Ltd.` 这种缩写点后面不跟空白，不算分句）。
+ * 截出来的长度不到 ABOUT_MIN_SENTENCE 就不认这个边界——`Acme Co., Ltd.` 后的
+ * 那个点会让人只拿到公司名，信息量还不如硬断。硬断时补省略号，让调用方看得出被截过。
+ */
+function shortenAboutText(text, maxLength) {
+  const chars = Array.from(asText(text))
+  const length = chars.length
+  if (length <= maxLength) return { text, length, trimmed: false }
+  const head = chars.slice(0, maxLength)
+  const floor = Math.min(ABOUT_MIN_SENTENCE, Math.max(1, Math.floor(maxLength / 2)))
+  let cut = 0
+  for (let i = 0; i < head.length; i += 1) {
+    const ch = head[i]
+    if ('。！？；!?;'.includes(ch)) cut = i + 1
+    else if (ch === '.' && (i + 1 >= head.length || /\s/.test(chars[i + 1]))) cut = i + 1
+  }
+  if (cut >= floor) return { text: head.slice(0, cut).join('').trim(), length, trimmed: true }
+  return { text: `${head.join('').trim()}…`, length, trimmed: true }
+}
+
+/** 读一个正整数选项，非法或缺失时用默认值。 */
+function readPositiveInt(value, fallback) {
+  if (value === undefined || value === null) return fallback
+  const number = Number(value)
+  if (!Number.isFinite(number) || number <= 0) return fallback
+  return Math.floor(number)
+}
+
+/**
+ * 从一张官网页面上抽出这家公司的业务简介。
+ *
+ * 四个来源按优先级依次试，前一个抽不出可用文本才落到下一个：
+ *   1. about_section    「关于我们 / About us / 会社概要 / Về chúng tôi」标题或 about 类名块之后的正文
+ *   2. meta_description  `<meta name="description">`
+ *   3. og_description    `<meta property="og:description">`
+ *   4. longest_block     正文里最长的那个可用段落块
+ * 「关于我们」排第一，因为那段文字是作者专门写来介绍业务的；meta 摘要常被 SEO 写成
+ * 关键词堆砌，最长段落可能是产品列表，两者都不如它准。
+ *
+ * options.maxLength 截断上限，默认 200；options.minLength 可用文本下限，默认 24。
+ *
+ * 抽不到时 text 与 source 都是空串，调用方据此区分「没抽到」与「抽到了空」。
+ * 整个函数不抛异常：调用方在批量抓取里逐个调它，一家公司的坏 HTML 不能中断整批。
+ */
+export function extractAboutText(html, options) {
+  // 每次新建空结果：同一个对象反复返回，调用方一改就把后面每次调用的结果一起改了。
+  const empty = () => ({ text: '', source: '', length: 0, trimmed: false })
+  try {
+    const raw = asText(html)
+    if (!raw) return empty()
+    const opts = options !== null && typeof options === 'object' ? options : {}
+    const maxLength = readPositiveInt(opts.maxLength, ABOUT_MAX_LENGTH)
+    const minLength = readPositiveInt(opts.minLength, ABOUT_MIN_LENGTH)
+
+    const pick = (text, source) => {
+      const clean = asText(text).replace(/\s+/g, ' ').trim()
+      if (!isUsableText(clean, minLength)) return null
+      const shortened = shortenAboutText(clean, maxLength)
+      return { text: shortened.text, source, length: shortened.length, trimmed: shortened.trimmed }
+    }
+
+    const body = stripPageChrome(raw)
+    let bestAbout = ''
+    for (const candidate of aboutSectionTexts(body, minLength)) {
+      if (textLength(candidate) > textLength(bestAbout)) bestAbout = candidate
+    }
+    const fromAbout = pick(bestAbout, 'about_section')
+    if (fromAbout) return fromAbout
+
+    const meta = readMetaContent(raw)
+    const fromMeta = pick(aboutPlainText(meta.description), 'meta_description')
+    if (fromMeta) return fromMeta
+    const fromOg = pick(aboutPlainText(meta.ogDescription), 'og_description')
+    if (fromOg) return fromOg
+
+    let longest = ''
+    for (const block of usableBlocks(aboutPlainText(body), minLength)) {
+      if (textLength(block) > textLength(longest)) longest = block
+    }
+    const fromBlock = pick(longest, 'longest_block')
+    if (fromBlock) return fromBlock
+    return empty()
+  } catch {
+    return empty()
+  }
+}

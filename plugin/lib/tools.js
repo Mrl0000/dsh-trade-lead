@@ -869,5 +869,58 @@ export function buildToolDefinitions(service) {
       output: textOutput(),
       execute: async (args) => service.repairContactSummary(args.accountIds),
     },
+
+    {
+      name: 'trade_lead_write_profile_brief',
+      description:
+        'Write the business summary (what this company actually does) onto one account. This is the fallback '
+        + 'path: harvest_site already stores a sentence lifted from the site itself (about section, meta '
+        + 'description), and that version is not overwritten by a re-harvest. Use this tool when the extracted '
+        + 'sentence is empty or unreadable and you have read enough pages to state the business in your own '
+        + 'words. Keep it factual and short (about 200 characters): what the company sells or makes, which '
+        + 'customers or channel it serves, anything that decides whether an SSD / memory module supplier fits. '
+        + 'No marketing tone, no adjectives without evidence, no speculation about products the site does not '
+        + 'mention. The text feeds the G2 category gate and the category-strength dimension, so a wrong '
+        + 'summary moves the tier; write only what the pages support. Calling it again replaces the previous '
+        + 'summary and returns the text it replaced.',
+      parameters: {
+        type: 'object',
+        properties: {
+          accountId: { type: 'string', description: 'Account id.' },
+          text: { type: 'string', description: 'The business summary, about 200 characters.' },
+          url: { type: 'string', description: 'Page the summary was read from, for the evidence chain.' },
+        },
+        required: ['accountId', 'text'],
+      },
+      output: textOutput(),
+      execute: async (args) => service.writeProfileBrief({
+        accountId: args.accountId,
+        text: args.text,
+        url: args.url,
+      }),
+    },
+
+    {
+      name: 'trade_lead_domain_review',
+      description:
+        'List the accounts whose domain could not be decided automatically and need a human to look: the '
+        + 'machine found a candidate site but the evidence fell short of confirming it (verdict likely), or '
+        + 'the site it found belongs to a related company rather than this buyer (related_entity). Accounts '
+        + 'already decided by hand and accounts with a confirmed domain are excluded, so the list only holds '
+        + 'open questions. Each row carries the account name and country, the verdict and its basis, and every '
+        + 'candidate that was fetched: domain, tier (1 is the most trustworthy), why it was proposed, its own '
+        + 'verdict and basis, the page title, HTTP status, body length, and two flags - parked (a domain-for-'
+        + 'sale page) and countryMismatch (the page points at a different country). Read only: this tool cannot '
+        + 'confirm a domain. Confirming is what grants a domain the authority to enter scoring, so it stays a '
+        + 'human action in the panel.',
+      parameters: {
+        type: 'object',
+        properties: {
+          batchId: { type: 'string', description: 'Limit to one batch; omit for every batch.' },
+        },
+      },
+      output: textOutput(),
+      execute: async (args) => service.domainReview(args.batchId),
+    },
   ]
 }

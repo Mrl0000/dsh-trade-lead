@@ -252,6 +252,32 @@ const OPERATIONS = [
     result: { kind: 'json' },
   },
 
+  {
+    id: 'bulk-enrich',
+    title: '批量补全客户信息',
+    group: 'account',
+    note: '逐家跑域名核验、官网收割、环球搜收割、邮箱验证、生产属性，最后统一重算分层',
+    method: 'POST',
+    endpoint: '/bulk-enrich',
+    submit: 'fields',
+    // 走后台任务的理由和别的操作不同：它不是「一次请求处理很多行」，而是
+    // 「一家接一家跑六个动作」，二十家就是上百次网络请求，同步请求必然超时。
+    async: true,
+    fields: [
+      list('accountIds', '账户 id', { required: true, hint: '逗号或换行分隔，按顺序逐家处理' }),
+      text('qhsToken', '环球搜 token', { placeholder: '留空则跳过环球搜收割', hint: '浏览器 sessionStorage 里的 Admin-Token，约 12 小时失效' }),
+      number('maxPages', '官网跟进页数', { default: 3, min: 1, max: 6 }),
+      number('maxEmails', '每家验证邮箱数', { default: 20, min: 1, max: 200, hint: 'SMTP 探测逐条进行，数量越大越慢' }),
+    ],
+    confirm: {
+      title: '确认批量补全',
+      hint: '会写域名、联系人、简介、生产属性，并重算全部分层',
+      requireReason: false,
+      preview: null,
+    },
+    result: { kind: 'json' },
+  },
+
   // ---------- 联系人 ----------
   {
     id: 'contact-upsert',

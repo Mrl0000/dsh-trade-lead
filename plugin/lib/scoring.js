@@ -44,6 +44,13 @@ function hitsCount(text, words) {
  * 两种形状都要认，否则换个调用方就静默丢品类词，G2 变 unknown、categoryStrength 变 0。
  * 两者都给时以 description 为准（它可能带调用方额外的上下文）。
  *
+ * 深挖补来的业务简介（profileBrief.text）也拼进来。G2、G6 与品类强度三个规则
+ * 全读这一段文本，而 descriptions 只有导入口一个写入点——不拼的话，深挖做得再好
+ * 也改不动分数，账户永远停在当年导入的那句话上。
+ *
+ * 不直接把简介 push 进 descriptions：那里存的是采集原文，重跑收割会重复追加，
+ * 分不清哪条是数据源给的、哪条是自己抽的。分开存才能回答「这句简介从哪来」。
+ *
  * 有了这一步，service.js 里那两处 `{ ...account, description: descriptions.join(' | ') }`
  * 中间层就冗余了。留着无害（拼出来的值与原值等价），以后可以删。
  */
@@ -53,6 +60,8 @@ function descriptionText(account) {
   const list = Array.isArray(account?.descriptions) ? account.descriptions : []
   // 空元素先滤掉：['a', ''] 直接 join 会得到 'a | '，看着像有描述，实际是空的
   const items = list.filter((item) => item !== null && item !== undefined && String(item).trim() !== '')
+  const brief = account?.profileBrief?.text
+  if (typeof brief === 'string' && brief.trim() !== '') items.push(brief.trim())
   return items.join(' | ')
 }
 

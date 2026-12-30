@@ -79,8 +79,8 @@ await test('清单能构建：operationContext 与 buildOperations 都不抛错'
   operations = built.operations
 })
 
-await test('清单有 17 条操作，5 个分组，分组顺序为 batch/data/account/contact/crawl', () => {
-  assert.equal(operations.length, 17, `操作条数不是 17，实际 ${operations.length}`)
+await test('清单有 18 条操作，5 个分组，分组顺序为 batch/data/account/contact/crawl', () => {
+  assert.equal(operations.length, 18, `操作条数不是 18，实际 ${operations.length}`)
   assert.equal(groups.length, 5, `分组数不是 5，实际 ${groups.length}`)
   assert.deepEqual(
     groups.map((group) => group.id),
@@ -88,7 +88,7 @@ await test('清单有 17 条操作，5 个分组，分组顺序为 batch/data/ac
   )
 })
 
-await test('async 标记只出现在五条耗时操作上', () => {
+await test('async 标记只出现在六条耗时操作上', () => {
   // 标了 async 的操作，前端提交后拿任务 id 再轮询 /jobs，不再同步等结果。
   // 标错会让快操作多绕一圈轮询，漏标则长操作继续堵住请求。
   for (const op of operations) {
@@ -97,8 +97,8 @@ await test('async 标记只出现在五条耗时操作上', () => {
   const asyncIds = operations.filter((op) => op.async).map((op) => op.id)
   assert.deepEqual(
     asyncIds.sort(),
-    ['clean', 'import-file', 'import-rows', 'production', 'score'],
-    `标了 async 的操作不是预期这五条：${asyncIds.join('、')}`,
+    ['bulk-enrich', 'clean', 'import-file', 'import-rows', 'production', 'score'],
+    `标了 async 的操作不是预期这六条：${asyncIds.join('、')}`,
   )
 })
 
@@ -482,6 +482,10 @@ function readRegions(segment) {
 // 实现里多读、但清单没有暴露的字段。数量必须是零增长：这里多一项，就是清单漏声明。
 const KNOWN_EXTRA_READS = {
   'send-results': ['rows'],
+  // 批量补全的这几个是程序化调用的旋钮，不上表单：超时、间隔、搜索页 HTML
+  // 都不是让人在操作台上填的东西，面板与 Agent 走请求体传。表单只给
+  // 账户清单和三个真正需要人决定的量。
+  'bulk-enrich': ['qhsCountry', 'timeoutMs', 'gapMs', 'emailTimeoutMs', 'serpHtml'],
 }
 
 await test('每条操作的 endpoint 在 index.js 里都有对应分支', () => {

@@ -121,6 +121,9 @@ export function apply(ctx, rawConfig) {
       .filter((operation) => operation.async === true)
       .map((operation) => [operation.endpoint, operation.title]),
   )
+  // 批量补全不走操作台：它是线索池上对着勾选的账户点的动作，不是一条通用表单。
+  // 但执行体在 heavyRunners 里，这里补一条声明，否则 /jobs 会以「不支持」拒掉它。
+  asyncOperations.set('/bulk-enrich', '批量补全客户信息')
 
   // 耗时操作的执行体。同步路由与后台任务共用这一份，避免两处逻辑走散。
   // 键是操作台里的 endpoint，值接收请求体、返回要回给前端的字段（不含 ok:true）。
@@ -159,6 +162,27 @@ export function apply(ctx, rawConfig) {
         result.summary = await service.scoreBatch()
       }
       return { result }
+    },
+    // 批量补全：一家做完再做下一家，六个动作串行。前端按 progress 显示到第几家、
+    // 正在跑哪一步。某个动作失败不中断这一批，失败原因逐家记在 results 里。
+    '/bulk-enrich': async (body, report) => {
+      const ids = Array.isArray(body.accountIds) ? body.accountIds : []
+      if (ids.length === 0) {
+        const error = new Error('缺少 accountIds')
+        error.status = 400
+        throw error
+      }
+      return await service.enrichAccounts(ids, {
+        report,
+        qhsToken: body.qhsToken,
+        qhsCountry: body.qhsCountry,
+        maxPages: body.maxPages,
+        timeoutMs: body.timeoutMs,
+        maxEmails: body.maxEmails,
+        gapMs: body.gapMs,
+        emailTimeoutMs: body.emailTimeoutMs,
+        serpHtml: body.serpHtml,
+      })
     },
   }
 
@@ -297,6 +321,33 @@ export function apply(ctx, rawConfig) {
         return
       }
 
+      if (method === 'GET' && path === '/domain-review') {
+        const batchId = url.searchParams.get('batchId') || undefined
+        json(res, 200, { ok: true, ...(await service.domainReview(batchId)) })
+        return
+      }
+
+      if (method === 'POST' && path === '/confirm-domain') {
+        const body = await readBody(req)
+        if (!body.accountId) {
+          json(res, 400, { ok: false, error: '缺少 accountId' })
+          return
+        }
+        const result = await service.confirmDomain(body.accountId, {
+          domain: body.domain,
+          verdict: body.verdict,
+          reason: body.reason,
+        })
+        // 域名会进评分（可及维度的那半分 + 置信度覆盖项），确认完要立刻重算。
+        // 只算受影响的那一家时顺带跑全库：scoreBatch 本来就是整库遍历，
+        // 按批算只会多写一遍，分层统计还得另取。
+        if (result.written && result.written.domain) {
+          result.summary = await service.scoreBatch()
+        }
+        json(res, 200, { ok: true, result })
+        return
+      }
+
       if (method === 'GET' && path === '/scorecard') {
         const batchId = url.searchParams.get('batchId') || undefined
         json(res, 200, { ok: true, ...(await service.scorecard(batchId)) })
@@ -393,6 +444,12 @@ export function apply(ctx, rawConfig) {
         return
       }
 
+      if (method === 'POST' && path === '/bulk-enrich') {
+        const body = await readBody(req)
+        json(res, 200, { ok: true, ...(await heavyRunners['/bulk-enrich'](body)) })
+        return
+      }
+
       if (method === 'GET' && path === '/operations') {
         const context = await service.operationContext()
         json(res, 200, { ok: true, ...buildOperations(context) })
@@ -425,7 +482,9 @@ export function apply(ctx, rawConfig) {
         }
         const job = jobs.start(asyncOperations.get(endpoint), async (report) => {
           report({ endpoint })
-          return heavyRunners[endpoint](body.body || {})
+          // report 要往下传：批量补全会按「第几家、哪一步」回报进度，
+          // 只给前端一个 endpoint 名，进度条就永远停在 0。
+          return heavyRunners[endpoint](body.body || {}, report)
         })
         json(res, 200, { ok: true, job })
         return
