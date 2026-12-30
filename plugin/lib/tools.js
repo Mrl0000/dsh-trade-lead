@@ -7,12 +7,12 @@
 // 2. `@deepseek-ai/dsh-tools` 随 DSH 安装分发，从插件目录 `import('@deepseek-ai/dsh-tools')`
 //    在 profile 里解析不到；这里不 import 它，自己构造 ToolDefinition（defineTool 只做参数
 //    校验和 schema 改写，两者都可在此等价表达）。
+import { buildBrief } from './brief.js'
 
 const emailStatusEnum = [
   'unverified', 'mx_ok', 'smtp_valid', 'smtp_invalid',
   'catchall', 'timeout', 'hard_bounce', 'soft_bounce',
 ]
-
 const textOutput = () => ({
   schema: {},
   render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }],
@@ -63,6 +63,66 @@ export function buildToolDefinitions(service) {
       },
       output: textOutput(),
       execute: async (args) => service.createBatch(args || {}),
+    },
+
+    {
+      name: 'trade_lead_bind_session',
+      description:
+        'Bind one batch to the Session it should be worked in, or unbind it. A bound Session receives the batch '
+        + 'brief in its system prompt on every turn (batch id, product line, country, HS codes, window, account count, '
+        + 'and the six-step order); an unbound one receives nothing. One Session serves exactly one batch: binding a '
+        + 'Session that already belongs to another batch releases it from that one first, and the result reports which '
+        + 'batch was released. Pass sessionId to bind; omit it or pass an empty string to unbind. If you do not know '
+        + 'the Session id, ask the user to use the panel button, which binds the Session they are actually looking at.',
+      parameters: {
+        type: 'object',
+        properties: {
+          batchId: { type: 'string', description: 'Batch id.' },
+          sessionId: {
+            type: 'string',
+            description: 'Session id to bind. Omit or pass an empty string to unbind the batch.',
+          },
+        },
+        required: ['batchId'],
+      },
+      output: textOutput(),
+      execute: async (args) => {
+        const batchId = args?.batchId
+        const sessionId = String(args?.sessionId || '').trim()
+        if (!sessionId) {
+          const result = await service.unbindSession(batchId)
+          return { ...result, bound: false }
+        }
+        const result = await service.bindSessionToBatch(batchId, sessionId)
+        return { ...result, bound: true }
+      },
+    },
+
+    {
+      name: 'trade_lead_batch_brief',
+      description:
+        'Read the brief a Session receives for one batch, or find out which batch a Session is bound to. '
+        + 'Pass batchId for the full brief text; pass sessionId to resolve the binding. This is the same text the '
+        + 'system prompt carries, so use it to answer "which batch am I in" and "what does this batch cover" without '
+        + 'guessing. Read only.',
+      parameters: {
+        type: 'object',
+        properties: {
+          batchId: { type: 'string', description: 'Batch id to render the brief for.' },
+          sessionId: { type: 'string', description: 'Session id to resolve the bound batch.' },
+        },
+      },
+      output: textOutput(),
+      execute: async (args) => {
+        if (args?.sessionId) {
+          const bound = await service.batchOfSession(args.sessionId)
+          if (args?.batchId) return { bound, brief: null }
+          return { sessionId: args.sessionId, bound }
+        }
+        const summary = await service.batchSummary(args?.batchId)
+        if (!summary) throw new Error(`批次不存在：${args?.batchId}`)
+        return { batch: summary, brief: buildBrief(summary, { config: service.config }) }
+      },
     },
 
     {

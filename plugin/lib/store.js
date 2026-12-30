@@ -215,6 +215,17 @@ export class Store {
     })
   }
 
+  /**
+   * 同步取内存里那份 state，不刷新磁盘。
+   *
+   * 只给「每次模型调用都要同步算一次」的读路径用（作业说明就是这种）。
+   * 返回 null 表示还没读过盘，调用方应当当成「没有数据」而不是空库。
+   * 别的进程改了文件这里看不到，要等下一次 read()/mutate() 才对齐。
+   */
+  peek() {
+    return this.state
+  }
+
   /** 就地修改并持久化；mutate 的返回值原样透传。 */
   mutate(mutate) {
     return this.run(async () => {

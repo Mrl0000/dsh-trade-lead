@@ -584,6 +584,11 @@ export class TradeLeadService {
         // 老批次没有这两个字段，按「未归档」处理（Boolean(undefined) 为 false）。
         archivedAt: null,
         archiveNote: '',
+        // 会话绑定：一条会话只服务一个批次，反过来一个批次也只指向一条会话。
+        // 建批次时还不知道会话（会话由界面创建后再回来写），所以先写 null 占位，
+        // 读侧不用区分「字段不存在」与「未绑定」两种情况。
+        sessionId: null,
+        sessionBoundAt: null,
         provenance: prov
           ? {
             site: String(prov.site || 'huisi'),
@@ -603,7 +608,13 @@ export class TradeLeadService {
     return Object.values(state.batches)
       // 展开一层再补 archived：直接返回 state 里的对象会让调用方拿到内部引用，
       // 前端顺手改了这个字段写盘就带上去了。
-      .map((batch) => ({ ...batch, archived: Boolean(batch.archivedAt) }))
+      // 会话绑定是后加的字段，老批次没有，这里统一补成 null，前端只判一种情况。
+      .map((batch) => ({
+        ...batch,
+        archived: Boolean(batch.archivedAt),
+        sessionId: batch.sessionId || null,
+        sessionBoundAt: batch.sessionBoundAt || null,
+      }))
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
   }
 
@@ -3651,6 +3662,145 @@ export class TradeLeadService {
         changed,
       }
     })
+  }
+
+  // ---------- 批次与会话的绑定 ----------
+
+  /**
+   * 把一条会话绑到一个批次。
+   *
+   * 一条会话只服务一个批次：绑到新批次时，先把它从旧批次上摘掉。
+   * 否则反查（batchOfSession）会出现两个批次都指向同一条会话，
+   * 系统提示不知道该报哪个批次的数字。
+   */
+  async bindSessionToBatch(batchId, sessionId) {
+    const sid = String(sessionId || '').trim()
+    if (!sid) throw new Error('缺少 sessionId')
+    return this.store.mutate((state) => {
+      const batch = state.batches[batchId]
+      if (!batch) throw new Error(`批次不存在：${batchId}`)
+      const previous = batch.sessionId || null
+      const changed = previous !== sid
+      // 摘掉别的批次对这条会话的占用。正常只有 0 个或 1 个，循环覆盖全部是为了兜脏数据。
+      const released = []
+      for (const other of Object.values(state.batches)) {
+        if (other.id === batchId) continue
+        if (other.sessionId !== sid) continue
+        other.sessionId = null
+        other.sessionBoundAt = null
+        released.push(other.id)
+      }
+      if (changed) {
+        batch.sessionId = sid
+        batch.sessionBoundAt = isoNow()
+      }
+      return {
+        batchId,
+        sessionId: batch.sessionId,
+        sessionBoundAt: batch.sessionBoundAt,
+        previous,
+        released,
+        changed,
+      }
+    })
+  }
+
+  /** 解除批次的会话绑定。本来就没绑定时不写盘，返回 changed:false。 */
+  async unbindSession(batchId) {
+    return this.store.mutate((state) => {
+      const batch = state.batches[batchId]
+      if (!batch) throw new Error(`批次不存在：${batchId}`)
+      const previous = batch.sessionId || null
+      const changed = Boolean(previous)
+      if (changed) {
+        batch.sessionId = null
+        batch.sessionBoundAt = null
+      }
+      return { batchId, previous, changed }
+    })
+  }
+
+  /**
+   * 按会话反查批次，同步版。系统提示每次模型调用都要算一遍，用异步版本会把
+   * 提示组装拖进存储队列；这里直接读内存里那份 state。
+   *
+   * 返回 null 有两种情况：还没读过盘，或者确实没绑定。对提示来说两者一样，
+   * 都是「不注入」。
+   */
+  batchOfSessionSync(sessionId) {
+    const sid = String(sessionId || '').trim()
+    if (!sid) return null
+    const state = this.store.peek()
+    if (!state || !state.batches) return null
+    const batch = Object.values(state.batches).find((item) => item.sessionId === sid)
+    if (!batch) return null
+    let accountCount = 0
+    for (const account of Object.values(state.accounts || {})) {
+      if (account && account.batchId === batch.id) accountCount += 1
+    }
+    return {
+      id: batch.id,
+      name: batch.name,
+      productLine: batch.productLine,
+      country: batch.country || '',
+      hsCodes: Array.isArray(batch.hsCodes) ? batch.hsCodes : [],
+      windowFrom: batch.windowFrom || '',
+      windowTo: batch.windowTo || '',
+      archived: Boolean(batch.archivedAt),
+      sessionId: batch.sessionId,
+      sessionBoundAt: batch.sessionBoundAt || null,
+      accountCount,
+    }
+  }
+
+  /**
+   * 按会话反查批次。系统提示每轮都要问一次，走只读路径，不产生写盘。
+   * 返回的批次带账户数与未归档标记，够作业说明直接成文。
+   */
+  async batchOfSession(sessionId) {
+    const sid = String(sessionId || '').trim()
+    if (!sid) return null
+    const state = await this.store.read()
+    const batch = Object.values(state.batches).find((item) => item.sessionId === sid)
+    if (!batch) return null
+    const accounts = Object.values(state.accounts).filter((account) => account.batchId === batch.id)
+    return {
+      id: batch.id,
+      name: batch.name,
+      productLine: batch.productLine,
+      country: batch.country || '',
+      hsCodes: Array.isArray(batch.hsCodes) ? batch.hsCodes : [],
+      windowFrom: batch.windowFrom || '',
+      windowTo: batch.windowTo || '',
+      archived: Boolean(batch.archivedAt),
+      sessionId: batch.sessionId,
+      sessionBoundAt: batch.sessionBoundAt || null,
+      accountCount: accounts.length,
+    }
+  }
+
+  /**
+   * 按批次 id 取作业说明要用的摘要，未绑定时也能算（面板的「作业说明」预览用）。
+   * 与 batchOfSession 返回同一形状，只是查的方向不同。
+   */
+  async batchSummary(batchId) {
+    const state = await this.store.read()
+    const batch = state.batches[batchId]
+    if (!batch) return null
+    const accounts = Object.values(state.accounts).filter((account) => account.batchId === batch.id)
+    return {
+      id: batch.id,
+      name: batch.name,
+      productLine: batch.productLine,
+      country: batch.country || '',
+      hsCodes: Array.isArray(batch.hsCodes) ? batch.hsCodes : [],
+      windowFrom: batch.windowFrom || '',
+      windowTo: batch.windowTo || '',
+      archived: Boolean(batch.archivedAt),
+      sessionId: batch.sessionId || null,
+      sessionBoundAt: batch.sessionBoundAt || null,
+      accountCount: accounts.length,
+    }
   }
 
   /** 产品线清单与评分卡摘要：回答"换产品线评分标准会怎么变"。 */

@@ -20,7 +20,9 @@ function makeReact() {
     createElement,
     useState(initial) {
       const i = hooks.cursor++
-      if (!(i in hooks.states)) hooks.states[i] = initial
+      // 惰性初始化：面板用 useState(readStoredBatchId) 从 localStorage 取上次批次，
+      // 这里不调用它就会把函数本身当值存进去。
+      if (!(i in hooks.states)) hooks.states[i] = typeof initial === 'function' ? initial() : initial
       return [hooks.states[i], (next) => {
         hooks.states[i] = typeof next === 'function' ? next(hooks.states[i]) : next
       }]

@@ -394,13 +394,13 @@ window.__ModuleLoader__.load({
         leadSendTimeline: '发送与回复',
         leadNoStageLog: '暂无阶段轨迹',
         leadNoTouch: '尚未发过开发信。发信后这里显示每封信的时间、收件人、送达与回复。',
-        leadNoContacts: '该客户还没有联系人。可用「一键补全」跑官网收割与环球搜收割。',
+        leadNoContacts: '该客户还没有联系人。点「一键补全」产一段提示词，写进会话让它跑官网收割与环球搜收割。',
         leadEmailOnly: '（仅邮箱，无姓名）',
         leadStrengthStrong: '可回溯',
         leadStrengthWeak: '不可回溯',
         leadActDevelop: '一键开发',
         leadActEnrich: '一键补全',
-        leadActPending: '接口待接，点击暂不生效',
+        leadActPending: '生成提示词，写进批次会话的草稿框',
         leadActEnrichHint: '逐家跑域名核验、官网收割、环球搜、邮箱验证与生产属性核验，跑完统一重算分层',
         leadSelectAll: '全选',
         leadSelectRow: '选择 {name}',
@@ -440,7 +440,7 @@ window.__ModuleLoader__.load({
         domainReviewUnavailable: '这个后端版本还没把待复核标记放进总览，筛选暂不可用',
         // 业务简介：G2 判品类时也读这段文字，不只是给人看的补充说明。
         briefTitle: '业务简介',
-        briefMissing: '尚未采集，可用「一键补全」补上',
+        briefMissing: '尚未采集。点「一键补全」产提示词补上',
         briefByAgent: '由 Agent 补写',
         briefSourceAbout: '官网关于页',
         briefSourceMeta: '网页描述标签',
@@ -448,21 +448,79 @@ window.__ModuleLoader__.load({
         briefSourceBlock: '首页正文',
         briefSourceAgent: 'Agent 补写',
         briefSourceUnknown: '未知',
-        // 一键补全走后台任务：进度按家数报，一家失败不中断整批。
-        enrichQueued: '补全任务已提交，排队中',
-        enrichRunning: '正在补全 {done}/{total}',
-        enrichDone: '补全完成',
-        enrichFailed: '补全失败',
-        enrichCountOk: '成功 {n} 家',
-        enrichCountFailed: '失败 {n} 家',
-        enrichCountSkipped: '跳过 {n} 家',
-        enrichShowList: '查看明细（{n}）',
-        enrichHideList: '收起明细',
-        enrichRowFailed: '失败',
-        enrichRowSkipped: '跳过',
-        enrichClose: '关闭补全进度',
-        enrichPollError: '读取补全进度失败',
-        enrichSubmitFailed: '补全任务没有返回任务号',
+        // 批次与会话：一个批次一条会话，切批次跟着切会话。
+        newBatch: '新建批次',
+        newBatchHint: '建一个批次，同时开一条新会话并把它绑到该批次',
+        sessBoundK: '会话',
+        sessUnbound: '未绑定会话',
+        sessOpen: '打开',
+        sessOpenHint: '切换界面到这条会话，然后回到本面板',
+        sessBrief: '作业说明',
+        sessBriefHint: '查看这条会话开局的系统提示内容',
+        sessUnbind: '解绑',
+        sessUnbindHint: '解除本批次与这条会话的绑定',
+        sessBindCurrent: '绑定到当前会话',
+        sessBindCurrentHint: '把当前正在用的会话绑到本批次',
+        sessBound: '已把当前会话绑到本批次',
+        sessUnboundDone: '已解绑。以后切到本批次不再跳会话',
+        sessNoCurrent: '当前没有打开的会话，先切到一条会话再绑定',
+        sessNoService: '宿主没有提供会话服务，绑定与切会话不可用',
+        // 新建批次弹窗
+        dlgCreateTitle: '新建批次',
+        dlgCreateSub: '一个批次一条会话。创建后自动开一条空白会话，把作业说明写好并绑定到这个批次。',
+        dlgClose: '关闭',
+        fldName: '批次名称',
+        fldNameAuto: '自动由下方国家、产品线、时间窗拼出，也可手改',
+        fldNameManual: '已手改，下方国家与时间窗变化不再改名',
+        fldNameReset: '恢复自动命名',
+        fldLine: '产品线',
+        fldLineFixed: '（当前产品线，不可在此处切换）',
+        fldCountry: '国家',
+        fldHs: 'HS 编码',
+        fldHsHint: '多个编码用逗号隔开，8 位。',
+        fldWindow: '时间窗',
+        winWait: '已选起点 {from}，再点一个月份定终点',
+        winHint: '点一个月份定起点，再点一个月份定终点；也可用左侧快捷区间',
+        quickThisMonth: '本月',
+        quickYtd: '今年至今',
+        quickM6: '最近六个月',
+        quickY1: '最近1年',
+        quickY2: '最近2年',
+        quickY3: '最近3年',
+        pickPrevYear: '上一年',
+        pickNextYear: '下一年',
+        createFoot: '创建后不再询问，直接进入新会话',
+        createCancel: '取消',
+        createOk: '创建并新开会话',
+        created: '已创建 {id}。作业提示词已写进新会话草稿框，去会话里点发送',
+        createdUnbound: '已创建 {id}，但没能新开会话，该批次处于未绑定状态',
+        createFailed: '新建批次失败',
+        // 作业说明与提示词弹窗
+        dlgBriefTitle: '新会话开局看到的作业说明',
+        dlgBriefSub: '这是系统提示里的内容，不是发给模型的一次性消息。绑定之后，这条会话每一轮都带着它。',
+        briefUnbound: '本批次未绑定会话，这段文字目前不会进入任何会话。',
+        briefLoading: '正在读取作业说明…',
+        briefFoot: '篇幅约一屏，不挤占作业指令',
+        briefFailed: '读取作业说明失败',
+        dlgPromptTitle: '{act} · 生成提示词',
+        dlgPromptSub: '按钮不直接跑任务：把提示词写进该批次会话的草稿框，你点发送后由 Agent 执行，结果写回插件。',
+        promptToBound: '写入会话 {sid} 的草稿框',
+        promptToCurrent: '本批次未绑定会话，写入当前会话的草稿框',
+        promptAppend: '方式：追加，不覆盖已有草稿',
+        promptCopy: '复制',
+        promptCopied: '已复制提示词',
+        promptWrite: '写入会话草稿',
+        promptWrote: '已写入会话草稿（{sid}）。去会话里点发送，Agent 会按提示词执行',
+        promptWriteFailed: '写草稿失败',
+        promptNoSession: '本批次未绑定会话，当前也没有打开的会话，无处可写',
+        sessCurrent: '当前会话',
+        createNoCountry: '国家没填，先填国家再创建',
+        actEnrich: '一键补全',
+        actDevelop: '一键开发',
+        actStatus: '更新状态',
+        actEnrichSub: '官网收割 + 环球搜收割，只写采购与决策职能',
+        actDevelopSub: '写业务简介、定域名、判生产属性，再重跑打分',
+        actStatusSub: '把开发状态改成 {label}',
       },
       en: {
         nav: 'Trade lead',
@@ -819,13 +877,13 @@ window.__ModuleLoader__.load({
         leadSendTimeline: 'Sends and replies',
         leadNoStageLog: 'No stage history yet',
         leadNoTouch: 'No outreach yet. Once sent, each mail shows time, recipient, delivery and reply here.',
-        leadNoContacts: 'No contact yet. Run the site and global search harvest to fill them.',
+        leadNoContacts: 'No contact yet. Use "Enrich" to write a prompt into the conversation and run the site and global search harvest.',
         leadEmailOnly: '(mailbox only, no name)',
         leadStrengthStrong: 'traceable',
         leadStrengthWeak: 'not traceable',
         leadActDevelop: 'Develop',
         leadActEnrich: 'Enrich',
-        leadActPending: 'Not wired yet',
+        leadActPending: 'Writes a task prompt into the batch conversation draft',
         leadActEnrichHint: 'Per account: domain check, site harvest, QHS harvest, email verify, production check; rescores when done',
         leadSelectAll: 'Select all',
         leadSelectRow: 'Select {name}',
@@ -862,7 +920,7 @@ window.__ModuleLoader__.load({
         domainReviewHint: 'Only accounts without a confirmed domain whose machine verdict needs a human',
         domainReviewUnavailable: 'This backend version does not publish the review flag; filter unavailable',
         briefTitle: 'Business profile',
-        briefMissing: 'Not collected yet; use "Enrich all" to fill it',
+        briefMissing: 'Not collected yet. Use "Enrich all" to write a prompt and fill it',
         briefByAgent: 'Written by agent',
         briefSourceAbout: 'Site about section',
         briefSourceMeta: 'Meta description',
@@ -870,20 +928,76 @@ window.__ModuleLoader__.load({
         briefSourceBlock: 'Home page body',
         briefSourceAgent: 'Written by agent',
         briefSourceUnknown: 'Unknown',
-        enrichQueued: 'Enrich job submitted, queued',
-        enrichRunning: 'Enriching {done}/{total}',
-        enrichDone: 'Enrich finished',
-        enrichFailed: 'Enrich failed',
-        enrichCountOk: '{n} succeeded',
-        enrichCountFailed: '{n} failed',
-        enrichCountSkipped: '{n} skipped',
-        enrichShowList: 'Details ({n})',
-        enrichHideList: 'Hide details',
-        enrichRowFailed: 'failed',
-        enrichRowSkipped: 'skipped',
-        enrichClose: 'Close enrich progress',
-        enrichPollError: 'Failed to read enrich progress',
-        enrichSubmitFailed: 'Enrich job returned no job id',
+        newBatch: 'New batch',
+        newBatchHint: 'Create a batch, open a new conversation, and bind it to that batch',
+        sessBoundK: 'Session',
+        sessUnbound: 'No session bound',
+        sessOpen: 'Open',
+        sessOpenHint: 'Switch the interface to this session, then come back to this panel',
+        sessBrief: 'Brief',
+        sessBriefHint: 'Read the system-prompt text this conversation starts with',
+        sessUnbind: 'Unbind',
+        sessUnbindHint: 'Remove the binding between this batch and its session',
+        sessBindCurrent: 'Bind current session',
+        sessBindCurrentHint: 'Bind the conversation currently open to this batch',
+        sessBound: 'Current session bound to this batch',
+        sessUnboundDone: 'Unbound. Switching to this batch no longer changes the conversation',
+        sessNoCurrent: 'No conversation is open; switch to one before binding',
+        sessNoService: 'The host exposes no session service; binding and switching are unavailable',
+        dlgCreateTitle: 'New batch',
+        dlgCreateSub: 'One batch, one conversation. Creating opens a blank conversation, binds it to the batch, and prepares the brief.',
+        dlgClose: 'Close',
+        fldName: 'Batch name',
+        fldNameAuto: 'Built from the country, product line and window below; editable',
+        fldNameManual: 'Edited by hand; country and window changes no longer rename it',
+        fldNameReset: 'Back to automatic naming',
+        fldLine: 'Product line',
+        fldLineFixed: ' (current product line; not switchable here)',
+        fldCountry: 'Country',
+        fldHs: 'HS codes',
+        fldHsHint: 'Comma separated, 8 digits each.',
+        fldWindow: 'Window',
+        winWait: 'Start {from} chosen; pick another month for the end',
+        winHint: 'Pick one month for the start and another for the end; or use a preset on the left',
+        quickThisMonth: 'This month',
+        quickYtd: 'Year to date',
+        quickM6: 'Last 6 months',
+        quickY1: 'Last year',
+        quickY2: 'Last 2 years',
+        quickY3: 'Last 3 years',
+        pickPrevYear: 'Previous year',
+        pickNextYear: 'Next year',
+        createFoot: 'Creates and opens the conversation at once',
+        createCancel: 'Cancel',
+        createOk: 'Create and open conversation',
+        created: 'Created {id}. The task prompt is in the new conversation draft; send it there',
+        createdUnbound: 'Created {id}, but the conversation could not be opened; the batch stays unbound',
+        createFailed: 'Failed to create the batch',
+        dlgBriefTitle: 'Brief a new conversation starts with',
+        dlgBriefSub: 'This text lives in the system prompt, not in a one-off message. Once bound, every turn of that conversation carries it.',
+        briefUnbound: 'This batch has no session; the text below reaches no conversation yet.',
+        briefLoading: 'Reading the brief…',
+        briefFoot: 'About one screen; it does not crowd out the task instructions',
+        briefFailed: 'Failed to read the brief',
+        dlgPromptTitle: '{act} · prompt',
+        dlgPromptSub: 'The button does not run the task: it writes the prompt into the batch conversation draft, and the agent executes it once you send.',
+        promptToBound: 'Written to the draft of session {sid}',
+        promptToCurrent: 'No session bound to this batch; written to the current conversation',
+        promptAppend: 'Appended; existing draft text is kept',
+        promptCopy: 'Copy',
+        promptCopied: 'Prompt copied',
+        promptWrite: 'Write to draft',
+        promptWrote: 'Written to the conversation draft ({sid}). Send it there and the agent will follow it',
+        promptWriteFailed: 'Failed to write the draft',
+        promptNoSession: 'No session bound to this batch and none open, so there is nowhere to write',
+        sessCurrent: 'the current conversation',
+        createNoCountry: 'Country is empty; fill it in before creating',
+        actEnrich: 'Enrich all',
+        actDevelop: 'Develop all',
+        actStatus: 'Change status',
+        actEnrichSub: 'Site harvest plus QHS harvest; purchasing and decision roles only',
+        actDevelopSub: 'Write the profile brief, resolve the domain, judge production, then rescore',
+        actStatusSub: 'Set the development status to {label}',
       },
     }
 
@@ -1155,25 +1269,6 @@ window.__ModuleLoader__.load({
 /* 业务简介正文放大行高：它是一段要读的文字，不是标签。 */
 .tl-lead-brief { font-size:12px; line-height:1.65; white-space:pre-line; }
 .tl-lead-brief-a { display:block; font-size:10px; color:var(--dsw-alias-brand-primary); word-break:break-all; margin-top:2px; }
-/* 批量补全的进度浮条。挂在页签下方而不是抽屉里：补全既能从抽屉点起也能从
-   底部批量条点起，进度要有固定落点，切页签不该把它留在原地看不见。 */
-.tl-enrich { display:flex; align-items:flex-start; gap:10px; margin:0 20px 12px; padding:9px 12px;
-  border:1px solid var(--dsw-alias-border-l2); border-radius:8px; background:var(--dsw-alias-bg-layer-1); font-size:12px; }
-.tl-enrich-main { flex:1; min-width:0; }
-.tl-enrich-h { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-.tl-enrich-dot { width:7px; height:7px; border-radius:50%; background:var(--dsw-alias-brand-primary); animation:tl-pulse 1.1s ease-in-out infinite; }
-.tl-enrich-dot[data-done="true"] { animation:none; background:var(--dsw-alias-state-success-primary); }
-.tl-enrich-bar { height:5px; border-radius:3px; background:var(--dsw-alias-bg-layer-2); overflow:hidden; margin-top:6px; }
-.tl-enrich-bar i { display:block; height:100%; background:var(--dsw-alias-brand-primary); }
-.tl-enrich-toggle { appearance:none; font-family:inherit; font-size:11px; padding:2px 8px; border-radius:5px;
-  border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-secondary); cursor:pointer; }
-.tl-enrich-toggle:hover { color:var(--dsw-alias-label-primary); }
-.tl-enrich-fails { margin-top:6px; }
-.tl-enrich-fail { font-size:11px; color:var(--dsw-alias-label-secondary); padding:3px 0; border-top:1px dashed var(--dsw-alias-border-l1); }
-.tl-enrich-fail b { color:var(--dsw-alias-state-error-primary); font-weight:500; }
-.tl-enrich-x { appearance:none; flex:none; width:22px; height:22px; border:none; border-radius:5px; background:transparent;
-  color:var(--dsw-alias-label-secondary); font-size:15px; line-height:1; cursor:pointer; }
-.tl-enrich-x:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
 .tl-empty { text-align:center; padding:48px 20px; color:var(--dsw-alias-label-secondary); font-size:12px; }
 .tl-empty-t { font-size:13px; color:var(--dsw-alias-label-primary); margin-bottom:6px; }
 .tl-err { padding:16px; border:1px solid var(--dsw-alias-state-error-primary); border-radius:8px; color:var(--dsw-alias-state-error-primary); font-size:12px; }
@@ -1223,6 +1318,69 @@ window.__ModuleLoader__.load({
 .tl-ops-arch { margin-top:18px; border-top:1px solid var(--dsw-alias-border-l1); padding-top:12px; }
 .tl-ops-arch-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px dashed var(--dsw-alias-border-l1); font-size:12px; }
 .tl-ops-arch-row:last-child { border-bottom:none; }
+/* 批次会话条：已绑定时给会话短 id 与三个动作，未绑定时给绑定入口。
+   放在工具条里与批次下拉同一行，切批次和看绑定关系是一件事。 */
+.tl-sess { display:inline-flex; align-items:center; gap:6px; font-size:11px; color:var(--dsw-alias-label-secondary); border:1px solid var(--dsw-alias-border-l1); border-radius:14px; padding:2px 4px 2px 9px; }
+.tl-sess-dot { width:6px; height:6px; border-radius:50%; background:var(--dsw-alias-label-secondary); opacity:.5; }
+.tl-sess[data-bound="true"] { border-color:var(--dsw-alias-border-l2); color:var(--dsw-alias-label-primary); }
+.tl-sess[data-bound="true"] .tl-sess-dot { background:var(--dsw-alias-state-success-primary); opacity:1; }
+.tl-sess-k { color:var(--dsw-alias-label-secondary); }
+.tl-sess-v { font-family:monospace; }
+.tl-sess-btn { appearance:none; font-family:inherit; font-size:11px; padding:1px 7px; border-radius:10px; cursor:pointer; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.tl-sess-btn:hover { background:var(--dsw-alias-bg-layer-2); }
+/* 弹窗外壳复用操作台的遮罩与卡片：同一个面板里两种弹窗长得不一样会让人以为进了别的页面。 */
+.tl-dlg-mask { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:flex-start; justify-content:center; padding:56px 20px 40px; overflow:auto; z-index:60; }
+.tl-dlg { background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1); border-radius:12px; width:100%; max-width:560px; box-shadow:0 8px 28px rgba(0,0,0,.28); }
+.tl-dlg[data-wide="true"] { max-width:720px; }
+.tl-dlg-h { display:flex; align-items:flex-start; gap:10px; padding:16px 20px 0; }
+.tl-dlg-t { font-size:15px; font-weight:600; }
+.tl-dlg-s { font-size:12px; color:var(--dsw-alias-label-secondary); margin-top:3px; line-height:1.6; }
+.tl-dlg-x { margin-left:auto; flex:none; width:26px; height:26px; border:none; background:none; border-radius:6px; cursor:pointer; color:var(--dsw-alias-label-secondary); font-size:16px; line-height:1; }
+.tl-dlg-x:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
+.tl-dlg-b { padding:16px 20px 4px; }
+.tl-dlg-f { display:flex; align-items:center; gap:8px; justify-content:flex-end; padding:12px 20px 16px; }
+.tl-dlg-f .tl-left { margin-right:auto; font-size:12px; color:var(--dsw-alias-label-secondary); }
+.tl-dlg-btn { appearance:none; font-family:inherit; font-size:12px; padding:5px 14px; border-radius:6px; cursor:pointer; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.tl-dlg-btn:hover { background:var(--dsw-alias-bg-layer-2); }
+.tl-dlg-btn[disabled] { opacity:.45; cursor:not-allowed; }
+.tl-dlg-btn[data-primary="true"] { border-color:var(--dsw-alias-brand-primary); background:var(--dsw-alias-brand-primary); color:#fff; }
+.tl-dlg-btn[data-primary="true"]:hover { filter:brightness(1.06); }
+.tl-field { display:flex; flex-direction:column; gap:4px; margin-bottom:12px; min-width:0; }
+.tl-field > label { font-size:11px; color:var(--dsw-alias-label-secondary); }
+.tl-field input { font-family:inherit; font-size:12px; padding:5px 8px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.tl-field input:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:1px; }
+.tl-row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.tl-fixed-val { font-size:12px; padding:5px 8px; border-radius:6px; border:1px dashed var(--dsw-alias-border-l1); color:var(--dsw-alias-label-secondary); }
+.tl-tip { font-size:10px; color:var(--dsw-alias-label-secondary); line-height:1.5; }
+/* 时间窗两个框：起点等第二次点击时用虚线，终点是当前值用实线，读的人一眼知道在等哪一步。 */
+.tl-range-row { display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+.tl-range-box { font-family:monospace; font-size:12px; padding:5px 10px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2); }
+.tl-range-box[data-wait="true"] { border-style:dashed; color:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
+.tl-range-box[data-cur="true"] { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); }
+.tl-range-sep { font-size:11px; color:var(--dsw-alias-label-secondary); }
+/* 月份点选：左列快捷区间，右侧两年各十二个月，选中的深色、区间的浅色。 */
+.tl-picker { display:flex; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; overflow:hidden; margin-top:6px; }
+.tl-quick { flex:none; width:104px; background:var(--dsw-alias-bg-layer-1); border-right:1px solid var(--dsw-alias-border-l1); padding:6px 0; }
+.tl-quick button { display:block; width:100%; text-align:left; border:none; background:none; font-family:inherit; font-size:11px; padding:4px 10px; cursor:pointer; color:var(--dsw-alias-label-primary); }
+.tl-quick button:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-brand-primary); }
+.tl-picker-cols { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:8px 10px; flex:1 1 auto; min-width:0; }
+.tl-picker-col { min-width:0; }
+.tl-picker-h { display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:11px; color:var(--dsw-alias-label-secondary); margin-bottom:5px; }
+.tl-picker-h button { appearance:none; border:none; background:none; cursor:pointer; font-size:13px; line-height:1; padding:0 4px; color:var(--dsw-alias-label-secondary); }
+.tl-picker-h button:hover { color:var(--dsw-alias-brand-primary); }
+.tl-months { display:grid; grid-template-columns:repeat(4,1fr); gap:3px; }
+.tl-months button { appearance:none; font-family:inherit; font-size:11px; padding:4px 0; border-radius:4px; cursor:pointer; border:1px solid transparent; background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.tl-months button:hover { border-color:var(--dsw-alias-border-l2); }
+.tl-months button[data-sel="true"] { background:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); color:#fff; }
+.tl-months button[data-mid="true"] { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-brand-primary); }
+.tl-prompt-meta { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--dsw-alias-label-secondary); margin-bottom:8px; }
+.tl-prompt-meta .tl-ok { color:var(--dsw-alias-state-success-primary); }
+.tl-prompt-box { font-family:monospace; font-size:11px; line-height:1.6; white-space:pre-wrap; word-break:break-word; background:var(--dsw-alias-bg-layer-1); border:1px solid var(--dsw-alias-border-l1); border-radius:8px; padding:10px 12px; max-height:340px; overflow:auto; }
+.tl-brief-box { font-size:12px; line-height:1.7; white-space:pre-wrap; word-break:break-word; background:var(--dsw-alias-bg-layer-1); border:1px solid var(--dsw-alias-border-l1); border-radius:8px; padding:10px 12px; max-height:420px; overflow:auto; }
+/* 轻提示：写完草稿要让用户知道去哪儿发送，但不要拦住他继续操作。 */
+.tl-toast-host { position:fixed; left:50%; bottom:32px; transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; z-index:70; pointer-events:none; }
+.tl-toast { display:flex; align-items:center; gap:8px; background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.22); padding:8px 14px; font-size:12px; max-width:min(560px, 90vw); }
+.tl-toast .tl-tk { color:var(--dsw-alias-state-success-primary); font-weight:700; }
 `
 
     function useStyles() {
@@ -1317,6 +1475,215 @@ window.__ModuleLoader__.load({
         return body
       })
     }
+
+    // ---------- 月份与时间窗 ----------
+
+    // 批次的时间窗按月份存（yyyy-MM），不按日期：海关数据是按月归集的，
+    // 记到日反而让人以为能精确到某一天。
+    const MON_LABEL = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二']
+
+    function ymStr(y, m) { return `${y}-${m < 10 ? `0${m}` : String(m)}` }
+    function ymYear(s) { return Number(String(s).slice(0, 4)) }
+    function ymMon(s) { return Number(String(s).slice(5, 7)) }
+    /** 月份加减。跨年靠总月数算，不要在月字段上直接减，12 月减 5 个月会变成 7 月。 */
+    function ymAdd(s, n) {
+      const m = ymYear(s) * 12 + (ymMon(s) - 1) + n
+      return ymStr(Math.floor(m / 12), (m % 12) + 1)
+    }
+    function ymNow() {
+      const d = new Date()
+      return ymStr(d.getFullYear(), d.getMonth() + 1)
+    }
+
+    // 会话 id 在界面上只露前 8 位：完整 id 太长，放进下拉和气泡里会把行撑开。
+    function shortSid(sid) { return String(sid || '').replace(/^s-/, '').slice(0, 8) }
+
+    /**
+     * 面板动作的提示词。
+     *
+     * 按钮不直接跑任务：它把带账户、批次信息的提示词写进会话草稿框，用户点发送后
+     * 由 Agent 调工具执行。所以这段文字必须写清三件事——用哪个工具、对哪几家、
+     * 做到什么算完成。只写「补全一下」，Agent 只能自己猜范围。
+     *
+     * @param kind - `enrich` 补全联系人，`develop` 深挖（S4）。
+     * @param ids - 账户 id 列表。
+     * @param info - `{ batch, names }`，batch 可为 null（没选具体批次），names 是 id → 公司名。
+     * @returns 可直接发出去的提示词。
+     */
+    function promptText(kind, ids, info) {
+      const batch = info && info.batch ? info.batch : null
+      const names = (info && info.names) || {}
+      const head = batch
+        ? `所属批次 ${batch.id}（${batch.name || ''}，${batch.country || ''}，HS ${(batch.hsCodes || []).join('/') || '未设置'}）。`
+        : ''
+      const list = ids.map((id) => (names[id] ? `- ${id}（${names[id]}）` : `- ${id}`)).join('\n')
+      if (kind === 'status') {
+        // 状态值写英文枚举，括号里给中文：Agent 要的是 trade_lead_set_dev_status 的合法值，
+        // 人看的是中文那一栏，两样都给，谁也不用来回猜。
+        const status = (info && info.status) || 'working'
+        const label = (info && info.statusLabel) || status
+        return [
+          '把下面这些账户的开发状态改掉。',
+          head,
+          '',
+          list,
+          '',
+          `用 trade_lead_set_dev_status 统一改成 ${status}（${label}）。`,
+          '回报：改了几条，有没有失败的。',
+        ].filter((line) => line !== null).join('\n')
+      }
+      if (kind === 'develop') {
+        return [
+          '对下面这些账户推进深挖（S4），并把结果写回插件。',
+          head,
+          '',
+          list,
+          '',
+          '每家做完三件事：用 trade_lead_write_profile_brief 写业务简介；用 trade_lead_research_domain 定域名，证据不够就留在待复核，不要猜；用 trade_lead_verify_production 判生产属性。',
+          '然后按评分卡重跑一次 trade_lead_score。',
+          '',
+          '回报格式：每家一行，写域名、判定依据、以及是否进了 A/B 层。不要罗列工具名。',
+        ].filter((line) => line !== null).join('\n')
+      }
+      return [
+        '用 trade_lead_harvest_site 和 trade_lead_harvest_qhs 补全下面这些账户的联系人。',
+        head,
+        '',
+        list,
+        '',
+        '每家的顺序：先跑官网收割，再跑环球搜，两个都要跑。只写入采购与决策职能的人，技术岗和销售岗不写。',
+        '域名没确认的先用 trade_lead_research_domain 定域名，定不下来就跳过这家并在回报里写明原因。',
+        '',
+        '做完用 trade_lead_contact_quality 逐家回报：确认的决策人是谁、有没有可直接发送的邮箱、还缺什么。',
+      ].filter((line) => line !== null).join('\n')
+    }
+
+    /**
+     * 新建批次后写进新会话草稿的开工提示词。
+     *
+     * 六步顺序与硬规矩由系统提示里的作业说明负责，这里只说「这个批次现在从哪一步开始」，
+     * 不重复一遍规则：重复的规则两处改一处忘一处，模型就按旧的那份走。
+     */
+    function startPrompt(batch) {
+      const hs = (batch.hsCodes || []).join('/') || '未设置'
+      const window = batch.windowFrom || batch.windowTo
+        ? `${batch.windowFrom || '不限'} 至 ${batch.windowTo || '不限'}`
+        : '未设置'
+      return [
+        `批次 ${batch.id}（${batch.name || ''}）已建好：${batch.country || ''}，HS ${hs}，时间窗 ${window}。`,
+        '',
+        '从 S1 采集开始：先用 trade_lead_create_crawl_plan 建采集计划，再用 trade_lead_crawl_status 读下一步该探哪个窗口。',
+        '每个窗口都要先用 trade_lead_record_probe 报出总数与末页，确认没超一万行上限再开始翻页，不要跳过探测。',
+      ].join('\n')
+    }
+
+    /**
+     * 把提示词追加进某条会话的草稿框。
+     *
+     * 这条路径是 DSH 自己的插件在用的（ui-user-questions 的 appendToDraft），
+     * 不是自建通道：retain 拿到引用 → 等它 open 完 → 从 binding 的会话上下文里取
+     * conversation.input，要求追加草稿。释放引用放在 finally，否则会话一直被按住。
+     *
+     * `whenDraftExists: 'append'` 而不是覆盖：草稿框里可能是用户自己写了半截的内容。
+     *
+     * @param sessions - 宿主注入的会话服务。
+     * @param sessionId - 目标会话。
+     * @param prompt - 要追加的文字。
+     * @returns 写入结果的字符串；抛错表示没写成。
+     */
+    async function appendToDraft(sessions, sessionId, prompt) {
+      if (!sessions) throw new Error('no-sessions')
+      if (!sessionId) throw new Error('no-session')
+      const reference = sessions.retain(sessionId, { source: 'controllerOperation' })
+      try {
+        await reference.ready
+        const binding = sessions.binding(sessionId)
+        if (!binding) throw new Error('no-binding')
+        const conversation = binding.ctx && typeof binding.ctx.get === 'function'
+          ? binding.ctx.get('conversation')
+          : undefined
+        if (!conversation || !conversation.input) throw new Error('no-conversation')
+        const result = conversation.input.requestDraftInitialization(binding, {
+          prompt,
+          whenDraftExists: 'append',
+        })
+        if (result === 'blocked') throw new Error('blocked')
+        return result
+      } finally {
+        reference.release()
+      }
+    }
+
+    // 上次选中的批次记在本插件名下：新建批次会切走面板再切回来，
+    // 面板重挂载时靠这个键回到刚建的那一个，否则会退回「全部批次」。
+    const LAST_BATCH_KEY = 'dsh-trade-lead:lastBatch'
+
+    function readStoredBatchId() {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return ''
+        return window.localStorage.getItem(LAST_BATCH_KEY) || ''
+      } catch (e) {
+        return ''
+      }
+    }
+
+    function rememberBatchId(batchId) {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return
+        if (batchId) window.localStorage.setItem(LAST_BATCH_KEY, batchId)
+        else window.localStorage.removeItem(LAST_BATCH_KEY)
+      } catch (e) {
+        // 写不进去就只在本次打开期间生效
+      }
+    }
+
+    /**
+     * 新建批次的初始草稿。
+     *
+     * 国家与 HS 留空：预填一个「越南 + 85235111」看着省事，但它会在用户不看这一栏时
+     * 直接建成一个错批次。时间窗预填最近六个月，这是最常用的区间，改起来也只看一眼。
+     */
+    function newBatchDraft() {
+      return {
+        name: '',
+        country: '',
+        hs: '',
+        from: ymAdd(ymNow(), -5),
+        to: ymNow(),
+        anchor: null,
+      }
+    }
+
+    /**
+     * 批次名自动生成：国家 + 产品线 + 时间窗。
+     *
+     * 用户手改过名称就不再跟随（draft.name 非空即视为手改），改回与自动名一致时
+     * 视为回到自动模式。这条规则同时写在输入框的 onChange 里，两处要一致。
+     */
+    function batchAutoName(draft, lineLabel) {
+      const country = String(draft.country || '').trim() || '未填国家'
+      return `${country} ${lineLabel} ${draft.from} 至 ${draft.to}`
+    }
+
+    /**
+     * 取一个宿主服务。
+     *
+     * 切会话、写草稿要的服务都不在 slots 注入里，只能按名字问宿主。名字不认识、
+     * 插件自己的 ctx 还没就绪、或服务由别的插件提供但已卸载，一律返回 undefined，
+     * 调用方据此给提示，不抛错。
+     */
+    function hostService(ctx, name) {
+      if (!ctx || typeof ctx.get !== 'function') return undefined
+      try {
+        return ctx.get(name)
+      } catch (e) {
+        return undefined
+      }
+    }
+
+    // apply 里拿到的客户端 ctx。面板要切会话、切页签，这两个动作都在服务上，
+    // 组件拿不到 ctx，所以在这里存一份。一个插件实例只有一个 ctx。
+    let panelCtx = null
 
     // ---------- 小组件 ----------
 
@@ -2257,10 +2624,6 @@ window.__ModuleLoader__.load({
       const [detailTick, setDetailTick] = useState(0)
       // 勾选集合只存 id：列表刷新后行对象是新的，id 才是稳定的。
       const [picked, setPicked] = useState([])
-      // 改开发状态后要靠它重拉列表与抽屉：写在本地而不是让父组件 bump tick，
-      // 因为改完只有这一屏需要刷新，全页重拉会把评分卡与看板也一起重算。
-      const [localTick, setLocalTick] = useState(0)
-      const [bulkError, setBulkError] = useState(null)
       // 待复核域名筛选。计数直接从列表行里现算，不为筛选另开一条请求：
       // /overview 已经把每个账户的 domainNeedsReview 带出来了。
       const [reviewOnly, setReviewOnly] = useState(false)
@@ -2297,7 +2660,7 @@ window.__ModuleLoader__.load({
             if (!abandoned) setListLoading(false)
           })
         return () => { abandoned = true }
-      }, [batchId, tick, localTick])
+      }, [batchId, tick])
 
       // 选中账户时拉详情和关键人可信度。抽屉关掉就把 detail 清掉，
       // 否则再点开同一个人会先闪一帧上一个人的数据。
@@ -2321,7 +2684,7 @@ window.__ModuleLoader__.load({
             if (!abandoned) setError(e.message)
           })
         return () => { abandoned = true }
-      }, [selectedId, detailTick, tick, localTick])
+      }, [selectedId, detailTick, tick])
 
       const closeDrawer = useCallback(() => {
         setSelectedId(null)
@@ -2367,27 +2730,13 @@ window.__ModuleLoader__.load({
       /**
        * 批量动作的出口。
        *
-       * status（更新客户开发状态）就地发请求，改完只重拉这一屏；
-       * enrich（一键补全）交给 onBulk，由面板层转成后台任务；
-       * develop（一键开发）的后端通道还没开，onBulk 收到后只打一行日志。
-       * 抽屉里的同名按钮与底部浮条走的是同一条路径，只是 ids 一个是单个、
-       * 一个是勾选集合。
+       * 三个动作都交给面板层产提示词，本组件不发请求：改状态也一样，
+       * 界面只把「改哪几家、改成什么」写清楚，由 Agent 调工具去改，
+       * 结果回写后靠父组件的 tick 重拉。抽屉里的同名按钮与底部浮条走同一条路径，
+       * 只是 ids 一个是单个、一个是勾选集合。
        */
       const fireBulk = (action, ids, extra) => {
-        if (action === 'status') {
-          const status = extra && extra.status
-          if (!status || ids.length === 0) return
-          setBulkError(null)
-          postJSON('/dev-status', { accountIds: ids, status })
-            .then(() => {
-              // 改完当场重拉：状态列与抽屉里的下拉都要跟着变。
-              // 不动父组件的 tick，避免把评分卡与看板一起重算。
-              setPicked([])
-              setLocalTick((n) => n + 1)
-            })
-            .catch((e) => setBulkError(e.message))
-          return
-        }
+        if (!ids || ids.length === 0) return
         if (typeof onBulk === 'function') onBulk(action, ids, extra)
       }
 
@@ -2498,8 +2847,6 @@ window.__ModuleLoader__.load({
                     }, t(DEV_STATUS_KEY[row.devStatus] || 'leadDevNew'))))
                 }))),
 
-          bulkError ? h('div', { className: 'tl-err' }, `${t('error')}：${bulkError}`) : null,
-
           pickedLive.length > 0
             ? h('div', { className: 'tl-lead-bulk' },
               h('span', { className: 'tl-lead-bulk-n' },
@@ -2554,8 +2901,8 @@ window.__ModuleLoader__.load({
 
     /**
      * 右侧抽屉。四个页签的数据都来自同一次 /account 请求，切页签不再发请求。
-     * onAction 是「一键开发」「一键补全」的出口：补全已接后端转后台任务，
-     * 开发那一侧还没开通道，点下去只记一行日志。
+     * onAction 是「一键开发」「一键补全」的出口：两者都只产提示词，
+     * 由面板层写进批次会话的草稿框。
      */
     function LeadDrawer({ t, detail, error, tab, channels, onTab, onClose, onRetry, onAction }) {
       const account = detail ? detail.account : null
@@ -2745,8 +3092,9 @@ window.__ModuleLoader__.load({
           kv(t('verdictLabel'), check
             ? t(VERDICT_KEY[check.verdict] || 'productionUnchecked')
             : t('productionUnchecked')),
-          // 开发状态放在概况里就地改：与底部批量条走同一条 fireBulk('status')，
-          // 只是 ids 是单个账户。caption 用 title 显示，不改 kv 的排版。
+          // 开发状态改法：本下拉只产提示词，与底部批量条走同一条 fireBulk('status')，
+          // 只是 ids 是单个账户。改完的实际写回由 Agent 调工具完成，界面靠 tick 重拉。
+          // caption 用 title 显示，不改 kv 的排版。
           kv(t('leadDevStatus'), h('span', { className: 'tl-lead-dev' },
             h('select', {
               className: 'tl-select',
@@ -4145,85 +4493,6 @@ window.__ModuleLoader__.load({
 
     // ---------- 主面板 ----------
 
-    /**
-     * 补全进度浮条。
-     *
-     * 三态各自要说清楚：排队中只有一句话；跑起来要给「已做/总共」与当前这一步，
-     * 因为补全慢，光一个转圈看不出是在动还是卡住；跑完了要分开报成功、失败、
-     * 跳过——跳过是「没官网也没域名，没啥可做」，不是失败，混成一个数字会
-     * 让人以为有一批账户崩了。
-     *
-     * 明细默认收起：二十家里失败两三家是常态，全摊开把页签挤满。
-     */
-    function EnrichBar({ t, job, open, onToggle, onClose }) {
-      const status = job.status || 'queued'
-      const progress = job.progress || null
-      const result = job.result || null
-      const done = status === 'done'
-      const failed = status === 'failed'
-      const list = Array.isArray(result?.results) ? result.results : []
-      // skipped 与 failed 分开数：后端把两者都放在 results 里，ok=false 的
-      // 那些里有一部分是「跳过」，把它们算成失败会让报出的失败数虚高。
-      const failedRows = list.filter((row) => row && row.ok === false && row.skipped !== true)
-      const skippedRows = list.filter((row) => row && row.skipped === true)
-      const doneCount = Number.isFinite(result?.ok) ? result.ok : 0
-      const failedCount = Number.isFinite(result?.failed) ? result.failed : failedRows.length
-      const skippedCount = Number.isFinite(result?.skipped) ? result.skipped : skippedRows.length
-      const total = progress && Number.isFinite(progress.total) ? progress.total : 0
-      const current = progress && Number.isFinite(progress.done) ? progress.done : 0
-      const pct = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0
-      // 明细只列没成的：成的那几家各自跑了四五步，列出来没人看。
-      const detailRows = failedRows.concat(skippedRows)
-
-      let headline
-      if (failed) {
-        headline = `${t('enrichFailed')}${job.error?.message ? `：${job.error.message}` : ''}`
-      } else if (done) {
-        headline = t('enrichDone')
-      } else if (!progress) {
-        headline = t('enrichQueued')
-      } else {
-        const step = progress.step ? ` · ${progress.step}` : ''
-        const who = progress.current ? ` · ${progress.current}` : ''
-        headline = t('enrichRunning')
-          .replace('{done}', String(current))
-          .replace('{total}', String(total)) + who + step
-      }
-
-      return h('div', { className: 'tl-enrich', role: 'status' },
-        h('span', { className: 'tl-enrich-dot', 'data-done': done || failed ? 'true' : 'false' }),
-        h('div', { className: 'tl-enrich-main' },
-          h('div', { className: 'tl-enrich-h' },
-            h('span', null, headline),
-            done
-              ? h('span', { className: 'tl-lead-hint' },
-                `${t('enrichCountOk').replace('{n}', String(doneCount))} · `
-                + `${t('enrichCountFailed').replace('{n}', String(failedCount))} · `
-                + t('enrichCountSkipped').replace('{n}', String(skippedCount)))
-              : null,
-            detailRows.length > 0
-              ? h('button', { className: 'tl-enrich-toggle', onClick: onToggle },
-                open ? t('enrichHideList') : t('enrichShowList').replace('{n}', String(detailRows.length)))
-              : null),
-          done || failed
-            ? null
-            : h('div', { className: 'tl-enrich-bar' }, h('i', { style: { width: `${pct}%` } })),
-          open && detailRows.length > 0
-            ? h('div', { className: 'tl-enrich-fails' }, detailRows.map((row, i) => h('div', {
-              key: `${row.accountId || row.name || 'row'}-${i}`,
-              className: 'tl-enrich-fail',
-            },
-              h('b', null, row.skipped === true ? t('enrichRowSkipped') : t('enrichRowFailed')),
-              ` ${row.name || row.accountId || '—'}`,
-              row.skipped === true
-                ? (row.skipReason ? `：${row.skipReason}` : '')
-                : (row.error ? `：${row.error}` : ''))))
-            : null),
-        // 关闭用带文字的按钮而不是一个 ×：抽屉头上已经有一个 ×，
-        // 两个同样的记号挨着摆，点错就是把进度条收了却以为关了抽屉。
-        h('button', { className: 'tl-enrich-toggle', onClick: onClose }, t('enrichClose')))
-    }
-
     // 会话镜像渲染的是 DSH 自己的会话：局部 slot 里再取一次 conversation.session，
     // 与原生对话是同一份对象，不是另一份需要同步的状态。
     function FixedChatView(viewProps) {
@@ -4265,10 +4534,247 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // ---------- 弹窗 ----------
+
+    /**
+     * 时间窗月份选择器。
+     *
+     * 左列快捷区间，右侧两年各十二格。点一格定起点、再点一格定终点，
+     * 起终点深色、中间浅色，让人看出自己圈的是哪一段而不是两个孤立月份。
+     * 翻年按钮只放在两端：左列往左翻、右列往右翻，中间两列共用一条时间轴。
+     */
+    function MonthPicker({ t, draft, year, onYear, onPickMonth, onPickQuick }) {
+      const quicks = [
+        ['thisMonth', 'quickThisMonth'],
+        ['ytd', 'quickYtd'],
+        ['m6', 'quickM6'],
+        ['y1', 'quickY1'],
+        ['y2', 'quickY2'],
+        ['y3', 'quickY3'],
+      ]
+      return h('div', { className: 'tl-picker' },
+        h('div', { className: 'tl-quick' },
+          quicks.map(([kind, labelKey]) => h('button', {
+            key: kind,
+            type: 'button',
+            onClick: () => onPickQuick(kind),
+          }, t(labelKey)))),
+        h('div', { className: 'tl-picker-cols' },
+          [0, 1].map((k) => {
+            const y = year + k
+            return h('div', { key: y, className: 'tl-picker-col' },
+              h('div', { className: 'tl-picker-h' },
+                k === 0
+                  ? h('button', {
+                    type: 'button',
+                    onClick: () => onYear(-1),
+                    title: t('pickPrevYear'),
+                    'aria-label': t('pickPrevYear'),
+                  }, '‹')
+                  : h('span'),
+                h('span', null, `${y}`),
+                k === 1
+                  ? h('button', {
+                    type: 'button',
+                    onClick: () => onYear(1),
+                    title: t('pickNextYear'),
+                    'aria-label': t('pickNextYear'),
+                  }, '›')
+                  : h('span')),
+              h('div', { className: 'tl-months' },
+                MON_LABEL.map((label, index) => {
+                  const s = ymStr(y, index + 1)
+                  // 区间按字符串比：yyyy-MM 定长补零后字典序与时间序一致。
+                  const sel = s === draft.from || s === draft.to
+                  const mid = !sel && s > draft.from && s < draft.to
+                  return h('button', {
+                    key: s,
+                    type: 'button',
+                    'data-sel': sel ? 'true' : undefined,
+                    'data-mid': mid ? 'true' : undefined,
+                    onClick: () => onPickMonth(s),
+                  }, `${label}月`)
+                })))
+          })))
+    }
+
+    /**
+     * 新建批次弹窗。
+     *
+     * 名称默认自动拼，手改过就不再跟随；改回与自动名一致时视为回到自动。
+     * 国家必填：海关数据按目的国查，国家空着的批次采不出任何东西。
+     */
+    function BatchDialog({ t, draft, onPatch, year, onYear, onPickMonth, onPickQuick, lineLabel, creating, onClose, onSubmit }) {
+      const autoName = batchAutoName(draft, lineLabel)
+      const manual = String(draft.name || '') !== ''
+      return h('div', { className: 'tl-dlg-mask' },
+        h('div', { className: 'tl-dlg' },
+          h('div', { className: 'tl-dlg-h' },
+            h('div', null,
+              h('div', { className: 'tl-dlg-t' }, t('dlgCreateTitle')),
+              h('div', { className: 'tl-dlg-s' }, t('dlgCreateSub'))),
+            h('button', {
+              className: 'tl-dlg-x',
+              type: 'button',
+              onClick: onClose,
+              title: t('dlgClose'),
+              'aria-label': t('dlgClose'),
+            }, '×')),
+          h('div', { className: 'tl-dlg-b' },
+            h('div', { className: 'tl-field' },
+              h('label', null, t('fldName')),
+              h('input', {
+                value: manual ? draft.name : autoName,
+                onChange: (event) => {
+                  const value = event.target.value
+                  // 改回与自动名一致时清空，让名称重新跟随国家与时间窗。
+                  onPatch({ name: value === autoName ? '' : value })
+                },
+              }),
+              h('div', { className: 'tl-tip' }, t(manual ? 'fldNameManual' : 'fldNameAuto')),
+              manual
+                ? h('button', {
+                  className: 'tl-dlg-btn',
+                  type: 'button',
+                  style: { alignSelf: 'flex-start', marginTop: 2 },
+                  onClick: () => onPatch({ name: '' }),
+                }, t('fldNameReset'))
+                : null),
+            h('div', { className: 'tl-row2' },
+              h('div', { className: 'tl-field' },
+                h('label', null, t('fldLine')),
+                h('div', { className: 'tl-fixed-val' }, `${lineLabel}${t('fldLineFixed')}`)),
+              h('div', { className: 'tl-field' },
+                h('label', null, t('fldCountry')),
+                h('input', {
+                  value: draft.country,
+                  onChange: (event) => onPatch({ country: event.target.value }),
+                }))),
+            h('div', { className: 'tl-field' },
+              h('label', null, t('fldHs')),
+              h('input', {
+                value: draft.hs,
+                onChange: (event) => onPatch({ hs: event.target.value }),
+              }),
+              h('div', { className: 'tl-tip' }, t('fldHsHint'))),
+            h('div', { className: 'tl-field' },
+              h('label', null, t('fldWindow')),
+              h('div', { className: 'tl-range-row' },
+                h('div', { className: 'tl-range-box', 'data-wait': draft.anchor ? 'true' : undefined }, draft.from),
+                h('div', { className: 'tl-range-sep' }, '至'),
+                h('div', { className: 'tl-range-box', 'data-cur': draft.anchor ? undefined : 'true' }, draft.to)),
+              h('div', { className: 'tl-tip' },
+                draft.anchor ? t('winWait').replace('{from}', draft.anchor) : t('winHint')),
+              h(MonthPicker, {
+                t, draft, year,
+                onYear, onPickMonth, onPickQuick,
+              }))),
+          h('div', { className: 'tl-dlg-f' },
+            h('span', { className: 'tl-left' }, t('createFoot')),
+            h('button', { className: 'tl-dlg-btn', type: 'button', onClick: onClose }, t('createCancel')),
+            h('button', {
+              className: 'tl-dlg-btn',
+              type: 'button',
+              'data-primary': 'true',
+              disabled: creating,
+              onClick: onSubmit,
+            }, t('createOk')))))
+    }
+
+    /** 作业说明弹窗：只读，正文来自 /brief，界面不另存一份。 */
+    function BriefDialog({ t, text, busy, error, bound, onClose }) {
+      return h('div', { className: 'tl-dlg-mask' },
+        h('div', { className: 'tl-dlg', 'data-wide': 'true' },
+          h('div', { className: 'tl-dlg-h' },
+            h('div', null,
+              h('div', { className: 'tl-dlg-t' }, t('dlgBriefTitle')),
+              h('div', { className: 'tl-dlg-s' }, t('dlgBriefSub'))),
+            h('button', {
+              className: 'tl-dlg-x',
+              type: 'button',
+              onClick: onClose,
+              title: t('dlgClose'),
+              'aria-label': t('dlgClose'),
+            }, '×')),
+          h('div', { className: 'tl-dlg-b' },
+            bound ? null : h('div', { className: 'tl-warn' }, t('briefUnbound')),
+            h('div', { className: 'tl-brief-box' },
+              busy ? t('briefLoading') : (error || text || ''))),
+          h('div', { className: 'tl-dlg-f' },
+            h('span', { className: 'tl-left' }, t('briefFoot')),
+            h('button', {
+              className: 'tl-dlg-btn',
+              type: 'button',
+              'data-primary': 'true',
+              onClick: onClose,
+            }, t('dlgClose')))))
+    }
+
+    /** 提示词弹窗：正文只读，可以复制，也可以直接写进会话草稿框。 */
+    function PromptDialog({ t, kind, body, busy, bound, sid, footText, onCopy, onWrite, onClose }) {
+      const actKey = { enrich: 'actEnrich', develop: 'actDevelop', status: 'actStatus' }[kind] || 'actEnrich'
+      return h('div', { className: 'tl-dlg-mask' },
+        h('div', { className: 'tl-dlg', 'data-wide': 'true' },
+          h('div', { className: 'tl-dlg-h' },
+            h('div', null,
+              h('div', { className: 'tl-dlg-t' }, t('dlgPromptTitle').replace('{act}', t(actKey))),
+              h('div', { className: 'tl-dlg-s' }, t('dlgPromptSub'))),
+            h('button', {
+              className: 'tl-dlg-x',
+              type: 'button',
+              onClick: onClose,
+              title: t('dlgClose'),
+              'aria-label': t('dlgClose'),
+            }, '×')),
+          h('div', { className: 'tl-dlg-b' },
+            h('div', { className: 'tl-prompt-meta' },
+              bound
+                ? h('span', { className: 'tl-ok' }, t('promptToBound').replace('{sid}', sid))
+                : h('span', null, t('promptToCurrent')),
+              h('span', null, t('promptAppend'))),
+            h('div', { className: 'tl-prompt-box' }, body)),
+          h('div', { className: 'tl-dlg-f' },
+            h('span', { className: 'tl-left' }, footText),
+            h('button', { className: 'tl-dlg-btn', type: 'button', onClick: onCopy }, t('promptCopy')),
+            h('button', {
+              className: 'tl-dlg-btn',
+              type: 'button',
+              'data-primary': 'true',
+              disabled: busy,
+              onClick: onWrite,
+            }, t('promptWrite')))))
+    }
+
     function Panel(props) {
       useStyles()
+      // 当前主视图里的会话。宿主把这两个查询做成标准 hook，面板不能自己记一份：
+      // 用户在侧栏切了会话，面板这边看到的必须是同一份状态，否则「绑定到当前会话」
+      // 会绑到一条早已不是当前的会话上。
+      //
+      // 两个 hook 都可能不存在（老版本宿主、渲染测试的假入口），一律先判类型再调，
+      // 拿不到就当空值处理：绑定入口隐藏，切会话退回只切数据。
+      const useSessions = props ? props.useSessions : undefined
+      const currentSessionId = typeof useSessions === 'function'
+        ? useSessions((state) => {
+          const byId = (state && state.byId) || {}
+          return Object.values(byId)
+            .find((s) => s && s.retainedBy && (s.retainedBy.mainView || 0) > 0)?.id
+        }) || ''
+        : ''
+      const useWorkspaces = props ? props.useWorkspaces : undefined
+      // 新会话必须开在一个工作区里。优先当前会话所在的那个，没有就用第一个：
+      // 用户主要是想让会话出现在自己正看的目录下。
+      const workspaceId = typeof useWorkspaces === 'function'
+        ? useWorkspaces((state) => {
+          const items = (state && state.items) || []
+          const hit = items.find((w) => currentSessionId && (w.sessionIds || []).includes(currentSessionId))
+          return (hit || items[0] || {}).workspaceId
+        })
+        : undefined
       const [tab, setTab] = useState('pipeline')
-      const [batchId, setBatchId] = useState('')
+      // 上次选中的批次记在 localStorage：新建批次会切走会话再切回来，
+      // 面板重挂载时靠这个键回到刚建的那一个，否则会退回「全部批次」。
+      const [batchId, setBatchId] = useState(readStoredBatchId)
       const [overview, setOverview] = useState(null)
       const [error, setError] = useState(null)
       const [openAccountId, setOpenAccountId] = useState(null)
@@ -4297,13 +4803,23 @@ window.__ModuleLoader__.load({
       const [autoMs, setAutoMs] = useState(0)
       // 操作台有后台任务在跑或确认框开着时暂停自动刷新，否则定时重拉会打断手上这步
       const [opsBusy, setOpsBusy] = useState(false)
-      // 一键补全的进度。放面板层而不是线索池里：补全从抽屉和底部批量条两处都能
-      // 点起，而且跑完会改分层与列表，进度落在页签外面切页签也不会丢。
-      const [enrichJob, setEnrichJob] = useState(null)
-      const [enrichOpen, setEnrichOpen] = useState(false)
-      // 轮询计时器与连续失败计数放 ref：它们不参与渲染，改了不该引起重渲染。
-      const enrichTimer = useRef(null)
-      const enrichFails = useRef(0)
+      // 新建批次弹窗。草稿整组放一个对象而不是七八个 state：打开时要重置成初值，
+      // 拆开就得逐个 set，漏一个下次打开会带着上次的残留。
+      const [createOpen, setCreateOpen] = useState(false)
+      const [draft, setDraft] = useState(newBatchDraft)
+      const [pickYear, setPickYear] = useState(0)
+      const [creating, setCreating] = useState(false)
+      // 作业说明弹窗：正文从 /brief 取，取的过程要能看到在等
+      const [briefOpen, setBriefOpen] = useState(false)
+      const [briefText, setBriefText] = useState('')
+      const [briefBusy, setBriefBusy] = useState(false)
+      const [briefError, setBriefError] = useState(null)
+      // 提示词弹窗。kind 是动作名，ids 是勾选的账户，status 只在改状态时用。
+      const [promptOpen, setPromptOpen] = useState(null)
+      const [promptBusy, setPromptBusy] = useState(false)
+      // 轻提示：一句话，四秒后自己消失，不挡住继续操作
+      const [toast, setToast] = useState('')
+      const toastTimer = useRef(null)
 
       // renderFactorySlot 由 slot 入口固定拿到。拿不到时不画图标，
       // 免得给一个点了没反应的按钮。
@@ -4362,91 +4878,253 @@ window.__ModuleLoader__.load({
 
       const consumeOpen = useCallback(() => setOpenAccountId(null), [])
 
+      // ---------- 批次、会话与提示词 ----------
+
       /**
-       * 停掉补全轮询。
+       * 轻提示。
        *
-       * 任务在 Host 里照跑，停的只是这边的计时器：重开一次、切走页面、
-       * 或者连续失败到上限时都要调它，否则两个计时器会同时往状态里写。
+       * 新建批次、绑会话、写草稿这些动作要么离开本面板要么没有可见落点，
+       * 得有一句话告诉用户做成了。四秒后自己撤，不拦后续操作。
+       * 先清旧计时器：连点两次时，先弹的那条会按自己的计时把后弹的提前清掉。
        */
-      const stopEnrich = useCallback(() => {
-        if (enrichTimer.current) clearTimeout(enrichTimer.current)
-        enrichTimer.current = null
-        enrichFails.current = 0
+      const say = useCallback((text) => {
+        if (toastTimer.current) clearTimeout(toastTimer.current)
+        setToast(text)
+        toastTimer.current = setTimeout(() => setToast(''), 4200)
+      }, [])
+
+      useEffect(() => () => {
+        if (toastTimer.current) clearTimeout(toastTimer.current)
+      }, [])
+
+      // 当前选中的批次。下拉停在「全部批次」时为 null，会话相关的按钮全不出现：
+      // 没有批次就没有可绑的对象。
+      const selectedBatch = useMemo(() => {
+        const list = (overview && overview.batches) || []
+        return list.find((batch) => batch.id === batchId) || null
+      }, [overview, batchId])
+
+      // 账户 id → 公司名。提示词里带上名字，Agent 回报时能用上，
+      // 用户在弹窗里也一眼看出勾的是哪几家。
+      const accountNames = useMemo(() => {
+        const rows = (overview && overview.dashboard && overview.dashboard.rows) || []
+        const map = {}
+        for (const row of rows) map[row.id] = row.name || ''
+        return map
+      }, [overview])
+
+      /**
+       * 切到一条会话，再切回本面板。
+       *
+       * 顺序不能倒：openSession 内部会把面板切走（它按 reveal 处理，末了一步是
+       * selectPanel(null)），先切面板会被它盖回去。
+       */
+      const openSessionOf = useCallback((sid) => {
+        if (!sid) return
+        const uiWorkspace = hostService(panelCtx, 'uiWorkspace')
+        const layout = hostService(panelCtx, 'layout')
+        if (uiWorkspace && typeof uiWorkspace.openSession === 'function') uiWorkspace.openSession(sid)
+        if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(PANEL_ID)
+      }, [])
+
+      /** 把当前正在用的会话绑到本批次。没有当前会话、宿主没有会话服务，都只提示不报错。 */
+      const bindCurrent = useCallback(() => {
+        if (!batchId) return
+        if (!hostService(panelCtx, 'sessions')) {
+          say(t('sessNoService'))
+          return
+        }
+        if (!currentSessionId) {
+          say(t('sessNoCurrent'))
+          return
+        }
+        postJSON('/batch-bind-session', { batchId, sessionId: currentSessionId })
+          .then(() => {
+            say(t('sessBound'))
+            setTick((n) => n + 1)
+          })
+          .catch((e) => say(e.message))
+      }, [batchId, currentSessionId, t, say])
+
+      const unbindBatch = useCallback(() => {
+        if (!batchId) return
+        postJSON('/batch-unbind-session', { batchId })
+          .then(() => {
+            say(t('sessUnboundDone'))
+            setTick((n) => n + 1)
+          })
+          .catch((e) => say(e.message))
+      }, [batchId, t, say])
+
+      // 作业说明从后端取：内容由 brief.js 一处生成，界面不另存一份，
+      // 否则改了一处另一处还按旧文本展示。
+      const openBrief = useCallback(() => {
+        if (!batchId) return
+        setBriefOpen(true)
+        setBriefBusy(true)
+        setBriefError(null)
+        setBriefText('')
+        get(`/brief?batchId=${encodeURIComponent(batchId)}`)
+          .then((body) => setBriefText(body.text || ''))
+          .catch((e) => setBriefError(`${t('briefFailed')}：${e.message}`))
+          .finally(() => setBriefBusy(false))
+      }, [batchId, t])
+
+      // ---------- 新建批次 ----------
+
+      const openCreate = useCallback(() => {
+        setDraft(newBatchDraft())
+        setPickYear(0)
+        setCreating(false)
+        setCreateOpen(true)
+      }, [])
+
+      const closeCreate = useCallback(() => {
+        setCreateOpen(false)
+        setCreating(false)
+      }, [])
+
+      const setDraftField = useCallback((patch) => {
+        setDraft((cur) => ({ ...cur, ...patch }))
       }, [])
 
       /**
-       * 问一次补全任务的状态。未结束时按 JOB_POLL_MS 再问。
-       *
-       * 单次读失败不算任务失败：任务在 Host 里跑着，网络抖一下不该把界面判成
-       * 出错。连续三次才停，并把原因显示出来。
+       * 点月份定区间：第一次点定起点，第二次点定终点。
+       * 再点更早的月份视为重来，否则会写出 from > to 的倒序窗口。
        */
-      const pollEnrich = useCallback((jobId) => {
-        get(`/jobs?id=${encodeURIComponent(jobId)}`)
-          .then((payload) => {
-            const job = payload.job || null
-            enrichFails.current = 0
-            setEnrichJob(job)
-            if (!job || job.status === 'done' || job.status === 'failed') {
-              stopEnrich()
-              // 补全会改账户数据，跑完要让总览与列表一起重拉。
-              if (job && job.status === 'done') setTick((n) => n + 1)
-              return
-            }
-            enrichTimer.current = setTimeout(() => pollEnrich(jobId), JOB_POLL_MS)
-          })
-          .catch((e) => {
-            enrichFails.current += 1
-            if (enrichFails.current >= 3) {
-              stopEnrich()
-              setEnrichJob({
-                status: 'failed',
-                error: { message: `${t('enrichPollError')}：${e.message}` },
-              })
-              return
-            }
-            enrichTimer.current = setTimeout(() => pollEnrich(jobId), JOB_POLL_MS)
-          })
-      }, [stopEnrich, t])
+      const pickMonth = useCallback((m) => {
+        setDraft((cur) => {
+          if (!cur.anchor) return { ...cur, anchor: m, from: m, to: m }
+          if (m >= cur.anchor) return { ...cur, from: cur.anchor, to: m, anchor: null }
+          return { ...cur, anchor: m, from: m, to: m }
+        })
+      }, [])
+
+      // 快捷区间把年份选择器同步到起点那年，翻月列表时不用再自己翻回去。
+      const pickQuick = useCallback((kind) => {
+        const now = ymNow()
+        let from = now
+        let to = now
+        if (kind === 'ytd') { from = `${ymYear(now)}-01`; to = now }
+        else if (kind === 'm6') { from = ymAdd(now, -5); to = now }
+        else if (kind === 'y1') { from = ymAdd(now, -11); to = now }
+        else if (kind === 'y2') { from = ymAdd(now, -23); to = now }
+        else if (kind === 'y3') { from = ymAdd(now, -35); to = now }
+        setDraft((cur) => ({ ...cur, from, to, anchor: null }))
+        setPickYear(ymYear(from))
+      }, [])
 
       /**
-       * 提交一键补全。
+       * 建批次、开一条空白会话、把会话绑到批次、把开工提示词写进草稿框。
        *
-       * 走后台任务而不是同步接口：一家要跑域名核验、官网收割、邮箱验证四五步，
-       * 二十家就是几分钟，同步等会把请求挂死，也看不到进度。
+       * 四步里前一步失败不该撤销前一步的成果：批次建成了但会话开不出来，
+       * 批次照样留着（只是未绑定），否则用户以为没建，再点一次就是重复批次。
        */
-      const startEnrich = useCallback((ids) => {
-        stopEnrich()
-        setEnrichOpen(false)
-        setEnrichJob({ status: 'queued', progress: null })
-        postJSON('/jobs', { endpoint: '/bulk-enrich', body: { accountIds: ids } })
-          .then((payload) => {
-            const job = payload.job || null
-            if (!job || !job.id) {
-              setEnrichJob({ status: 'failed', error: { message: t('enrichSubmitFailed') } })
-              return
-            }
-            setEnrichJob(job)
-            enrichTimer.current = setTimeout(() => pollEnrich(job.id), JOB_POLL_MS)
-          })
-          .catch((e) => {
-            setEnrichJob({ status: 'failed', error: { message: e.message } })
-          })
-      }, [stopEnrich, pollEnrich, t])
-
-      // 线索池的批量动作出口。「更新状态」在线索池内部就地发请求；一键补全
-      // 到这里转后台任务；一键开发的后端通道还没开，只打日志，不留一个点了
-      // 不响应的按钮。
-      const bulkDispatch = useCallback((action, ids, extra) => {
-        if (action === 'enrich') {
-          if (!ids || ids.length === 0) return
-          startEnrich(ids)
+      const submitCreate = useCallback(() => {
+        if (creating) return
+        const country = String(draft.country || '').trim()
+        if (!country) {
+          say(t('createNoCountry'))
           return
         }
-        console.info('[trade-lead] bulk action not wired yet', action, ids, extra || null)
-      }, [startEnrich])
+        const name = String(draft.name || '').trim() || batchAutoName(draft, lineLabel)
+        setCreating(true)
+        postJSON('/batch', {
+          name,
+          productLine: activeLine || undefined,
+          country,
+          hsCodes: String(draft.hs || '').split(/[,，\s]+/).filter(Boolean),
+          windowFrom: draft.from,
+          windowTo: draft.to,
+        })
+          .then((body) => {
+            const batch = body.batch || {}
+            setCreateOpen(false)
+            setCreating(false)
+            setDraft(newBatchDraft())
+            setPickYear(0)
+            rememberBatchId(batch.id)
+            setBatchId(batch.id)
+            setTick((n) => n + 1)
+            const uiWorkspace = hostService(panelCtx, 'uiWorkspace')
+            if (!uiWorkspace || typeof uiWorkspace.connectWorkspace !== 'function' || !workspaceId) {
+              say(t('createdUnbound').replace('{id}', batch.id))
+              return undefined
+            }
+            return uiWorkspace.connectWorkspace(workspaceId)
+              .then((sid) => {
+                if (!sid) throw new Error('no-session')
+                return postJSON('/batch-bind-session', { batchId: batch.id, sessionId: sid })
+                  .then(() => appendToDraft(hostService(panelCtx, 'sessions'), sid, startPrompt(batch))
+                    // 提示词没写进去不影响绑定：会话还在，用户可以在会话里让 Agent 起头。
+                    .catch(() => undefined)
+                    .then(() => {
+                      openSessionOf(sid)
+                      say(t('created').replace('{id}', batch.id))
+                    }))
+              })
+              .catch(() => say(t('createdUnbound').replace('{id}', batch.id)))
+          })
+          .catch((e) => {
+            setCreating(false)
+            say(`${t('createFailed')}：${e.message}`)
+          })
+      }, [creating, draft, lineLabel, activeLine, workspaceId, openSessionOf, t, say])
 
-      // 关掉面板时停掉轮询，否则计时器会继续往已卸载的组件里写状态。
-      useEffect(() => stopEnrich, [stopEnrich])
+      // ---------- 提示词 ----------
+
+      // 三个批量动作都走这里：不再直连接口，只生成一段提示词。
+      // 谁执行、执行到什么程度由 Agent 按提示词里的工具去办，界面只负责把
+      // 范围与要求写清楚，并把文字放进用户看得见、点得到发送的地方。
+      const bulkDispatch = useCallback((action, ids, extra) => {
+        if (!ids || ids.length === 0) return
+        setPromptOpen({ kind: action, ids, status: extra && extra.status })
+      }, [])
+
+      const promptBody = promptOpen
+        ? promptText(promptOpen.kind, promptOpen.ids, {
+          batch: selectedBatch,
+          names: accountNames,
+          status: promptOpen.status,
+          statusLabel: promptOpen.status
+            ? t(DEV_STATUS_KEY[promptOpen.status] || 'leadDevNew')
+            : '',
+        })
+        : ''
+
+      const copyPrompt = useCallback(() => {
+        const text = promptBody
+        if (!text) return
+        const clip = typeof navigator !== 'undefined' && navigator ? navigator.clipboard : null
+        if (!clip || typeof clip.writeText !== 'function') return
+        clip.writeText(text).then(() => say(t('promptCopied'))).catch(() => undefined)
+      }, [promptBody, t, say])
+
+      // 写入目标：优先本批次绑定的会话，其次当前打开的会话。两个都没有就无处可写，
+      // 提示用户先绑定，不静默丢掉。
+      const promptTarget = (selectedBatch && selectedBatch.sessionId) || currentSessionId || ''
+
+      const writePrompt = useCallback(() => {
+        if (!promptOpen || !promptBody) return
+        if (!promptTarget) {
+          say(t('promptNoSession'))
+          return
+        }
+        const sessions = hostService(panelCtx, 'sessions')
+        if (!sessions) {
+          say(t('sessNoService'))
+          return
+        }
+        setPromptBusy(true)
+        const bound = Boolean(selectedBatch && selectedBatch.sessionId)
+        appendToDraft(sessions, promptTarget, promptBody)
+          .then(() => {
+            say(t('promptWrote').replace('{sid}', bound ? shortSid(promptTarget) : t('sessCurrent')))
+            setPromptOpen(null)
+          })
+          .catch((e) => say(`${t('promptWriteFailed')}：${e.message}`))
+          .finally(() => setPromptBusy(false))
+      }, [promptOpen, promptBody, promptTarget, selectedBatch, t, say])
 
       const tabDoc = {
         pipeline: ['docTitle', 'docSub'],
@@ -4635,7 +5313,15 @@ window.__ModuleLoader__.load({
             h('select', {
               className: 'tl-select',
               value: batchId,
-              onChange: (event) => setBatchId(event.target.value),
+              onChange: (event) => {
+                const next = event.target.value
+                rememberBatchId(next)
+                setBatchId(next)
+                // 切批次跟着切会话：一个批次一条会话，数据与上下文是一件事。
+                // 没绑会话的批次只切数据，不把界面拽到某条不相干的会话上。
+                const hit = (overview?.batches || []).find((batch) => batch.id === next)
+                if (hit && hit.sessionId) openSessionOf(hit.sessionId)
+              },
               'aria-label': t('batch'),
             },
               h('option', { value: '' }, t('allBatches')),
@@ -4644,7 +5330,50 @@ window.__ModuleLoader__.load({
               (overview?.batches || [])
                 .filter((batch) => batch.archived !== true)
                 .map((batch) => h('option', { key: batch.id, value: batch.id },
-                  `${batch.id} · ${batch.name}`))),
+                  `${batch.id} · ${batch.name} · ${batch.sessionId
+                    ? `${t('sessBoundK')} ${shortSid(batch.sessionId)}`
+                    : t('sessUnbound')}`))),
+            h('button', {
+              className: 'tl-btn',
+              onClick: openCreate,
+              title: t('newBatchHint'),
+            }, t('newBatch')),
+            // 会话条只在选了具体批次时出现：没有批次就没有可绑的对象。
+            selectedBatch
+              ? h('span', {
+                className: 'tl-sess',
+                'data-bound': selectedBatch.sessionId ? 'true' : 'false',
+              },
+                h('span', { className: 'tl-sess-dot' }),
+                selectedBatch.sessionId
+                  ? h('span', null,
+                    h('span', { className: 'tl-sess-k' }, `${t('sessBoundK')} `),
+                    h('span', { className: 'tl-sess-v' }, shortSid(selectedBatch.sessionId)))
+                  : h('span', { className: 'tl-sess-k' }, t('sessUnbound')),
+                selectedBatch.sessionId
+                  ? h('button', {
+                    className: 'tl-sess-btn',
+                    onClick: () => openSessionOf(selectedBatch.sessionId),
+                    title: t('sessOpenHint'),
+                  }, t('sessOpen'))
+                  : null,
+                h('button', {
+                  className: 'tl-sess-btn',
+                  onClick: openBrief,
+                  title: t('sessBriefHint'),
+                }, t('sessBrief')),
+                selectedBatch.sessionId
+                  ? h('button', {
+                    className: 'tl-sess-btn',
+                    onClick: unbindBatch,
+                    title: t('sessUnbindHint'),
+                  }, t('sessUnbind'))
+                  : h('button', {
+                    className: 'tl-sess-btn',
+                    onClick: bindCurrent,
+                    title: t('sessBindCurrentHint'),
+                  }, t('sessBindCurrent')))
+              : null,
             h('select', {
               className: 'tl-select',
               value: String(autoMs),
@@ -4684,16 +5413,6 @@ window.__ModuleLoader__.load({
               h('div', { style: { marginTop: 10 } },
                 h('button', { className: 'tl-btn', onClick: () => setTick((n) => n + 1) }, t('retry')))) : null,
 
-            enrichJob
-              ? h(EnrichBar, {
-                t,
-                job: enrichJob,
-                open: enrichOpen,
-                onToggle: () => setEnrichOpen((v) => !v),
-                onClose: () => { stopEnrich(); setEnrichJob(null); setEnrichOpen(false) },
-              })
-              : null,
-
             !error && tab === 'pipeline'
               ? h(PipelineTab, { t, data: overview, onOpenAccount: openAccount }) : null,
             !error && tab === 'score'
@@ -4709,7 +5428,57 @@ window.__ModuleLoader__.load({
                 onChanged: () => setTick((n) => n + 1),
                 onBusyChange: setOpsBusy,
               }) : null)),
-        mirrorColumn)
+        mirrorColumn,
+
+        // 三个弹窗与轻提示挂在根节点最后：遮罩是 fixed，位置与面板布局无关，
+        // 放最后能保证它们盖在镜像栏与抽屉之上。
+        createOpen
+          ? h(BatchDialog, {
+            t,
+            draft,
+            onPatch: setDraftField,
+            year: pickYear || ymYear(draft.from),
+            onYear: (delta) => setPickYear((cur) => (cur || ymYear(draft.from)) + delta),
+            onPickMonth: pickMonth,
+            onPickQuick: pickQuick,
+            lineLabel,
+            creating,
+            onClose: closeCreate,
+            onSubmit: submitCreate,
+          })
+          : null,
+        briefOpen
+          ? h(BriefDialog, {
+            t,
+            text: briefText,
+            busy: briefBusy,
+            error: briefError,
+            bound: Boolean(selectedBatch && selectedBatch.sessionId),
+            onClose: () => setBriefOpen(false),
+          })
+          : null,
+        promptOpen
+          ? h(PromptDialog, {
+            t,
+            kind: promptOpen.kind,
+            body: promptBody,
+            busy: promptBusy,
+            bound: Boolean(selectedBatch && selectedBatch.sessionId),
+            sid: shortSid(promptTarget),
+            footText: promptOpen.kind === 'status'
+              ? t('actStatusSub').replace('{label}', t(DEV_STATUS_KEY[promptOpen.status] || 'leadDevNew'))
+              : t(promptOpen.kind === 'develop' ? 'actDevelopSub' : 'actEnrichSub'),
+            onCopy: copyPrompt,
+            onWrite: writePrompt,
+            onClose: () => setPromptOpen(null),
+          })
+          : null,
+        toast
+          ? h('div', { className: 'tl-toast-host' },
+            h('div', { className: 'tl-toast' },
+              h('span', { className: 'tl-tk' }, '✓'),
+              h('span', null, toast)))
+          : null)
     }
 
     // ---------- 图标 ----------
@@ -4748,6 +5517,8 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots'],
       apply(ctx) {
+        // 面板要切会话、切页签，这两个动作都在宿主服务上，组件内部拿不到 ctx。
+        panelCtx = ctx
         ctx.slots.inject('main', () => ctx.slots.register({
           name: 'main',
           key: PANEL_ID,

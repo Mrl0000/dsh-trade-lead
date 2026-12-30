@@ -5,6 +5,7 @@ import { buildToolDefinitions } from './tools.js'
 import { buildOperations } from './operations.js'
 import { JobRegistry } from './jobs.js'
 import { DEFAULT_SCORING } from './scoring.js'
+import { buildBrief } from './brief.js'
 
 export const name = 'dsh-trade-lead'
 
@@ -187,6 +188,43 @@ export function apply(ctx, rawConfig) {
   }
 
   ctx.logger?.info?.(`trade-lead: 已加载，产品线 ${config.activeProductLine}`)
+
+  // 作业说明注入：每轮组装系统提示时按当前会话反查绑定的批次，拼成一段上下文。
+  //
+  // 用注入而不是硬依赖：systemPrompt 是宿主服务，缺失时（比如跑测试的纯 Node 环境）
+  // 插件其余功能要照常可用，只是没有这段提示。
+  //
+  // 顺序 130 排在子代理委派（120）之后、harness 源码（200）之前：作业说明属于
+  // 本次会话的工作上下文，要贴着工作目录、沙箱这些会话级事实，又不该插到仓库说明中间。
+  // 没绑定批次时返回空串，空文本在宿主那边会被直接跳过，不会给无关会话加噪音。
+  //
+  // 提示组装是同步的，而 store 的读取是异步的，所以反查走内存副本（batchOfSessionSync）。
+  // 这里先把库读进内存，否则第一条消息来的时候 peek() 还是空的，会误判成未绑定。
+  void service.state().catch((error) => {
+    ctx.logger?.warn?.(`trade-lead: 预读 state 失败，作业说明暂不可用：${error.message}`)
+  })
+  ctx.inject(['systemPrompt'], (sub) => {
+    // 注入回调拿到的子 context 一定带 systemPrompt；这里仍然取一次再判空，
+    // 是为了让「宿主没给这个服务」的情形退化成不注入，而不是在 apply 里抛掉整个插件。
+    const prompt = typeof sub.get === 'function' ? sub.get('systemPrompt') : sub.systemPrompt
+    if (!prompt || typeof prompt.context !== 'function') {
+      ctx.logger?.warn?.('trade-lead: 宿主没有 systemPrompt 服务，作业说明不再注入')
+      return
+    }
+    sub.effect(() => prompt.context({
+      name: 'trade-lead:brief',
+      order: 130,
+      // 文本里没有 {{变量}}：批次名和产品线名都可能带花括号，插值会把它们吃掉。
+      interpolate: false,
+      text: ({ session, agent }) => {
+        const sessionId = agent?.session?.id ?? session?.id
+        if (!sessionId) return ''
+        const batch = service.batchOfSessionSync(sessionId)
+        if (!batch) return ''
+        return buildBrief(batch, { config })
+      },
+    }), 'trade-lead: 批次作业说明')
+  })
 
   const handle = async (req, res) => {
     const url = new URL(req.url, 'http://localhost')
@@ -528,6 +566,63 @@ export function apply(ctx, rawConfig) {
           return
         }
         json(res, 200, { ok: true, result: await service.unarchiveBatch(body.batchId) })
+        return
+      }
+
+      // 会话绑定：面板点「绑定到当前会话」时写，Agent 侧也走同一份 service。
+      if (method === 'POST' && path === '/batch-bind-session') {
+        const body = await readBody(req)
+        if (!body.batchId) {
+          json(res, 400, { ok: false, error: '缺少 batchId' })
+          return
+        }
+        if (!body.sessionId) {
+          json(res, 400, { ok: false, error: '缺少 sessionId' })
+          return
+        }
+        json(res, 200, {
+          ok: true,
+          result: await service.bindSessionToBatch(body.batchId, body.sessionId),
+        })
+        return
+      }
+
+      if (method === 'POST' && path === '/batch-unbind-session') {
+        const body = await readBody(req)
+        if (!body.batchId) {
+          json(res, 400, { ok: false, error: '缺少 batchId' })
+          return
+        }
+        json(res, 200, { ok: true, result: await service.unbindSession(body.batchId) })
+        return
+      }
+
+      // 反查：面板要显示「这条会话属于哪个批次」，Agent 也要用它回答「当前在哪个批次」。
+      // 查不到不是错误，回 batch:null，前端据此显示未绑定。
+      if (method === 'GET' && path === '/batch-by-session') {
+        const sessionId = url.searchParams.get('sessionId')
+        if (!sessionId) {
+          json(res, 400, { ok: false, error: '缺少 sessionId' })
+          return
+        }
+        json(res, 200, { ok: true, batch: await service.batchOfSession(sessionId) })
+        return
+      }
+
+      // 作业说明全文：面板的「作业说明」按钮要原样展示模型每轮看到的那段文字，
+      // 所以这里必须复用同一份 buildBrief，不能在客户端另写一遍。
+      if (method === 'GET' && path === '/brief') {
+        const batchId = url.searchParams.get('batchId')
+        if (!batchId) {
+          json(res, 400, { ok: false, error: '缺少 batchId' })
+          return
+        }
+        const batch = await service.batchSummary(batchId)
+        if (!batch) {
+          json(res, 404, { ok: false, error: `批次不存在：${batchId}` })
+          return
+        }
+        json(res, 200, { ok: true, text: buildBrief(batch, { config }) })
         return
       }
 

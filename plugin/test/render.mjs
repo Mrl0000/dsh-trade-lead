@@ -28,7 +28,10 @@ function makeReact() {
     createElement,
     useState(initial) {
       const i = hooks.cursor++
-      if (!(i in hooks.states)) hooks.states[i] = initial
+      // 惰性初始化：真 React 允许传函数，只有首次渲染时才调用它。
+      // 这里必须照做，否则面板里 useState(readStoredBatchId) 拿到的是函数本身，
+      // 批次 id 变成一段函数源码，再拼进请求就把查询打歪了。
+      if (!(i in hooks.states)) hooks.states[i] = typeof initial === 'function' ? initial() : initial
       const setter = (next) => {
         hooks.states[i] = typeof next === 'function' ? next(hooks.states[i]) : next
       }

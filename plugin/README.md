@@ -10,16 +10,19 @@
 |---|---|
 | 流水线看板 | S1–S6 各阶段数量、平均停留天数、停滞数；每条账户的所在阶段、停留天数、画像分、层级、人名/角色邮箱数；指标与目标告警 |
 | 画像评分卡 | A/B/C/D 四池分栏，按画像分排序，可点进账户看逐项得分与依据；多条产品线时按线分组统计 |
-| 线索池 | 左侧账户列表可搜可筛（按联系方式），点行开右侧抽屉。抽屉内按职能标签分区（拍板管钱 / 采购经办 / 技术把关 / 使用部门 / 前台窗口 / 未打标签），另标已确认与待确认的拍板人；每人显示可信度档位与能否发信两个标签、通道全貌（八档通道有哪些、缺哪些、本国标准是哪一档）、其他通道（Viber 等只记录不计分的）；每个邮箱带类型（人名/角色/公司/全收）与验证状态；带证据链与阶段历史。勾选多行可批量改开发状态 |
+| 线索池 | 左侧账户列表可搜可筛（按联系方式），点行开右侧抽屉。抽屉内按职能标签分区（拍板管钱 / 采购经办 / 技术把关 / 使用部门 / 前台窗口 / 未打标签），另标已确认与待确认的拍板人；每人显示可信度档位与能否发信两个标签、通道全貌（八档通道有哪些、缺哪些、本国标准是哪一档）、其他通道（Viber 等只记录不计分的）；每个邮箱带类型（人名/角色/公司/全收）与验证状态；带证据链与阶段历史。勾选多行后底部浮出批量条，三个动作都产提示词并写进批次会话草稿，不直接改数据 |
 | 操作台 | 17 条写操作按 `lib/operations.js` 的清单渲染成表单，分 5 组。导入原始行、从 Excel/CSV 导入、清洗、打分分层、生产属性核验五条走后台任务，卡片上显示任务号与进度 |
 
-顶栏三个下拉：产品线（切换写回 profile 配置，不重打分）、批次筛选（过滤归档批次）、自动刷新间隔（关闭 / 5 / 10 / 30 / 60 秒，操作在跑或确认框开着时挂起）。
+顶栏：产品线只读显示 → 批次下拉（每项标出绑定的会话短号）→ 「新建批次」→ 会话条（打开 / 作业说明 / 解绑，或绑定到当前会话）→ 自动刷新间隔（关闭 / 5 / 10 / 30 / 60 秒，操作在跑或确认框开着时挂起）→ 刷新。
+
+一个批次对应一条会话。切到绑了会话的批次时界面跟到那条会话；会话的系统提示里带该批次的作业说明（id、产品线、国家、HS 码、时间窗、账户数、六步顺序）。「新建批次」一条链路做完五件事：建批次 → 新开会话 → 绑定 → 把作业提示词写进草稿框 → 切过去。
 
 ## 数据模型
 
 四层：`Batch → Account → Contact → Touch`，外加 `StageLog` 记阶段流水。
 
 - **Account** 主键是**公司域名**（无域名时用归一化名称），不是公司名——公司名重复率高。
+- **Batch** 上另存 `sessionId` 与 `sessionBoundAt`：一个批次一条会话，绑定关系挂在批次而不是会话上，因为 DSH 的会话记录不归插件管。
 - **Contact** 用三根独立的轴描述，不用单个「角色」字段：
 
 | 轴 | 字段 | 取值 |
@@ -190,19 +193,21 @@ G3 用**精确到 8 位的白名单**匹配，不用 4 位前缀黑名单。原�
 
 ## Agent 工具
 
-同一套 service 方法同时供面板和 Agent 调用，共 26 个：
+同一套 service 方法同时供面板和 Agent 调用，共 30 个：
 
 | 分组 | 工具 |
 |---|---|
-| 批次 | `trade_lead_create_batch` `trade_lead_import_rows` `trade_lead_import_file` `trade_lead_clean` `trade_lead_score` `trade_lead_dashboard` |
+| 批次 | `trade_lead_create_batch` `trade_lead_import_rows` `trade_lead_import_file` `trade_lead_clean` `trade_lead_score` `trade_lead_dashboard` `trade_lead_bind_session` `trade_lead_batch_brief` |
 | 采集 | `trade_lead_create_crawl_plan` `trade_lead_record_probe` `trade_lead_record_crawl_page` `trade_lead_crawl_status` |
 | 评分 | `trade_lead_product_lines` `trade_lead_tune_scorecard` |
 | 账户 | `trade_lead_account_detail` `trade_lead_advance_stage` `trade_lead_set_dev_status` |
 | 联系人 | `trade_lead_upsert_contact` `trade_lead_contact_quality` `trade_lead_contact_channels` `trade_lead_verify_email` `trade_lead_repair_contact_summary` |
-| 深挖 | `trade_lead_research_domain` `trade_lead_harvest_site` `trade_lead_harvest_qhs` `trade_lead_verify_account_emails` `trade_lead_verify_production` |
+| 深挖 | `trade_lead_research_domain` `trade_lead_harvest_site` `trade_lead_harvest_qhs` `trade_lead_verify_account_emails` `trade_lead_verify_production` `trade_lead_write_profile_brief` `trade_lead_domain_review` |
 | 规则 | `trade_lead_rulebook` |
 
 `trade_lead_repair_contact_summary` 从实际联系人重算每个账户的 `contactSummary`、`tagCoverage`、`hasDecisionMaker`、`tagCount`，并报出哪些账户原来不一致。它只改派生字段，不动联系人、不打分、不移动分层；要反映到分数上再单独跑一次 `trade_lead_score`。
+
+`trade_lead_bind_session` 把批次绑到一条会话，不传 `sessionId` 即解绑。一条会话只服务一个批次，绑到新批次时旧批次自动解开。绑定的会话每轮系统提示里带该批次的作业说明，内容由 `lib/brief.js` 生成，`trade_lead_batch_brief` 读的就是同一份。
 
 不放进 `migrate` 的原因：`migrate` 每次读盘都跑，全库账户逐个重算质量分等于每次调用做一次全量打分。这是一次性修数据，由人决定什么时候跑。
 

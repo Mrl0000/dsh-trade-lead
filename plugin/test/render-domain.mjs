@@ -167,26 +167,7 @@ await service.scoreBatch()
 // ---------- 假后端 ----------
 const calls = []
 // overviewMode='legacy' 用来模拟「后端这版还没把待复核标记放进总览」。
-const ctl = { overviewMode: 'normal', jobPlan: ['done'] }
-const jobCtl = { seq: 0, last: null, polls: new Map() }
-const enrichResult = {
-  total: 3,
-  ok: 1,
-  skipped: 1,
-  failed: 1,
-  summary: { scored: 2, tiers: { A: 0, B: 1, C: 0, D: 1 } },
-  results: [
-    { accountId: 'A00001', name: 'Good One', ok: true, skipped: false, steps: {}, error: '', brief: 'x' },
-    {
-      accountId: 'A00002', name: 'Skip One', ok: false, skipped: true,
-      skipReason: 'site：账户没有官网也没有域名', steps: {}, error: '', brief: '',
-    },
-    {
-      accountId: 'A00003', name: 'Fail One', ok: false, skipped: false,
-      steps: {}, error: '官网收割：所有页面都抓不到：ETIMEDOUT', brief: '',
-    },
-  ],
-}
+const ctl = { overviewMode: 'normal' }
 
 const overviewBody = async () => {
   const dashboard = await service.dashboard()
@@ -222,40 +203,15 @@ globalThis.fetch = async (url, init) => {
     const payload = JSON.parse(init.body)
     const out = await service.confirmDomain(payload.accountId, payload)
     body = { ok: true, ...out }
-  } else if (url.startsWith('/trade-lead/jobs')) {
-    if (method === 'POST') {
-      jobCtl.seq += 1
-      const id = `J${String(jobCtl.seq).padStart(5, '0')}`
-      const payload = JSON.parse(init.body)
-      jobCtl.last = { id, endpoint: payload.endpoint, body: payload.body }
-      body = {
-        ok: true,
-        job: {
-          id, name: payload.endpoint, status: 'queued', createdAt: new Date().toISOString(),
-          startedAt: null, finishedAt: null, durationMs: null, progress: null, result: null, error: null,
-        },
-      }
-    } else if (/[?&]id=/.test(url)) {
-      const id = decodeURIComponent(url.split('id=')[1])
-      const nth = jobCtl.polls.get(id) || 0
-      jobCtl.polls.set(id, nth + 1)
-      const status = ctl.jobPlan[Math.min(nth, ctl.jobPlan.length - 1)]
-      const endpoint = jobCtl.last && jobCtl.last.id === id ? jobCtl.last.endpoint : ''
-      body = {
-        ok: true,
-        job: {
-          id, name: endpoint, status, createdAt: new Date().toISOString(),
-          startedAt: new Date().toISOString(),
-          finishedAt: status === 'done' ? new Date().toISOString() : null,
-          durationMs: status === 'done' ? 1234 : null,
-          progress: status === 'done' ? null : { done: 1, total: 3, current: 'Good One', step: '官网收割' },
-          result: status === 'done' ? enrichResult : null,
-          error: status === 'failed' ? { message: '执行体报错', status: 500 } : null,
-        },
-      }
-    } else {
-      body = { ok: true, jobs: [], running: 0 }
-    }
+  } else if (url.startsWith('/trade-lead/brief')) {
+    const m = /batchId=([^&]*)/.exec(url.split('?')[1] || '')
+    body = { ok: true, text: `作业说明：批次 ${m ? decodeURIComponent(m[1]) : '未知'}` }
+  } else if (url === '/trade-lead/batch-bind-session' && method === 'POST') {
+    const payload = JSON.parse(init.body)
+    body = { ok: true, batch: await service.bindSessionToBatch(payload.batchId, payload.sessionId) }
+  } else if (url === '/trade-lead/batch-unbind-session' && method === 'POST') {
+    const payload = JSON.parse(init.body)
+    body = { ok: true, batch: await service.unbindSession(payload.batchId) }
   } else if (url.startsWith('/trade-lead/channels')) {
     body = { ok: true, ...service.contactChannels() }
   } else if (url.startsWith('/trade-lead/contact-quality')) {
@@ -538,7 +494,7 @@ await test('业务简介：没有简介时整节保留并写明缺失与补的�
   await service.store.mutate((s) => { delete s.accounts[bright.id].profileBrief })
   const html = await settle(6)
   assert.ok(html.includes('业务简介'), '空态时整节不能消失，否则看不出这个字段存在')
-  assert.ok(html.includes('尚未采集，可用「一键补全」补上'), '缺空态文案')
+  assert.ok(html.includes('尚未采集。点「一键补全」产提示词补上'), '缺空态文案')
   await service.store.mutate((s) => {
     s.accounts[bright.id].profileBrief = {
       text: 'Bright Memory assembles SATA solid state drives and memory modules for OEM customers in Vietnam.',
@@ -566,64 +522,59 @@ await test('业务简介：agent 补写的版本要单独标出来', async () =>
 })
 
 // ===========================================================================
-// 四、一键补全与一键开发
+// 四、一键补全与一键开发：产提示词，不直接跑任务
 // ===========================================================================
 
-await test('一键补全：转成后台任务，载荷是 endpoint 加 accountIds', async () => {
+// 弹窗有多个 × 时按类名取，不靠标签：抽屉头上也有一个 ×。
+const dialogClose = () => findAll((n) => n.type === 'button'
+  && String(n.props.className || '') === 'tl-dlg-x')[0] || null
+
+await test('一键补全：不提交后台任务，只弹出一段带工具名的提示词', async () => {
   await gotoPeople()
   await settle()
+  const before = calls.filter((c) => c.url === '/trade-lead/jobs').length
   const submit = findButton('一键补全')
   assert.ok(submit, '缺一键补全按钮，先勾一个账户')
   submit.props.onClick()
-  await settle(6)
-  assert.ok(jobCtl.last, '没有提交任务')
-  assert.equal(jobCtl.last.endpoint, '/bulk-enrich', `endpoint 不对：${jobCtl.last.endpoint}`)
-  assert.deepEqual(jobCtl.last.body, { accountIds: jobCtl.last.body.accountIds }, 'body 只该有 accountIds')
-  assert.ok(Array.isArray(jobCtl.last.body.accountIds) && jobCtl.last.body.accountIds.length > 0)
-})
-
-await test('一键补全：跑完把成功、跳过、失败分开数，明细只列没成的', async () => {
-  // 轮询间隔 600ms，等过一轮再渲染
-  await new Promise((r) => setTimeout(r, 750))
   const html = await settle(6)
-  assert.ok(html.includes('补全完成'), '缺完成文案')
-  assert.ok(html.includes('成功 1 家'), '缺成功计数')
-  assert.ok(html.includes('失败 1 家'), '缺失败计数')
-  assert.ok(html.includes('跳过 1 家'), '跳过没单独数，会被算进失败')
-  // 明细默认收起：先确认收起时连名字都不露，再点开查内容
-  assert.ok(!html.includes('Skip One'), '明细收起时不该把行摊开')
-
-  const opened = await clickLabel('查看明细（2）')
-  // 明细里跳过的与失败的分开写：跳过的写原因，失败的写错误
-  assert.ok(opened.includes('Skip One'), '跳过的账户该出现在明细里')
-  assert.ok(opened.includes('Fail One'), '失败的账户该出现在明细里')
-  assert.ok(opened.includes('账户没有官网也没有域名'), '跳过要附原因')
-  assert.ok(opened.includes('所有页面都抓不到'), '失败要附错误原因')
-  assert.ok(!opened.includes('Good One'), '成功的那家不该列进明细')
-  // 跳过与失败的标记必须不同，否则明细里读不出该去修哪一家
-  assert.ok(opened.includes('跳过 Skip One') || opened.includes('跳过 '), '跳过行缺标记')
-  assert.ok(opened.includes('失败 Fail One') || opened.includes('失败 '), '失败行缺标记')
-
-  const closed = await clickLabel('收起明细')
-  assert.ok(!closed.includes('Skip One'), '收起后明细应消失')
+  assert.equal(calls.filter((c) => c.url === '/trade-lead/jobs').length, before,
+    '一键补全不该再提交后台任务')
+  assert.ok(html.includes('一键补全 · 生成提示词'), '没弹出提示词弹窗')
+  assert.ok(html.includes('trade_lead_harvest_site'), '提示词里没点名官网收割工具')
+  assert.ok(html.includes('trade_lead_harvest_qhs'), '提示词里没点名环球搜工具')
+  assert.ok(html.includes('只写入采购与决策职能'), '提示词没说清只写哪类联系人')
+  assert.ok(html.includes('方式：追加，不覆盖已有草稿'), '没说明写入方式')
 })
 
-await test('一键开发：接口没接就只打日志，不发请求', async () => {
-  const before = calls.length
-  const spy = []
-  const original = console.info
-  console.info = (...args) => spy.push(args.join(' '))
-  try {
-    const button = findButton('一键开发')
-    assert.ok(button, '缺一键开发按钮')
-    button.props.onClick()
-    await settle(4)
-  } finally {
-    console.info = original
+await test('提示词弹窗：没有会话可写时只提示，不报错也不关窗', async () => {
+  const write = findButton('写入会话草稿')
+  assert.ok(write, '缺「写入会话草稿」按钮')
+  write.props.onClick()
+  const html = await settle(4)
+  assert.ok(html.includes('无处可写'), '没有会话时应提示无处可写')
+  assert.ok(html.includes('一键补全 · 生成提示词'), '写失败不该把弹窗关掉')
+  const close = dialogClose()
+  assert.ok(close, '弹窗缺关闭按钮')
+  close.props.onClick()
+  await settle(4)
+})
+
+await test('一键开发：同样只产提示词，点名三件要做的事', async () => {
+  const before = calls.filter((c) => c.url === '/trade-lead/jobs').length
+  const button = findButton('一键开发')
+  assert.ok(button, '缺一键开发按钮')
+  button.props.onClick()
+  const html = await settle(6)
+  assert.equal(calls.filter((c) => c.url === '/trade-lead/jobs').length, before,
+    '一键开发不该发任何请求')
+  assert.ok(html.includes('一键开发 · 生成提示词'), '没弹出提示词弹窗')
+  for (const tool of ['trade_lead_write_profile_brief', 'trade_lead_research_domain', 'trade_lead_verify_production']) {
+    assert.ok(html.includes(tool), `提示词里没点名 ${tool}`)
   }
-  assert.equal(calls.length, before, '一键开发不该发任何请求')
-  assert.ok(spy.some((line) => line.includes('bulk action not wired yet')),
-    `一键开发应留下一条日志，实际：${spy.join(' | ')}`)
+  const close = dialogClose()
+  assert.ok(close, '弹窗缺关闭按钮')
+  close.props.onClick()
+  await settle(4)
 })
 
 // ===========================================================================
@@ -631,10 +582,12 @@ await test('一键开发：接口没接就只打日志，不发请求', async ()
 // ===========================================================================
 
 await test('接线：三条路由的路径与后端一致，没有拼错', () => {
-  // 前两条走 get()/postJSON()，路径是字面量；补全那条是 /jobs 的 endpoint 字段
+  // 两条域名路由走 get()/postJSON()，路径是字面量；批量动作改产提示词之后
+  // 不再有 /bulk-enrich 的提交，这里只守仍在用的两条。
   assert.ok(src.includes("'/domain-review'") || src.includes('`/domain-review'), '找不到 /domain-review')
   assert.ok(src.includes("'/confirm-domain'"), '找不到 /confirm-domain')
-  assert.ok(src.includes("endpoint: '/bulk-enrich'"), '找不到 /bulk-enrich 的提交')
+  // 反向断言：按钮改成产提示词之后，客户端不该再自己提交后台补全任务。
+  assert.ok(!src.includes("endpoint: '/bulk-enrich'"), '/bulk-enrich 仍被当成后台任务提交')
   // 后端路由挂 URLSearchParams 读 batchId，前端拼的是 ?batchId=
   assert.match(src, /\/domain-review\$\{query\}/, '域名清单没带 batchId 查询串')
 })

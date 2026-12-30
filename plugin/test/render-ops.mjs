@@ -84,11 +84,19 @@ const makeReact = () => {
       slot.values[i] = record
       return fn
     },
-    useMemo(fn) {
+    // useMemo 也要按依赖重算：只在第一次算会把「总览还没拉回来时算出的空表」
+    // 永久缓存住，测出来的现象（提示词里没带公司名）在真 React 里不会出现。
+    useMemo(fn, deps) {
       const slot = current
       const i = slot.cursor++
-      if (!(i in slot.values)) slot.values[i] = fn()
-      return slot.values[i]
+      const next = deps || []
+      const prev = slot.values[i]
+      if (prev && prev.deps.length === next.length && next.every((d, k) => Object.is(d, prev.deps[k]))) {
+        return prev.value
+      }
+      const record = { deps: next, value: fn() }
+      slot.values[i] = record
+      return record.value
     },
     useRef(v) {
       const slot = current
@@ -858,17 +866,52 @@ await test('抽屉四个页签都能渲染，不崩', async () => {
   await settle()
 })
 
-await test('抽屉顶部有一键开发和一键补全，点了只留接口不报错', async () => {
+// 弹窗有多个 × 时按类名取，不靠标签：抽屉头上也有一个 ×。
+const dialogClose = () => {
+  let hit = null
+  walkWithComponents((node) => {
+    if (!hit && node.type === 'button' && String(node.props.className || '') === 'tl-dlg-x') hit = node
+  })
+  return hit
+}
+
+const promptBox = () => {
+  let hit = null
+  walkWithComponents((node) => {
+    if (!hit && node.type === 'div' && String(node.props.className || '') === 'tl-prompt-box') {
+      hit = (node.children || []).map(String).join('')
+    }
+  })
+  return hit
+}
+
+await test('抽屉顶部的一键开发与一键补全都产提示词，不发请求', async () => {
   rowOf('Aurora Storage').props.onClick()
   html = await settle()
   const develop = findButton('一键开发')
   const enrich = findButton('一键补全')
   assert.ok(develop, '抽屉里没有「一键开发」')
   assert.ok(enrich, '抽屉里没有「一键补全」')
-  // 界面先做出来，后端未接，点击不能抛错
+
+  const before = countJobPosts()
   develop.props.onClick()
-  enrich.props.onClick()
+  html = await settle()
+  assert.equal(countJobPosts(), before, '一键开发不该提交后台任务')
+  assert.ok(html.includes('一键开发 · 生成提示词'), '没弹出提示词弹窗')
+  const developText = promptBox() || ''
+  assert.ok(developText.includes('trade_lead_verify_production'), '提示词里没点名生产属性核验工具')
+  dialogClose().props.onClick()
   await settle()
+
+  enrich.props.onClick()
+  html = await settle()
+  assert.equal(countJobPosts(), before, '一键补全不该提交后台任务')
+  assert.ok(html.includes('一键补全 · 生成提示词'), '没弹出补全的提示词弹窗')
+  const enrichText = promptBox() || ''
+  assert.ok(enrichText.includes('trade_lead_harvest_qhs'), '提示词里没点名环球搜工具')
+  dialogClose().props.onClick()
+  await settle()
+
   findButton('×').props.onClick()
   await settle()
 })
@@ -895,34 +938,44 @@ await test('勾选客户后底部出现批量条，取消勾选后消失', async
   )
   statusPicker.props.onChange({ target: { value: 'working' } })
   html = await settle()
-  assert.ok(html.includes('error') === false, '批量改状态报错了')
-  assert.ok(!html.includes('已选 1 家'), '改完状态没清空勾选')
+  // 改状态也只产提示词：弹窗点名工具与目标值，数据要等 Agent 执行后才变
+  assert.ok(html.includes('更新状态 · 生成提示词'), '改状态没弹出提示词弹窗')
+  const promptBody = promptBox() || ''
+  assert.ok(promptBody.includes('trade_lead_set_dev_status'), '提示词里没点名改状态的工具')
+  assert.ok(promptBody.includes('working'), '提示词里没写目标状态值')
+  assert.ok(html.includes('已选 1 家'), '弹窗还没关，勾选不该被清掉')
+  dialogClose().props.onClick()
+  await settle()
 
-  findInput('选择 Aurora Storage').props.onChange({ target: { checked: true } })
-  html = await settle()
+  // 关闭弹窗不动勾选，这里只取消一次，验批量条跟着消失
+  assert.ok(html.includes('已选 1 家'), '关掉弹窗不该清掉勾选')
   findInput('选择 Aurora Storage').props.onChange({ target: { checked: false } })
   html = await settle()
   assert.ok(!html.includes('已选 1 家'), '取消勾选后批量条还在')
 })
 
-await test('改开发状态后列表的状态列跟着变，勾选自动清空', async () => {
-  // 上一条用例已经把这家改成「跟进中」，这里验列表真的读的是存储值，
-  // 不是写死的常量。
+await test('产提示词不顺手改数据：状态列仍是存储里的原值', async () => {
+  // 上一条用例只产了提示词，没有任何人执行，列表照旧显示待开发。
   html = await settle()
-  assert.ok(html.includes('跟进中'), '改完状态后列表没显示新状态')
-  assert.ok(html.includes('data-dev="working"'), '状态列没按新状态上色')
-  assert.ok(!html.includes('已选 1 家'), '改完状态没清掉勾选')
+  assert.ok(html.includes('data-dev="new"'), '产提示词不该顺手改掉状态列')
+  assert.ok(!html.includes('data-dev="working"'), '状态被就地改掉了')
 
-  // 再改回待开发，确认是双向的，不是一次性覆盖
   const pick = findInput('选择 Aurora Storage')
   pick.props.onChange({ target: { checked: true } })
   html = await settle()
-  barSelect('更新状态').props.onChange({ target: { value: 'new' } })
+  barSelect('更新状态').props.onChange({ target: { value: 'replied' } })
   html = await settle()
-  assert.ok(html.includes('data-dev="new"'), '改回待开发没生效')
+  const body = promptBox() || ''
+  assert.ok(body.includes('replied'), '提示词里没写目标状态值')
+  assert.ok(body.includes('Aurora Storage'), '提示词里没带公司名')
+  dialogClose().props.onClick()
+  html = await settle()
+  assert.ok(html.includes('data-dev="new"'), '关掉弹窗后数据应仍是原值')
+  findInput('选择 Aurora Storage').props.onChange({ target: { checked: false } })
+  await settle()
 })
 
-await test('抽屉概况里有开发状态下拉，改它就是改同一份数据', async () => {
+await test('抽屉概况里有开发状态下拉，改它同样产提示词', async () => {
   rowOf('Aurora Storage').props.onClick()
   html = await settle()
   const picker = barSelect('开发状态')
@@ -933,8 +986,8 @@ await test('抽屉概况里有开发状态下拉，改它就是改同一份数�
 
   picker.props.onChange({ target: { value: 'replied' } })
   html = await settle()
-  // 抽屉与列表读的是同一份 state：抽屉里改完，列表也要变
-  assert.ok(html.includes('data-dev="replied"'), '抽屉里改完列表没跟着变')
+  assert.ok(html.includes('更新状态 · 生成提示词'), '抽屉里改状态没弹出提示词弹窗')
+  dialogClose().props.onClick()
   findButton('×').props.onClick()
   await settle()
 })
