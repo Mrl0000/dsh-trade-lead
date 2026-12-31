@@ -35,7 +35,7 @@ import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
 import { generateDomainCandidates, judgeDomainIdentity, summarizeDomainAttempts } from './research/domain.js'
 import { verifyAddress as verifyAddressNetwork } from './research/mailverify.js'
 import { fetchPage as fetchPageNetwork } from './research/http.js'
-import { extractContacts, extractSerpEmails, extractorReport, parseSerp, rankContactPages, listSameSiteLinks, extractAboutText } from './research/site.js'
+import { extractContacts, extractSerpEmails, extractorReport, parseSerp, rankContactPages, listSameSiteLinks, extractAboutText, isPersonalEmailDomain } from './research/site.js'
 import { judgeProduction, judgeEntityNature, rankProductionPages, ENTITY_NATURES } from './research/production.js'
 import { createQhsClient, mapToContactInputs } from './research/qhs.js'
 import { parseTabularFile } from './importer.js'
@@ -1274,12 +1274,20 @@ export class TradeLeadService {
     }
 
     // 已知邮箱的域名权重最高：这些地址是从真实通信里拿到的，不会骗人。
+    // 但要先剔掉个人邮箱域名。gmail.com、yahoo.com 这类地址是从联系人表里
+    // 收上来的，它们属于写这封信的人，不属于这家公司的官网：拿它当候选，
+    // 抓到的页面是雅虎和谷歌，判定必然不成立，而 basis 会写成「这家公司的站
+    // 抓到了但判定不成立」，读起来像在说这家公司。实测 A00034 松下的四个
+    // 候选全是免费邮箱域，剔掉之后才轮到 panasonic.com。
     const emailDomains = [
       ...Object.values(snapshot.contacts)
         .filter((c) => c.accountId === accountId)
         .flatMap((c) => (c.emails || []).map((e) => String(e.address || '').split('@')[1] || '')),
       ...(Array.isArray(options.emailDomains) ? options.emailDomains : []),
-    ].filter(Boolean)
+    ]
+      .filter(Boolean)
+      .map((domain) => String(domain).trim().toLowerCase())
+      .filter((domain) => domain !== '' && !isPersonalEmailDomain(domain))
 
     let plan
     try {
@@ -1314,7 +1322,15 @@ export class TradeLeadService {
         page = await fetchPage(urls[0], { timeoutMs: options.timeoutMs })
         if (page && page.fetched === false) {
           const retry = await fetchPage(urls[1], { timeoutMs: options.timeoutMs })
-          if (retry && retry.fetched === true) {
+          // 采信标准是「补抓是否比第一次更有信息」，不是「补抓是否成功」。
+          // fetched 的定义是 ok && html.length > 0，403 也是 false，但服务器给了
+          // 响应体，说明域名存在、服务在跑。实测 omron.com 裸域
+          // ENOTFOUND、https://www.omron.com 返回 403 加 208 字符正文，只认
+          // fetched 会把这条记成「域名解析失败」，把「域名不存在」和「拒绝了这个
+          // 请求」混成一件事，而这正是分类要分开的两种。
+          const retryInformative = retry
+            && (retry.fetched === true || Number(retry.status) >= 400)
+          if (retryInformative) {
             page = retry
             usedUrl = urls[1]
           }
@@ -1370,7 +1386,12 @@ export class TradeLeadService {
     // 本轮有没有真的抓到页面。全部候选都抓取失败时不能推翻上一轮的结论：
     // 实测 liteon.com 的裸域是连接重置，www 写法则时通时断，一次网络抖动
     // 就把确认过的域名撤回，等于用噪音覆盖证据。
-    const pageFetched = attempts.some((a) => a.bodyLength > 0)
+    //
+    // 判据是「抓到了能判的页面」，所以两个条件都要：fetched 为真，
+    // 且正文非空。只看正文长度不够，403 的错误页也有正文（实测 omron.com
+    // 的 www 是 403 加 208 字符），把它算成抓到了，就会用一页 Access Denied
+    // 去撤回一个当时真抓到过正文的域名。
+    const pageFetched = attempts.some((a) => a.fetched === true && a.bodyLength > 0)
 
     return this.store.mutate((state) => {
       const target = state.accounts[accountId]

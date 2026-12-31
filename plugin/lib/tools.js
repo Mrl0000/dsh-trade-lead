@@ -982,7 +982,8 @@ export function buildToolDefinitions(service) {
         + 'parked (a domain-for-sale page) and countryMismatch (the page points at a different country). On a '
         + 'failure row basis is no longer one blanket sentence but a summary built by classifying every '
         + 'candidate first and then counting: "3 candidates: 2 connection failures, 1 server rejection (HTTP '
-        + '403)". basisCounts gives those counts per class, with keys dns_failed, network_failed, blocked, '
+        + '403)". basisCounts gives those counts per class, with keys dns_failed (the domain does not exist), '
+        + 'dns_retry (name resolution failed temporarily, worth running again), network_failed, blocked, '
         + 'js_shell, content and other; it is an empty object when the data predates this field. Read only: '
         + 'this tool cannot confirm a domain. Confirming is what grants a domain the authority to enter '
         + 'scoring, so it stays a human action in the panel.',

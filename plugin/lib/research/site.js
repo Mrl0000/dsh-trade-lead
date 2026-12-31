@@ -30,6 +30,42 @@ export const PERSONAL_EMAIL_DOMAINS = new Set([
   'protonmail.com',
 ])
 
+/**
+ * 免费邮箱品牌。与上面那张表的分工：这张表按「域名第一段」比对，
+ * 覆盖同一品牌的其他国别后缀与别名，上面那张表按全名精确比对。
+ *
+ * 为什么需要它：实测 A00034 的候选里有 yahoo.co.in，A00051 的候选里有
+ * yahoo.it、yahoo.fr、rocketmail.com、freemail.hu、virgilio.it、bredband.net、
+ * bluemail.ch。精确比对只能剔掉 gmail.com 这一类，剩下十几条同一性质的地址
+ * 仍然会被当成公司官网去抓。
+ *
+ * 表里的词都取「整段相等」，不做包含匹配：live.com 命中，livein.vn 不命中。
+ * 故意不收 mail、email、web 这类通用词，公司名里太常见。
+ */
+export const FREE_MAIL_BRANDS = new Set([
+  'gmail', 'googlemail', 'yahoo', 'ymail', 'rocketmail',
+  'hotmail', 'outlook', 'msn', 'icloud', 'protonmail', 'aol',
+  'gmx', 'freemail', 'virgilio', 'bluemail', 'bredband', 'tiscali',
+  'libero', 'seznam', 'rediffmail',
+])
+
+/**
+ * 这个域名是不是一个私人邮箱域名，不能当公司官网候选。
+ *
+ * 判据是「域名第一段等于免费邮箱品牌」。yahoo.co.in 的第一段是 yahoo，
+ * 命中；acme-yahoo.com 的第一段是 acme-yahoo，不命中。
+ *
+ * @param {string} domain 已归一化的小写域名
+ * @returns {boolean}
+ */
+export function isPersonalEmailDomain(domain) {
+  const value = String(domain || '').trim().toLowerCase()
+  if (value === '') return false
+  if (PERSONAL_EMAIL_DOMAINS.has(value)) return true
+  const first = value.split('.')[0]
+  return FREE_MAIL_BRANDS.has(first)
+}
+
 /** 联系页正命中词。命中一个加 8 分。越南语词同时列带声调与不带声调两种写法。 */
 export const CONTACT_PATH_HINTS = [
   'contact',

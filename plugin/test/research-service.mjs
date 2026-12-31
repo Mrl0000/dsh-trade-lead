@@ -591,6 +591,175 @@ await test('B7 keptDomain 分支的 basis 不受影响', async () => {
 })
 
 // ---------------------------------------------------------------------------
+// B 组之二：www 补抓要保留 403（34 号文第八节的真跑补修）
+//
+// 采信标准是「补抓是否比第一次更有信息」，不是「补抓是否成功」。
+// 裸域 DNS 不存在但 www 有响应，是「域名存在、只是裸域没记录」，与
+// 「域名不存在」是两件事，分类里必须分得开。
+// ---------------------------------------------------------------------------
+
+await test('B8 裸域解析失败、www 返回 403 时采用 www 的结果', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Omron Vietnam Company Limited' })
+    const calls = []
+    const out = await service.researchDomain(account.id, {
+      maxCandidates: 1,
+      fetchPage: async (url) => {
+        calls.push(url)
+        if (url.startsWith('https://www.')) {
+          // 实测 https://www.omron.com 返回 403、正文 208 字符。
+          return {
+            ok: false, fetched: false, status: 403, url,
+            html: '<html><body>Access Denied</body></html>',
+            title: 'Access Denied', bodyText: 'Access Denied', error: 'HTTP 403',
+          }
+        }
+        return failed('域名解析失败：omron.com（ENOTFOUND）')
+      },
+    })
+    assert.ok(calls.some((url) => url.startsWith('https://www.')), '应重试 www 写法')
+    assert.equal(out.verdict, 'none')
+    const after = (await service.state()).accounts[account.id]
+    const first = after.domainCandidates[0]
+    assert.equal(first.pageStatus, 403, `要记 www 的状态码，实际 ${first.pageStatus}`)
+    assert.equal(first.fetched, false)
+    assert.equal(first.pageError, 'HTTP 403', '不能记成域名解析失败')
+    // 这一类里「域名存在但拒绝」必须单独可读，否则复核的人会去查 DNS。
+    assert.equal(after.domainStatus.basisCounts.dns_failed || 0, 0, '不能归成域名解析失败')
+    assert.ok(after.domainStatus.basisCounts.blocked >= 1, `应归 blocked：${after.domainStatus.basis}`)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B9 www 也只是解析失败时不采用，仍记裸域的错误', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Iscvina Manufacturing Company Limited' })
+    const out = await service.researchDomain(account.id, {
+      maxCandidates: 1,
+      fetchPage: async (url) => {
+        if (url.startsWith('https://www.')) {
+          return failed('域名解析失败：www.iscvina.com（ENOTFOUND）')
+        }
+        return failed('域名解析失败：iscvina.com（ENOTFOUND）')
+      },
+    })
+    assert.equal(out.verdict, 'none')
+    const after = (await service.state()).accounts[account.id]
+    const first = after.domainCandidates[0]
+    assert.equal(first.domain, 'iscvina.com', '两个写法都失败时记录仍挂在候选域名上')
+    assert.equal(first.pageStatus, 0)
+    assert.equal(after.domainStatus.basisCounts.dns_failed, 1)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B10 EAI_AGAIN 走 dns_retry，与 ENOTFOUND 分开计数', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Wistron Infocomm Vietnam Company Limited' })
+    const out = await service.researchDomain(account.id, {
+      maxCandidates: 1,
+      fetchPage: async () => failed('域名解析失败：wistroninfocomm.com（EAI_AGAIN）'),
+    })
+    assert.equal(out.verdict, 'none')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domainStatus.basisCounts.dns_retry, 1)
+    assert.equal(after.domainStatus.basisCounts.dns_failed, undefined)
+    assert.ok(after.domainStatus.basis.includes('临时失败'), `文案要说清是临时的：${after.domainStatus.basis}`)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ---------------------------------------------------------------------------
+// B 组之三：候选域名不取个人邮箱域
+//
+// 联系人表里的 gmail.com、yahoo.co.in 属于写信的人，不属于这家公司。
+// 拿它当候选抓到的页面是雅虎和谷歌，判定必然不成立，而 basis 会读成
+// 「这家公司的站抓到了但判定不成立」。
+// ---------------------------------------------------------------------------
+
+await test('B11 联系人邮箱是免费邮箱时不当候选，公司域照常进', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Panasonic System Networks Vietnam Company Limited' })
+    // A00034 的真实形状：四个联系人邮箱域名全是免费邮箱，另有两个公司域。
+    for (const [name, address] of [
+      ['A', 'a@yahoo.com'],
+      ['B', 'b@yale.edu'],
+      ['C', 'c@gmail.com'],
+      ['D', 'd@yahoo.co.in'],
+      ['E', 'e@us.panasonic.com'],
+      ['F', 'f@my.panasonic.com'],
+    ]) {
+      await service.upsertContact({
+        accountId: account.id, name, title: 'Purchasing', emails: [address], channel: 'official_site',
+      })
+    }
+    const out = await service.researchDomain(account.id, {
+      maxCandidates: 4,
+      fetchPage: async () => failed('网络错误：fetch failed'),
+    })
+    const after = (await service.state()).accounts[account.id]
+    const domains = after.domainCandidates.map((c) => c.domain)
+    for (const bad of ['gmail.com', 'yahoo.com', 'yahoo.co.in']) {
+      assert.equal(domains.includes(bad), false, `${bad} 是私人邮箱，不该当候选：${domains.join(',')}`)
+    }
+    assert.ok(domains.includes('us.panasonic.com'), `公司域要留着：${domains.join(',')}`)
+    // yale.edu 不是免费邮箱，规则不该顺手把它也剔掉。
+    assert.ok(domains.includes('yale.edu'), `只剔免费邮箱：${domains.join(',')}`)
+    assert.equal(out.verdict, 'none')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B12 全部邮箱都是免费邮箱时不剩候选，直接报没有候选', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Lanh Dung Electronics Company Limited' })
+    await service.upsertContact({
+      accountId: account.id, name: 'A', title: 'Purchasing', emails: ['a@gmail.com'], channel: 'official_site',
+    })
+    // 只剩按公司名拼的 tier 5 候选，域名是 lanhdung.com 那三个，不含邮箱域。
+    await service.researchDomain(account.id, {
+      maxCandidates: 4,
+      fetchPage: async () => failed('网络错误：fetch failed'),
+    })
+    const after = (await service.state()).accounts[account.id]
+    const domains = after.domainCandidates.map((c) => c.domain)
+    assert.equal(domains.includes('gmail.com'), false)
+    assert.ok(domains.length > 0, '拼出来的候选要还在')
+    assert.ok(domains.every((d) => !d.includes('gmail')), domains.join(','))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B13 options.emailDomains 里的免费邮箱同样被剔掉', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam Company Limited' })
+    const out = await service.researchDomain(account.id, {
+      maxCandidates: 4,
+      emailDomains: ['hotmail.com', 'acme.com.vn'],
+      fetchPage: async () => failed('网络错误：fetch failed'),
+    })
+    const after = (await service.state()).accounts[account.id]
+    const domains = after.domainCandidates.map((c) => c.domain)
+    assert.equal(domains.includes('hotmail.com'), false, `外部传入的也要剔：${domains.join(',')}`)
+    assert.equal(domains[0], 'acme.com.vn', '公司域仍排第一')
+    assert.equal(out.verdict, 'none')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ---------------------------------------------------------------------------
 // 二、邮箱验证
 // ---------------------------------------------------------------------------
 

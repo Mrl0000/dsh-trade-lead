@@ -560,7 +560,7 @@ test('A1 两个函数都是具名导出', () => {
   assert.equal(typeof summarizeDomainAttempts, 'function')
   assert.deepEqual(
     DOMAIN_ATTEMPT_KINDS,
-    ['dns_failed', 'network_failed', 'blocked', 'js_shell', 'content', 'other'],
+    ['dns_failed', 'dns_retry', 'network_failed', 'blocked', 'js_shell', 'content', 'other'],
     '类名顺序固定，汇总文案按它拼',
   )
 })
@@ -586,6 +586,32 @@ test('A5 状态 0 且错误原文是 DNS 失败判 dns_failed', () => {
     classifyDomainAttempt({ fetched: false, pageStatus: 0, pageError: '域名解析失败：acme.vn（ENOTFOUND）' }),
     'dns_failed',
   )
+})
+
+test('A15 EAI_AGAIN 单列 dns_retry，不与 ENOTFOUND 混为一类', () => {
+  // 两者下一步动作相反：ENOTFOUND 是域名真不存在，该换候选；
+  // EAI_AGAIN 是解析服务器临时答不上来，该重跑一次。
+  // 实测全库 30 个解析失败的候选里 28 个 ENOTFOUND、2 个 EAI_AGAIN
+  // （A00021 的 wistroninfocomm.com、A00057 的 omron.vn）。
+  assert.equal(
+    classifyDomainAttempt({ fetched: false, pageStatus: 0, pageError: '域名解析失败：wistroninfocomm.com（EAI_AGAIN）' }),
+    'dns_retry',
+  )
+  assert.equal(
+    classifyDomainAttempt({ fetched: false, pageStatus: 0, pageError: '域名解析失败：acme.vn（ENOTFOUND）' }),
+    'dns_failed',
+    'ENOTFOUND 仍归 dns_failed',
+  )
+})
+
+test('A16 dns_retry 在汇总里排 dns_failed 之后、连接失败之前', () => {
+  const out = summarizeDomainAttempts([
+    { fetched: false, pageStatus: 0, bodyLength: 0, pageError: '网络错误：fetch failed' },
+    { fetched: false, pageStatus: 0, bodyLength: 0, pageError: '域名解析失败：a.vn（EAI_AGAIN）' },
+    { fetched: false, pageStatus: 0, bodyLength: 0, pageError: '域名解析失败：b.vn（ENOTFOUND）' },
+  ])
+  assert.deepEqual(out.counts, { dns_failed: 1, dns_retry: 1, network_failed: 1 })
+  assert.equal(out.text, '3 个候选：1 个域名解析失败、1 个域名解析临时失败、1 个连接失败')
 })
 
 test('A6 状态 0 且错误原文是网络错误判 network_failed', () => {

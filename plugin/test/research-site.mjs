@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 import {
   EMAIL_BLOCKLIST,
   PERSONAL_EMAIL_DOMAINS,
+  FREE_MAIL_BRANDS,
+  isPersonalEmailDomain,
   CONTACT_PATH_HINTS,
   NEGATIVE_PATH_HINTS,
   COUNTRY_TLD,
@@ -42,6 +44,34 @@ await test('PERSONAL_EMAIL_DOMAINS 是 Set，含 gmail.com 与 yahoo.com', () =>
   assert.ok(PERSONAL_EMAIL_DOMAINS.has('gmail.com'))
   assert.ok(PERSONAL_EMAIL_DOMAINS.has('yahoo.com'))
   assert.equal(PERSONAL_EMAIL_DOMAINS.size, 6)
+})
+
+await test('免费邮箱判定覆盖国别后缀与别名，不误伤公司域', () => {
+  // 精确表只能剔掉 gmail.com 这一类。实测候选里还有 yahoo.co.in、yahoo.it、
+  // yahoo.fr、rocketmail.com、freemail.hu、virgilio.it、bredband.net、bluemail.ch，
+  // 都是同一性质，都得剔。
+  for (const domain of [
+    'gmail.com', 'outlook.com', 'icloud.com', 'protonmail.com',
+    'yahoo.co.in', 'yahoo.it', 'yahoo.fr', 'rocketmail.com',
+    'freemail.hu', 'virgilio.it', 'bredband.net', 'bluemail.ch',
+  ]) {
+    assert.equal(isPersonalEmailDomain(domain), true, `${domain} 应判为私人邮箱`)
+  }
+  // 按整段相等匹配。公司域名里含这些词不算：live.com 是邮箱，livein.vn 不是。
+  for (const domain of [
+    'panasonic.com', 'tetrapak.com', 'maytinhlanhdung.com',
+    'livein.vn', 'acme-yahoo.com', 'gmxsolutions.com', 'yahoo-inc.co.jp',
+  ]) {
+    assert.equal(isPersonalEmailDomain(domain), false, `${domain} 不应判为私人邮箱`)
+  }
+})
+
+await test('免费邮箱判定容忍大小写与空白，空值不抛错', () => {
+  assert.equal(isPersonalEmailDomain('  Gmail.COM '), true)
+  assert.equal(isPersonalEmailDomain(''), false)
+  assert.equal(isPersonalEmailDomain(null), false)
+  assert.equal(isPersonalEmailDomain(undefined), false)
+  assert.ok(FREE_MAIL_BRANDS.has('gmail'))
 })
 
 await test('联系页提示词与后缀白名单结构正确', () => {

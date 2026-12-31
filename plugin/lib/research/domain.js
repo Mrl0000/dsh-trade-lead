@@ -576,11 +576,12 @@ function normaliseWordList(value, fallback) {
 
 /** 类名顺序固定。汇总文案按这个顺序拼，与数量大小无关：顺序固定才能写断言。 */
 export const DOMAIN_ATTEMPT_KINDS = [
-  'dns_failed', 'network_failed', 'blocked', 'js_shell', 'content', 'other',
+  'dns_failed', 'dns_retry', 'network_failed', 'blocked', 'js_shell', 'content', 'other',
 ]
 
 const ATTEMPT_KIND_LABELS = {
   dns_failed: '域名解析失败',
+  dns_retry: '域名解析临时失败',
   network_failed: '连接失败',
   blocked: '服务器拒绝（HTTP 403）',
   js_shell: '返回空壳页（JS 跳转）',
@@ -589,7 +590,7 @@ const ATTEMPT_KIND_LABELS = {
 }
 
 /**
- * 把一条候选域名抓取记录分到六类之一。
+ * 把一条候选域名抓取记录分到七类之一。
  *
  * 判据顺序不能改。全库 12 个 403 候选的正文长度从 16 到 778，全部非空，
  * 若先判「正文非空」，这 12 个会被归成 content，正好把最需要区分的一类吃掉。
@@ -597,7 +598,7 @@ const ATTEMPT_KIND_LABELS = {
  *
  * @param {object} attempt service.js 组装的候选记录，读 fetched / pageStatus /
  *   bodyLength / pageError 四个字段。缺字段不抛错。
- * @returns {'dns_failed'|'network_failed'|'blocked'|'js_shell'|'content'|'other'}
+ * @returns {'dns_failed'|'dns_retry'|'network_failed'|'blocked'|'js_shell'|'content'|'other'}
  */
 export function classifyDomainAttempt(attempt) {
   const item = attempt !== null && typeof attempt === 'object' ? attempt : {}
@@ -612,6 +613,11 @@ export function classifyDomainAttempt(attempt) {
   if (status !== null && status >= 400) return 'blocked'
 
   const error = String(item.pageError || '')
+  // 解析失败再分一层。ENOTFOUND 是域名真不存在，EAI_AGAIN 是解析服务器临时
+  // 答不上来（限流、上游超时），隔一会儿重试就可能通。两者的下一步动作相反：
+  // 前者该换候选域名，后者该重跑一次，所以不能合成一类。
+  // 实测全库 30 个解析失败的候选里 28 个 ENOTFOUND、2 个 EAI_AGAIN。
+  if (error.startsWith('域名解析失败') && error.includes('EAI_AGAIN')) return 'dns_retry'
   if (error.startsWith('域名解析失败')) return 'dns_failed'
   // 状态为 0、null 或整个字段缺失都算这一档：没有任何抓取信息的合理默认是没抓到，
   // 不是「抓到了但不可用」。
