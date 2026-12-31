@@ -22,4 +22,6 @@ _probe/serp/
 
 # 浏览器会话凭据（环球搜 Admin-Token，12 小时有效，不进仓库）
 _probe/qhs-token.txt
+
+# 提交信息草稿（写文件再 git commit -F，避免 PowerShell 管道带 BOM）
 _commitmsg.txt
