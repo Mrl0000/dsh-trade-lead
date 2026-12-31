@@ -1,0 +1,28 @@
+{
+  "capturedAt": "2026-12-31T02:02:51.524Z",
+  "endpoint": "https://g6.globalwits.cn/api/HQS/HQS_CompanyBaseInfo",
+  "body": "type=all, company=<名称>, country='', website=''",
+  "note": "施工前存一份真实回包。aidata 与 site 其余字段此前全项目无原始数据。",
+  "calls": [
+    {
+      "accountId": "A00012",
+      "company": "LANH DUNG ELECTRONICS COMPANY LIMITED",
+      "ok": true,
+      "code": null,
+      "msg": "",
+      "httpStatus": null,
+      "elapsedMs": 1335,
+      "raw": "{\"code\":20000,\"msg\":null,\"data\":{\"status\":\"200\",\"error\":\"00\",\"message\":\"正常访问\",\"www\":\"maytinhlanhdung.com\",\"level\":10,\"name\":{\"original\":\"LANH DUNG ELECTRONICS COMPANY LIMITED\",\"items\":null},\"site\":{\"www\":\"maytinhlanhdung.com\",\"wwwInvalid\":\"\",\"isLogistic\":\"\",\"isImporter\":\"\",\"areaName\":\"Vietnam\",\"areaNameOther\":\"\",\"level\":10,\"title\":\"Home - Máy Tính LD\",\"desc\":\"\",\"mail\":[],\"sns\":null,\"tel\":[\"0917755288||0988366305||0869271168||\"],\"fax\":null,\"logoimg\":\"\",\"bizinfo\":null,\"cnlabel\":\"计算机LD||产品序列号查询||热门产品查询||优惠活动||\"},\"mail\":{\"total\":2,\"items\":[{\"mail\":\"hoangvanlanh2000@yahoo.com\",\"title\":\"Whois maytinhlanhdung.com\",\"desc\":\"Hoang Van Lanh Registrant Contact Email hoangvanlanh2000@yahoo.com\",\"url\":\"https://www.whois.com/whois/maytinhlanhdung.com\",\"level\":\"-7\",\"levelName\":\"高-高\",\"dt_insert\":\"2022/2/23 21:52:58\",\"inv\":\"\",\"isSave\":0},{\"mail\":\"tuanpt@hanoicomputer.com\",\"title\":\"D-Link Retail - Where to Buy Philippines\",\"desc\":\"maytinhlanhdung@gmail.com. Hà Nội computer · Vietnam. 129 + 131 Lê Thanh Nghị - Q.Hai Bà Trưng - Hà Nội. 1900 19031900 1903 · tuanpt@hanoicomputer.com.\",\"url\":\"https://www.dlink.com.ph/where-to-buy/?p=2&amp;category=0&amp;zoom=15&amp;is_mile=0&amp;directory_radius=0&amp;view=list&amp;sort=newest\",\"level\":\"1\",\"levelName\":\"中\",\"dt_insert\":\"2023/2/14 5:42:07\",\"inv\":\"\",\"isSave\":0}]},\"otherworkmail\":{\"total\":0,\"loadcount\":0,\"items\":null},\"posts\":null,\"lkOther\":null,\"gscontacts\":null,\"aidata\":{\"manufactureType\":\"销售类\",\"keys\":\"分销||销售\",\"st_industry\":\"电子产品与网络设备分销\",\"st_intro\":\"该公司是一家位于越南的电子设备公司，主要业务是分销和销售网络设备、计算机及相关配件，并提供产品序列号查询、技术资讯和优惠活动。\",\"st_product\":\"Wi-Fi路由器/Wi-Fi Routers||网络设备/Network Devices||电脑配件/Computer Accessories||产品序列号查询服务/Product Serial Number Lookup Service||技术资讯与新闻/Technical Information and News||优惠活动/Promotional Programs\",\"st_ApplicationCustomer\":\"产品主要应用于网络通信、办公自动化和安防监控等领域。主要客户群体包括企业用户（B2B）、合作伙伴以及对网络设备和电脑有需求的终端消费者。\",\"st_name\":\"CÔNG TY TNHH ĐIỆN MÁY LANH DUNG\",\"st_address\":\"SỐ 58 ĐƯỜNG CHIẾN THẮNG, PHƯỜNG VĂN QUÁN, QUẬN HÀ ĐÔNG, TP HÀ NỘI, VIỆT NAM.\",\"st_founder\":\"2016年\",\"st_country\":\"越南\",\"st_purchase\":\"\",\"st_companySize\":\"\",\"st_certificate\":\"网站上未提及任何国际或行业认证信息。\",\"st_research\":\"\",\"st_marketing\":\"网站内容未明确提及主要出口市场或全球代理网络。公司地址位于越南河内，推断其主要市场为越南本地。\",\"st_customerCase\":\"网站提到了“Hikvision”和“Hik”作为其合作伙伴或所涉及品牌，但未展示具体的客户案例。\",\"st_language\":\"网站主要使用越南语。未发现其他语言版本或专门的国际销售团队介绍。\",\"st_factory\":\"\",\"st_odm\":\"\"},\"officialcontacts\":{\"cnt\":\"4\",\"tels\":\"0917755288||0988366305||0869271168||\",\"wa\":\"\",\"address\":\"SỐ 58 ĐƯỜNG CHIẾN THẮNG, PHƯỜNG VĂN QUÁN, QUẬN HÀ ĐÔNG, TP HÀ NỘI, VIỆT NAM.\",\"persons\":[{\"type\":null,\"st_name\":\"\",\"st_title\":\"\",\"st_mail\":\"dienmaylanhdung@gmail.com\",\"st_mail_inv\":\"\",\"st_phone\":\"\",\"ep1\":\"\",\"ep1_inv\":\"\",\"ep2\":\"\",\"ep2_inv\":\"\",\"lk\":\"\",\"fb\":\"\",\"tw\":\"\",\"isSave\":0},{\"type\":null,\"st_name\":\"\",\"st_title\":\"\",\"st_mail\":\"maytinhlanhdung@gmail.com\",\"st_mail_inv\":\"\",\"st_phone\":\"\",\"ep1\":\"\",\"ep1_inv\":\"\",\"ep2\":\"\",\"ep2_inv\":\"\",\"lk\":\"\",\"fb\":\"\",\"tw\":\"\",\"isSave\":0}]}},\"count\":0,\"type\":null}"
+    },
+    {
+      "accountId": "A00021",
+      "company": "WISTRON INFOCOMM (VIETNAM) CO.,LTD.",
+      "ok": true,
+      "code": null,
+      "msg": "",
+      "httpStatus": null,
+      "elapsedMs": 1722,
+      "raw": "{\"code\":20000,\"msg\":null,\"data\":{\"status\":\"200\",\"error\":\"00\",\"message\":\"正常访问\",\"www\":\"\",\"level\":6,\"name\":{\"original\":\"WISTRON INFOCOMM (VIETNAM) CO.,LTD.\",\"items\":null},\"site\":null,\"mail\":{\"total\":0,\"items\":null},\"otherworkmail\":null,\"posts\":{\"total\":0,\"isLike\":\"Y\",\"lkLoc\":null,\"items\":[{\"id\":\"968279421\",\"cn\":\"Wistron Infocomm (Vietnam) Co., Ltd\",\"title\":\"Supplier Quality Engineer\",\"pn\":\"Sơn Ngọc\",\"locality\":\"Vietnam\",\"industry\":\"\",\"is_nowork\":\"\",\"mail\":\"\",\"similar\":\"\",\"similarValue\":\"\",\"url\":\"***\",\"INV\":\"\",\"order\":\"0\",\"ep1\":\"\",\"ep2\":\"\",\"fb\":\"\",\"tw\":\"\",\"isSave\":0,\"avatar\":\"\",\"startyear\":\"Apr 2024\",\"dept\":\"质量管理部\"}]},\"lkOther\":null,\"gscontacts\":null,\"aidata\":null,\"officialcontacts\":null},\"count\":0,\"type\":null}"
+    }
+  ]
+}
