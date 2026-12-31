@@ -32,7 +32,9 @@ import {
 } from './crawl.js'
 import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
 // S4 采集层。四个模块都是纯函数 + 注入 I/O，这里只做编排与落盘。
-import { generateDomainCandidates, judgeDomainIdentity, summarizeDomainAttempts } from './research/domain.js'
+import {
+  classifyDomainAttempt, generateDomainCandidates, judgeDomainIdentity, summarizeDomainAttempts,
+} from './research/domain.js'
 import { verifyAddress as verifyAddressNetwork } from './research/mailverify.js'
 import { fetchPage as fetchPageNetwork } from './research/http.js'
 import { extractContacts, extractSerpEmails, extractorReport, parseSerp, rankContactPages, listSameSiteLinks, extractAboutText, isPersonalEmailDomain } from './research/site.js'
@@ -1499,16 +1501,53 @@ export class TradeLeadService {
           return !staleStrong
         })
       }
+
+      // 官网不可用的两道判据，理由不同，结果一样：website 已经指不到东西了。
+      //
+      // 一、域名解析失败。ENOTFOUND 是域名注册记录没了，不是网络抖动：本轮 34 号文
+      //     已经把 EAI_AGAIN 单列成 dns_retry，进不到这里。照旧留着，官网收割与
+      //     生产属性核验每轮都会去抓一个不存在的域名，白跑且看不出来。
+      // 二、抓到的页面明说这个域名不归这家公司运营：停放页/待售页，或整站跳到了别的
+      //     注册域名。这两类在身份判定里是硬否定，正文是广告或别人的站，不能当官网。
+      //
+      // 不收 js_shell（抓到 HTML 但正文为空）。那说明页面是 JS 渲染，站点可能真实存在，
+      // 开浏览器能读到，按「不可用」撤掉就把一个可能的真官网丢了。
+      const unusableDomains = new Map()
+      for (const item of attempts) {
+        if (!item || item.verdict !== 'none') continue
+        let why = ''
+        if (classifyDomainAttempt(item) === 'dns_failed') why = '域名不存在'
+        else if (item.signals?.parked === true) why = '页面是域名停放页或待售页'
+        else if (item.signals?.offDomainRedirect === true) why = '页面跳转到了别的注册域名'
+        if (why) unusableDomains.set(normalizeDomain(item.domain), why)
+      }
+
       if (target.website) {
         const websiteDomain = normalizeDomain(target.website)
         // 同一个域名还有别的来源撑腰时保留：环球搜的 site.www 是独立证据。
-        const backed = target.evidence.some((e) => e && e.source
+        // 只认非 official_site 的证据。本模块自己抓这一页留下的 official_site 记录
+        // 不算独立来源，否则每条 likely 写入的官网都能给自己作证，永远撤不掉。
+        const backed = target.evidence.some((e) => e && e.source && e.method !== 'official_site'
           && normalizeDomain(e.source) === websiteDomain)
-        if (staleDomains.has(websiteDomain) && !backed && websiteDomain !== (target.domain || '')) {
+        let websiteReason = ''
+        if (staleDomains.has(websiteDomain)) {
+          websiteReason = '该官网只有一条已撤回的 confirmed 证据支撑，一并清空'
+        } else if (unusableDomains.has(websiteDomain)) {
+          websiteReason = `官网对应的候选本轮判定不可用（${unusableDomains.get(websiteDomain)}），一并清空`
+        }
+        // 等于 domain 的不撤：domain 留着就说明这轮确认了归属，website 跟它同域是对的。
+        if (websiteReason !== '' && !backed && websiteDomain !== (target.domain || '')) {
           droppedWebsite = target.website
           target.website = ''
           target.domainStatus.droppedWebsite = droppedWebsite
-          target.domainStatus.droppedWebsiteReason = '该官网只有一条已撤回的 confirmed 证据支撑，一并清空'
+          target.domainStatus.droppedWebsiteReason = websiteReason
+          // 指着这个官网的 machine 证据同样不成立。weak 的那条是「判 likely 时顺手补
+          // website」，留着等于证据链还在宣称这家的站就是它；生产属性那条更是直接说
+          // 「这家没抓到页面」。两条都撤，只留 import。
+          if (Array.isArray(target.evidence)) {
+            target.evidence = target.evidence.filter((item) => item
+              && !(item.method === 'official_site' && normalizeDomain(item.source) === websiteDomain))
+          }
         }
       }
 
@@ -1645,6 +1684,22 @@ export class TradeLeadService {
         written.domain = true
       }
 
+      // 判否时，指着同一个域名的 website 与 official_site 证据要一并撤。
+      // 少了这一步，人被界面引导着否掉一个域名之后，官网收割与生产属性核验下一轮
+      // 仍然按 website 去抓那个站：A00015 的 wisol.com 是 Afternic 的待售页，
+      // 人判完"不是这家"，页面照样留着，每轮白抓一次，看不出为什么。
+      // domainStatus.byHuman 只挡住 researchDomain，挡不住这两条按 website 跑的路径。
+      let droppedWebsite = ''
+      if (verdict === 'rejected' && domain !== '' && normalizeDomain(target.website) === domain) {
+        const backed = (target.evidence || []).some((item) => item && item.source
+          && item.method !== 'official_site' && normalizeDomain(item.source) === domain)
+        if (!backed) {
+          droppedWebsite = target.website
+          target.website = ''
+          written.website = true
+        }
+      }
+
       target.domainStatus = {
         verdict,
         // 这里记的是「被判定的那个域名」，不是「已入主档的域名」。两者分开存，
@@ -1657,6 +1712,10 @@ export class TradeLeadService {
       if (droppedDomain) {
         target.domainStatus.droppedDomain = droppedDomain
         target.domainStatus.droppedReason = `人工改判为 ${verdict}，撤回此前写入的 domain`
+      }
+      if (droppedWebsite) {
+        target.domainStatus.droppedWebsite = droppedWebsite
+        target.domainStatus.droppedWebsiteReason = `人工改判为 ${verdict}，该官网指向被判否的域名，一并清空`
       }
 
       // 证据只补 confirmed 的：一个被否掉的候选不该在证据链里留下一条「官网」，
@@ -1677,6 +1736,11 @@ export class TradeLeadService {
             claim: 'domain',
           })
         }
+      } else if (verdict === 'rejected' && domain !== '' && Array.isArray(target.evidence)) {
+        // 判否之后，声称这个域名是官网的机器证据已经不成立。留着会让置信度的
+        // domain 一项继续算「已覆盖」，人已经否定的事实在评分里表现为正。
+        target.evidence = target.evidence.filter((item) => item
+          && !(item.method === 'official_site' && normalizeDomain(item.source) === domain))
       }
 
       return {
@@ -1686,6 +1750,7 @@ export class TradeLeadService {
         website: target.website || '',
         verdict,
         droppedDomain,
+        droppedWebsite,
         written,
       }
     })

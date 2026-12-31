@@ -337,6 +337,79 @@ await test('官网另有来源撑腰时，撤域名不清官网', async () => {
   }
 })
 
+await test('website 的域名本轮解析失败时撤回官网，不留给下一轮白抓', async () => {
+  const { service, dir } = await makeService()
+  try {
+    // 真实场景 A00010：website 是上一轮判 likely 时从候选里补进来的，
+    // 之后域名整体注销（A、MX、NS 全 ENOTFOUND），判定改成 none，website 没人管。
+    const account = await seedAccount(service, { name: 'Spring Permanent Computer Joint Stock Company' })
+    // 导入会从 website 反推 domain，这里照真实记录手工摆：domain 空、website 留着、
+    // 上一轮判定是 none。A00010 库里就是这个形状。
+    await service.store.mutate((state) => {
+      const target = state.accounts[account.id]
+      target.domain = ''
+      target.key = ''
+      target.website = 'https://springpermanent.com.vn'
+      target.domainStatus = { verdict: 'none', domain: '', basis: '上一轮', checkedAt: '2026-01-01T00:00:00.000Z' }
+    })
+
+    const out = await service.researchDomain(account.id, {
+      force: true,
+      fetchPage: async (url) => failed(
+        `域名解析失败：${String(url).replace(/^https?:\/\/(www\.)?/i, '').split('/')[0]}（ENOTFOUND）`,
+      ),
+    })
+    assert.equal(out.verdict, 'none')
+    assert.equal(out.droppedWebsite, 'https://springpermanent.com.vn', '要报出被撤回的官网')
+
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.website || '', '', '域名不存在的官网要清空')
+    assert.equal(after.domainStatus.droppedWebsite, 'https://springpermanent.com.vn')
+    assert.ok(after.domainStatus.droppedWebsiteReason.includes('域名不存在'), '清空理由要点名是哪一条判据')
+    assert.equal(after.domain || '', '')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('website 只返回空壳页时不撤官网：站点可能存在，只是正文由 JS 渲染', async () => {
+  const { service, dir } = await makeService()
+  try {
+    // 真实场景 A00015：wisol.com 返回 200 加 114 字节跳转脚本，正文 0。
+    // 这类页面开浏览器能读到内容，按「不可用」撤掉会把一个可能的真官网丢掉。
+    const account = await seedAccount(service, { name: 'Wisol Hanoi Limited Liability Company' })
+    await service.store.mutate((state) => {
+      const target = state.accounts[account.id]
+      target.domain = ''
+      target.key = ''
+      target.website = 'https://wisol.com'
+      target.domainStatus = { verdict: 'none', domain: '', basis: '上一轮', checkedAt: '2026-01-01T00:00:00.000Z' }
+    })
+    const out = await service.researchDomain(account.id, {
+      force: true,
+      fetchPage: async () => ({
+        ok: true,
+        fetched: true,
+        status: 200,
+        url: '',
+        finalUrl: '',
+        html: '<html><head><script>window.location.href="/lander"</script></head></html>',
+        title: '',
+        bodyText: '',
+        contentType: 'text/html',
+        elapsedMs: 1,
+        error: '',
+      }),
+    })
+    assert.equal(out.verdict, 'none')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.website, 'https://wisol.com', '空壳页不构成撤官网的理由')
+    assert.equal(after.domainStatus.droppedWebsite, undefined)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 await test('重跑时全部候选抓取失败，保留上一轮确认的 domain', async () => {
   const { service, dir } = await makeService()
   try {

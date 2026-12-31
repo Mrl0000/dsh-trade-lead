@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { resolveConfig, lineScorecard, lineDictionaries } from '../lib/config.js'
+import { normalizeDomain } from '../lib/model.js'
 import { scoreAccount } from '../lib/scoring.js'
 import { TradeLeadService } from '../lib/service.js'
 
@@ -398,7 +399,7 @@ await test('人工定过之后自动核验跳过，不会把 domain 撤回', asy
   }
 })
 
-await test('confirmDomain 判为不是这家：撤回机器写过的 domain，且不补证据', async () => {
+await test('confirmDomain 判为不是这家：撤回机器写过的 domain，撤掉指着它的官网证据，且不补证据', async () => {
   const { service, dir } = await makeService()
   try {
     // 先让机器自己确认一个域，模拟「上一轮自动写进去的」
@@ -417,17 +418,35 @@ await test('confirmDomain 判为不是这家：撤回机器写过的 domain，�
     assert.ok(after.domain)
     const machineDomain = after.domain
     const evidenceBefore = after.evidence.length
+    const websiteBefore = after.website
+    assert.ok(websiteBefore, 'confirmed 时会顺手补 website')
+    assert.ok(
+      after.evidence.some((e) => e.method === 'official_site' && normalizeDomain(e.source) === machineDomain),
+      '确认时补的那条官网证据指着 machineDomain',
+    )
 
     const result = await service.confirmDomain(account.id, {
       domain: machineDomain, verdict: 'rejected', reason: '这是同名的一家德国公司',
     })
     assert.equal(result.droppedDomain, machineDomain, '要报出被撤回的那个域')
+    assert.equal(result.droppedWebsite, websiteBefore, '指着同一个域的官网也要撤，并报出来')
 
     after = (await service.state()).accounts[account.id]
     assert.equal(after.domain || '', '', '判否后 domain 必须清空')
     assert.equal(after.domainStatus.verdict, 'rejected')
     assert.equal(after.domainStatus.byHuman, true)
-    assert.equal(after.evidence.length, evidenceBefore, '否定不补证据')
+    // 官网收割与生产属性核验都按 website 抓页面。人已经否掉这个域，还留着它，
+    // 下一轮就照旧去抓那个站（A00015 的 wisol.com 是待售页）。
+    assert.equal(after.website || '', '', '判否后 website 必须清空')
+    assert.equal(after.domainStatus.droppedWebsite, websiteBefore)
+    assert.ok(after.domainStatus.droppedWebsiteReason.includes('判否'))
+    // 指着被否域名的那条官网证据同样不成立。留着，置信度的 domain 一项会继续算
+    // 「已覆盖」，人已经否定的事实在评分里表现为正。
+    assert.ok(
+      !after.evidence.some((e) => e.method === 'official_site' && normalizeDomain(e.source) === machineDomain),
+      `指向被否域名的官网证据要清掉，实际 ${JSON.stringify(after.evidence.map((e) => [e.method, e.source]))}`,
+    )
+    assert.equal(after.evidence.length, evidenceBefore - 1, '否定不补证据，只撤那条不成立的')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
