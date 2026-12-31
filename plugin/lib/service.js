@@ -32,7 +32,7 @@ import {
 } from './crawl.js'
 import { RULES, ruleStats, suspectRules, rulesByCategory } from './rules.js'
 // S4 采集层。四个模块都是纯函数 + 注入 I/O，这里只做编排与落盘。
-import { generateDomainCandidates, judgeDomainIdentity } from './research/domain.js'
+import { generateDomainCandidates, judgeDomainIdentity, summarizeDomainAttempts } from './research/domain.js'
 import { verifyAddress as verifyAddressNetwork } from './research/mailverify.js'
 import { fetchPage as fetchPageNetwork } from './research/http.js'
 import { extractContacts, extractSerpEmails, extractorReport, parseSerp, rankContactPages, listSameSiteLinks, extractAboutText } from './research/site.js'
@@ -157,6 +157,37 @@ function pickBrief(harvested) {
     }
   }
   return best
+}
+
+/**
+ * 判断一个账户是否该进「待复核域名」清单，以及进来是因为哪一类原因。
+ *
+ * 清单与看板的 domainNeedsReview 必须读同一个函数。两处各写一份判据，
+ * 迟早会分叉，而测试里那条「清单行数等于看板计数」的断言会在分叉之后
+ * 变成假通过。
+ *
+ * 三类原因：
+ *   verify   likely / related_entity，机器有倾向但证据不足，人要定归属。
+ *   failure  none 且有候选，全判失败了。放进来是为了让人能推翻机器的 none：
+ *            confirmDomain 允许人工把任何域名判成 confirmed，但这些账户以前
+ *            进不了清单，界面上没有入口。
+ *   ''       不进清单。
+ *
+ * none 且没有候选的账户不进：那种情况重跑一次域名解析就行，没有可看的页面记录。
+ */
+function domainReviewKindOf(account) {
+  if (!account) return ''
+  if (account.domain) return ''
+  if (account.stage === STAGE_EXCLUDED) return ''
+  const status = account.domainStatus
+  if (!status || typeof status !== 'object') return ''
+  if (status.byHuman === true) return ''
+  const verdict = status.verdict || ''
+  if (verdict === 'likely' || verdict === 'related_entity') return 'verify'
+  if (verdict === 'none' && Array.isArray(account.domainCandidates) && account.domainCandidates.length > 0) {
+    return 'failure'
+  }
+  return ''
 }
 
 /** 电话既可以存字符串，也可以存 { value, channel, verifiedAt }。读取时统一成后一种。 */
@@ -1366,10 +1397,20 @@ export class TradeLeadService {
       }
 
       target.domainCandidates = attempts
+      // basis 只在三种「有倾向结论」的判定下取 chosen.basis，那三句说的是
+      // 「为什么是这家」或「为什么判给了关联企业」，与抓取方式无关，不需要分类。
+      // 判 none 时 chosen 为空，过去的写法是一律写「所有候选都没抓到可用页面」。
+      // 那句是错的：全库 143 个候选里只有 70 个真连不上，其余 73 个拿到了响应，
+      // 71 个还有正文。把失败原因按候选逐条分类再汇总，才能让复核的人知道
+      // 该查 DNS、该换 UA，还是该换候选域名。
+      const attemptSummary = summarizeDomainAttempts(attempts)
       target.domainStatus = {
         verdict,
         domain: chosen?.domain || '',
-        basis: chosen?.basis || '所有候选都没抓到可用页面',
+        basis: chosen?.basis || attemptSummary.text,
+        // 分类计数恒为对象，有倾向结论时是空对象。界面与 Agent 要按类分组时
+        // 不必再解析中文文案，而文案是会改的。
+        basisCounts: chosen ? {} : attemptSummary.counts,
         checkedAt: now,
       }
       if (droppedDomain) {
@@ -1481,13 +1522,11 @@ export class TradeLeadService {
     const rows = []
     for (const account of Object.values(state.accounts)) {
       if (batchId && account.batchId !== batchId) continue
-      if (account.stage === STAGE_EXCLUDED) continue
-      if (account.domain) continue
+      // 判据与看板的 domainNeedsReview 共用同一个函数，两处各写一份会分叉。
+      const reviewKind = domainReviewKindOf(account)
+      if (reviewKind === '') continue
       const status = account.domainStatus
-      if (!status || typeof status !== 'object') continue
-      if (status.byHuman === true) continue
       const verdict = status.verdict || ''
-      if (verdict !== 'likely' && verdict !== 'related_entity') continue
       rows.push({
         accountId: account.id,
         name: account.name || '',
@@ -1495,7 +1534,14 @@ export class TradeLeadService {
         website: account.website || '',
         domain: account.domain || '',
         verdict,
+        // verify 是「机器有倾向但证据不足，人要定归属」，failure 是「全判失败了，
+        // 人要决定换候选还是重跑」。两种行的动作不同，界面按它分组。
+        reviewKind,
         basis: status.basis || '',
+        // 分类计数的浅拷贝。老数据没有这个字段，读作空对象，界面不必判 undefined。
+        basisCounts: status.basisCounts && typeof status.basisCounts === 'object'
+          ? { ...status.basisCounts }
+          : {},
         checkedAt: status.checkedAt || '',
         candidates: (Array.isArray(account.domainCandidates) ? account.domainCandidates : [])
           .map((candidate) => ({
@@ -3231,10 +3277,8 @@ export class TradeLeadService {
         // 一次 /overview 已经把所有账户读出来了，再查一遍只是多一次往返。
         domainVerdict: account.domainStatus?.verdict || '',
         domainReviewed: account.domainStatus?.byHuman === true,
-        domainNeedsReview: !account.domain
-          && account.domainStatus?.byHuman !== true
-          && (account.domainStatus?.verdict === 'likely'
-            || account.domainStatus?.verdict === 'related_entity'),
+        // 与 domainReview 共用同一个判据，否则清单条数与看板计数会对不上。
+        domainNeedsReview: domainReviewKindOf(account) !== '',
       })
     }
 

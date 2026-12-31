@@ -481,6 +481,169 @@ await test('dashboard 行带域名复核三字段，与 domainReview 口径一�
 })
 
 // ===========================================================================
+// 三之二、none 进复核清单（34 号文 C 组）
+//
+// 改的是清单口径，不是判定。所以除了清单的行数与行内两个新键，
+// 上面那些「谁进谁不进」的结论一条都不许变。
+// ===========================================================================
+
+// 全部候选都被服务器拒绝：判 none，但有候选记录可看。
+const REFUSED = async () => ({ ok: false, fetched: false, status: 403, url: '', title: '', bodyText: '', error: 'HTTP 403' })
+
+const NONE_NAME = 'Thanh Phat Trading Service Company Limited'
+
+await test('C1 none 且有候选的账户出现在复核清单里', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: NONE_NAME })
+    const out = await service.researchDomain(account.id, { fetchPage: REFUSED })
+    assert.equal(out.verdict, 'none')
+
+    const review = await service.domainReview()
+    const row = review.rows.find((r) => r.accountId === account.id)
+    assert.ok(row, 'none 且有候选的账户以前进不了清单，界面上就没有推翻机器的入口')
+    assert.equal(row.verdict, 'none')
+    assert.ok(Array.isArray(row.candidates) && row.candidates.length > 0, '候选要一起带出来')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('C2 none 且没有候选的账户不进清单', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: NONE_NAME })
+    // 没有候选是「连候选都没生成出来」，那种情况重跑一次就行，没有页面记录可看。
+    await service.store.mutate((state) => {
+      state.accounts[account.id].domainStatus = {
+        verdict: 'none', domain: '', basis: '没有生成任何候选域名', basisCounts: {}, checkedAt: '2026-12-31T00:00:00.000Z',
+      }
+      state.accounts[account.id].domainCandidates = []
+    })
+    const review = await service.domainReview()
+    assert.ok(!review.rows.some((r) => r.accountId === account.id), '无候选的 none 不该进清单')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('C3 likely 与 related_entity 两种照旧进清单', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const likelyOne = await seedAccount(service, { name: 'Linh Kien Dien Tu Vietnam Company Limited' })
+    await service.researchDomain(likelyOne.id, { fetchPage: async () => LIKELY_PAGE() })
+
+    const relatedOne = await seedAccount(service, { name: 'Saigon Precision Connector Joint Stock Company' })
+    await service.researchDomain(relatedOne.id, {
+      fetchPage: async () => page(
+        'Global Precision Holdings Corporation',
+        'Global Precision Holdings Corporation is the parent of many subsidiaries. '
+          + 'Our precision connector business serves global customers. Precision connectors are our core.',
+      ),
+    })
+
+    const review = await service.domainReview()
+    const kinds = new Map(review.rows.map((r) => [r.accountId, r.verdict]))
+    assert.equal(kinds.get(likelyOne.id), 'likely')
+    assert.equal(kinds.get(relatedOne.id), 'related_entity')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('C4 已有域名、人工定过、已排除的三类都不进清单', async () => {
+  const { service, dir } = await makeService()
+  try {
+    // 三个都是 none 且有候选：放宽判据之后它们最容易误入清单。
+    // 公司名与域名都不同：导入按域名去重、seedAccount 按名字找账户，
+    // 重名会让三个种子变回同一个账户，断言就成了空转。
+    const hasDomain = await seedAccount(service, { name: NONE_NAME, domain: 'thanhphat.com.vn' })
+    const byHuman = await seedAccount(service, { name: 'Alpha Precision Vina Company Limited' })
+    await service.researchDomain(byHuman.id, { fetchPage: REFUSED })
+    await service.confirmDomain(byHuman.id, { domain: 'alphaprecision.com.vn', verdict: 'confirmed', reason: '人工确认' })
+    const excluded = await seedAccount(service, { name: 'Beta Components Vietnam Company Limited' })
+    await service.researchDomain(excluded.id, { fetchPage: REFUSED })
+    await service.advanceStage(excluded.id, 'excluded', { reason: '非生产主体' })
+
+    const review = await service.domainReview()
+    const ids = review.rows.map((r) => r.accountId)
+    assert.equal(new Set([hasDomain.id, byHuman.id, excluded.id]).size, 3, '三个种子必须是三个不同账户')
+    assert.ok(!ids.includes(hasDomain.id), '已有域名的不进')
+    assert.ok(!ids.includes(byHuman.id), '人工定过的不进')
+    assert.ok(!ids.includes(excluded.id), '已排除的不进')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('C5 reviewKind 把两种原因分开', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const likelyOne = await seedAccount(service, { name: 'Linh Kien Dien Tu Vietnam Company Limited' })
+    await service.researchDomain(likelyOne.id, { fetchPage: async () => LIKELY_PAGE() })
+    const noneOne = await seedAccount(service, { name: NONE_NAME })
+    await service.researchDomain(noneOne.id, { fetchPage: REFUSED })
+
+    const review = await service.domainReview()
+    const byId = new Map(review.rows.map((r) => [r.accountId, r.reviewKind]))
+    assert.equal(byId.get(likelyOne.id), 'verify', '有倾向结论的是 verify')
+    assert.equal(byId.get(noneOne.id), 'failure', '全判失败的是 failure')
+    for (const row of review.rows) {
+      assert.ok(['verify', 'failure'].includes(row.reviewKind), `reviewKind 不许出现第三种取值：${row.reviewKind}`)
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('C6 basisCounts 缺失时读作空对象，不是 undefined', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: NONE_NAME })
+    await service.researchDomain(account.id, { fetchPage: REFUSED })
+    // 老数据没有这个字段。界面按类分组时若拿到 undefined 会抛。
+    await service.store.mutate((state) => {
+      delete state.accounts[account.id].domainStatus.basisCounts
+    })
+    const review = await service.domainReview()
+    const row = review.rows.find((r) => r.accountId === account.id)
+    assert.deepEqual(row.basisCounts, {}, '缺失时给空对象')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('C7 看板的待复核计数与清单行数一致（含 none）', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const likelyOne = await seedAccount(service, { name: 'Linh Kien Dien Tu Vietnam Company Limited' })
+    await service.researchDomain(likelyOne.id, { fetchPage: async () => LIKELY_PAGE() })
+    // 名字不能与上面重复：seedAccount 按名字找账户。
+    const noneOne = await seedAccount(service, { name: 'Thanh Phat Trading Service Company Limited' })
+    await service.researchDomain(noneOne.id, { fetchPage: REFUSED })
+    const noCandidates = await seedAccount(service, { name: 'Alpha Precision Vina Company Limited' })
+    await service.store.mutate((state) => {
+      state.accounts[noCandidates.id].domainStatus = { verdict: 'none', domain: '', basis: 'x', basisCounts: {} }
+      state.accounts[noCandidates.id].domainCandidates = []
+    })
+
+    const board = await service.dashboard()
+    const review = await service.domainReview()
+    assert.equal(new Set([likelyOne.id, noneOne.id, noCandidates.id]).size, 3, '三个种子必须是三个不同账户')
+    assert.equal(
+      review.rows.length,
+      board.rows.filter((r) => r.domainNeedsReview === true).length,
+      '看板与清单必须读同一个判据，否则界面上两个数字对不上',
+    )
+    const noneRow = board.rows.find((r) => r.id === noneOne.id)
+    assert.equal(noneRow.domainNeedsReview, true, 'none 且有候选的要看板也标成待复核')
+    assert.equal(board.rows.find((r) => r.id === noCandidates.id).domainNeedsReview, false, '无候选的不标')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ===========================================================================
 // 四、批量补全
 // ===========================================================================
 

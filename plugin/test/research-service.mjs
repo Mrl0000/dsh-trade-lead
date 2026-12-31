@@ -399,6 +399,197 @@ await test('裸域抓不到时自动补 www 再抓一次', async () => {
   }
 })
 
+// ===========================================================================
+// B 组：none 的 basis 改成分类汇总（34 号文 3.2）
+//
+// 改的是记录，不是判定。所以除 basis / basisCounts 之外的字段，
+// 改动前后必须逐字相同，B6 专门盯这一点。
+// ===========================================================================
+
+const OLD_BASIS = '所有候选都没抓到可用页面'
+
+await test('B1 none 时 basis 是分类汇总，不再是那句写死文案', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Thanh Phat Trading Service Company Limited' })
+    await service.researchDomain(account.id, {
+      fetchPage: async () => ({ ok: false, fetched: false, status: 403, url: '', title: '', bodyText: '', error: 'HTTP 403' }),
+    })
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domainStatus.verdict, 'none')
+    assert.equal(after.domainStatus.basis.includes(OLD_BASIS), false, '旧文案不能再出现')
+    assert.ok(after.domainStatus.basis.includes('服务器拒绝'), `basis 应说明是 403：${after.domainStatus.basis}`)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B2 basisCounts 与 basis 里的数字一致', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Thanh Phat Trading Service Company Limited' })
+    await service.researchDomain(account.id, {
+      fetchPage: async () => ({ ok: false, fetched: false, status: 403, url: '', title: '', bodyText: '', error: 'HTTP 403' }),
+    })
+    const after = (await service.state()).accounts[account.id]
+    const blocked = after.domainStatus.basisCounts.blocked
+    assert.equal(blocked, after.domainCandidates.length, '计数要覆盖全部候选')
+    assert.ok(blocked > 0)
+    assert.ok(after.domainStatus.basis.includes(`${blocked} 个服务器拒绝`), `文案与计数要一致：${after.domainStatus.basis}`)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B3 confirmed 时 basis 仍是 chosen.basis，basisCounts 是空对象', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Saigon Precision Connector Joint Stock Company' })
+    await service.researchDomain(account.id, {
+      fetchPage: async () => page(
+        'Saigon Precision Connector',
+        'Saigon Precision Connector JSC is a manufacturer of precision connectors in Vietnam. '
+          + 'Our factory in Saigon produces precision connectors and connector assemblies for export markets. '
+          + 'We serve automotive and electronics customers with precision machining and stamping since 2005. '
+          + 'Contact our sales team for connector assemblies and precision parts.',
+      ),
+    })
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domainStatus.verdict, 'confirmed')
+    assert.deepEqual(after.domainStatus.basisCounts, {}, 'confirmed 不需要分类')
+    assert.equal(after.domainStatus.basis.includes('个候选：'), false, 'confirmed 的 basis 不掺分类文案')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B4 likely 与 related_entity 同样保持 chosen.basis', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const likelyOne = await seedAccount(service, { name: 'Linh Kien Dien Tu Vietnam Company Limited' })
+    await service.researchDomain(likelyOne.id, {
+      fetchPage: async () => page(
+        'Trang chu',
+        'Welcome to our website. We sell many products to customers all over the country and provide '
+          + 'support for installation. Lien he voi chung toi qua so dien thoai ben duoi.',
+      ),
+    })
+    const likelyAfter = (await service.state()).accounts[likelyOne.id]
+    assert.equal(likelyAfter.domainStatus.verdict, 'likely')
+    assert.equal(likelyAfter.domainStatus.basis.includes('个候选：'), false)
+    assert.deepEqual(likelyAfter.domainStatus.basisCounts, {})
+
+    const relatedOne = await seedAccount(service, { name: 'Saigon Precision Connector Joint Stock Company' })
+    await service.researchDomain(relatedOne.id, {
+      fetchPage: async () => page(
+        'Global Precision Holdings Corporation',
+        'Global Precision Holdings Corporation is the parent of many subsidiaries. '
+          + 'Our precision connector business serves global customers. Precision connectors are our core.',
+      ),
+    })
+    const relatedAfter = (await service.state()).accounts[relatedOne.id]
+    assert.equal(relatedAfter.domainStatus.verdict, 'related_entity')
+    assert.equal(relatedAfter.domainStatus.basis.includes('个候选：'), false)
+    assert.deepEqual(relatedAfter.domainStatus.basisCounts, {})
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B5 四类混合时四类都出现在文案里', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Thanh Phat Trading Service Company Limited' })
+    // 用四个邮箱域名造出四个 tier 1 候选，按主机名分配四种抓取结果：
+    // 403 拒绝、连接失败、200 空正文、200 有正文但判不成这家。
+    // 按主机名分配而不是按调用次序，因为抓取层会在 fetched 为 false 时补一次 www 重试。
+    const shell = {
+      ok: true, fetched: true, status: 200, url: '', finalUrl: '', html: '<html><script>x</script></html>',
+      title: '', bodyText: '', contentType: 'text/html', elapsedMs: 1, error: '',
+    }
+    const respond = (url) => {
+      const host = new URL(url).hostname
+      if (host.includes('alpha')) {
+        return { ok: false, fetched: false, status: 403, url: '', title: '', bodyText: '', error: 'HTTP 403' }
+      }
+      if (host.includes('beta')) return failed('网络错误：fetch failed')
+      if (host.includes('gamma')) return shell
+      return page(
+        'Trang chu',
+        'Welcome to our website. We sell many products to customers all over the country and provide support.',
+      )
+    }
+    await service.researchDomain(account.id, {
+      maxCandidates: 4,
+      emailDomains: ['alpha.example', 'beta.example', 'gamma.example', 'delta.example'],
+      fetchPage: async (url) => respond(url),
+    })
+    const after = (await service.state()).accounts[account.id]
+    const basis = after.domainStatus.basis
+    for (const word of ['服务器拒绝', '连接失败', '空壳页', '抓到正文']) {
+      assert.ok(basis.includes(word), `四类混合时 ${word} 应在文案里：${basis}`)
+    }
+    assert.equal(after.domainStatus.verdict, 'none', '四条都判不成这家，账户级结论仍是 none')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B6 域名、分层、置信度三项不变', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Saigon Precision Connector Joint Stock Company' })
+    const failing = async () => ({
+      ok: false, fetched: false, status: 403, url: '', title: '', bodyText: '', error: 'HTTP 403',
+    })
+    await service.researchDomain(account.id, { fetchPage: failing })
+    await service.scoreBatch()
+    const after = (await service.state()).accounts[account.id]
+    // 分类只改记录：domain 仍为空，判定没被影响。
+    assert.equal(after.domain || '', '', '分类不能让判定变成 confirmed')
+    assert.ok(after.tier, 'tier 要照常算出来')
+    assert.equal(typeof after.confidence, 'number')
+    const before = { tier: after.tier, confidence: after.confidence }
+    // basis 不进评分：把 basis 改回旧文案，重算后 tier 与 confidence 应原封不动。
+    await service.store.mutate((state) => {
+      state.accounts[account.id].domainStatus.basis = OLD_BASIS
+      state.accounts[account.id].domainStatus.basisCounts = {}
+    })
+    await service.scoreBatch()
+    const rescored = (await service.state()).accounts[account.id]
+    assert.equal(rescored.tier, before.tier)
+    assert.equal(rescored.confidence, before.confidence)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B7 keptDomain 分支的 basis 不受影响', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Luxshare Ict Vietnam Company Limited' })
+    const body = 'Luxshare Ict Vietnam Company Limited is a manufacturer of connectors and cables in Vietnam. '
+      + 'Our factory produces connectors for export. Luxshare Ict employs thousands of workers in Bac Giang. '
+      + 'The company supplies connectors and cable assemblies to electronics customers across Asia and Europe.'
+    await service.researchDomain(account.id, { fetchPage: async () => page('Luxshare Ict Vietnam', body) })
+    const first = (await service.state()).accounts[account.id]
+    const firstBasis = first.domainStatus.basis
+    assert.equal(first.domainStatus.verdict, 'confirmed')
+
+    // 本轮全部抓取失败：保留上一轮结论，basis 与 keptReason 都该是上一轮的样子。
+    await service.researchDomain(account.id, {
+      force: true,
+      fetchPage: async () => failed('网络错误：fetch failed'),
+    })
+    const kept = (await service.state()).accounts[account.id]
+    assert.equal(kept.domainStatus.basis, firstBasis, 'keptDomain 分支保留上一轮 basis')
+    assert.equal(kept.domainStatus.basis.includes('个候选：'), false, '不许把本轮分类写进保留分支')
+    assert.ok(kept.domainStatus.keptReason.includes('抓取失败'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 // ---------------------------------------------------------------------------
 // 二、邮箱验证
 // ---------------------------------------------------------------------------

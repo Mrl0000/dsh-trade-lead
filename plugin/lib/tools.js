@@ -967,16 +967,25 @@ export function buildToolDefinitions(service) {
     {
       name: 'trade_lead_domain_review',
       description:
-        'List the accounts whose domain could not be decided automatically and need a human to look: the '
-        + 'machine found a candidate site but the evidence fell short of confirming it (verdict likely), or '
-        + 'the site it found belongs to a related company rather than this buyer (related_entity). Accounts '
-        + 'already decided by hand and accounts with a confirmed domain are excluded, so the list only holds '
-        + 'open questions. Each row carries the account name and country, the verdict and its basis, and every '
-        + 'candidate that was fetched: domain, tier (1 is the most trustworthy), why it was proposed, its own '
-        + 'verdict and basis, the page title, HTTP status, body length, and two flags - parked (a domain-for-'
-        + 'sale page) and countryMismatch (the page points at a different country). Read only: this tool cannot '
-        + 'confirm a domain. Confirming is what grants a domain the authority to enter scoring, so it stays a '
-        + 'human action in the panel.',
+        'List the accounts whose domain could not be decided automatically and need a human to look. The list '
+        + 'holds two kinds of rows, separated by the reviewKind field. reviewKind "verify": the machine found a '
+        + 'candidate site but the evidence fell short of confirming it (verdict likely), or the site it found '
+        + 'belongs to a related company rather than this buyer (related_entity). reviewKind "failure": no '
+        + 'candidate was judged to be this company at all (verdict none). The two kinds call for different '
+        + 'actions: on a verify row you confirm or reject a specific candidate, on a failure row you read what '
+        + 'went wrong with each candidate and decide whether to try other candidates or run resolution again. '
+        + 'Accounts already decided by hand (byHuman) and accounts with a confirmed domain are excluded. A '
+        + 'human decision is still what closes a row: a failure row stays in the list exactly so a human can '
+        + 'overrule the machine verdict of none. Each row carries the account name and country, the verdict and '
+        + 'its basis, and every candidate that was fetched: domain, tier (1 is the most trustworthy), why it '
+        + 'was proposed, its own verdict and basis, the page title, HTTP status, body length, and two flags - '
+        + 'parked (a domain-for-sale page) and countryMismatch (the page points at a different country). On a '
+        + 'failure row basis is no longer one blanket sentence but a summary built by classifying every '
+        + 'candidate first and then counting: "3 candidates: 2 connection failures, 1 server rejection (HTTP '
+        + '403)". basisCounts gives those counts per class, with keys dns_failed, network_failed, blocked, '
+        + 'js_shell, content and other; it is an empty object when the data predates this field. Read only: '
+        + 'this tool cannot confirm a domain. Confirming is what grants a domain the authority to enter '
+        + 'scoring, so it stays a human action in the panel.',
       parameters: {
         type: 'object',
         properties: {

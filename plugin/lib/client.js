@@ -412,6 +412,7 @@ window.__ModuleLoader__.load({
         domainReviewOpen: '域名未确认，查看候选',
         domainCandidates: '候选域名',
         domainNoCandidate: '这个账户还没有候选域名，先跑一次域名解析。',
+        domainRanNoCandidate: '本轮跑过域名解析，但一个候选都没留下，重跑一次域名解析。',
         domainTier: '档位',
         domainPageTitle: '页面标题',
         domainNoTitle: '无标题',
@@ -893,6 +894,7 @@ window.__ModuleLoader__.load({
         domainReviewOpen: 'Domain unconfirmed, view candidates',
         domainCandidates: 'Candidate domains',
         domainNoCandidate: 'No candidate domains yet; run domain resolution first.',
+        domainRanNoCandidate: 'Domain resolution ran but kept no candidate; run it again.',
         domainTier: 'Tier',
         domainPageTitle: 'Page title',
         domainNoTitle: 'No title',
@@ -3237,9 +3239,22 @@ window.__ModuleLoader__.load({
 
       const candidates = Array.isArray(row?.candidates) ? row.candidates : []
       if (candidates.length === 0) {
+        // 空态有三种，得分开说，否则「跑过但一个候选都没记住」会被读成
+        // 「压根没跑过」，而这两件事的动作不一样：前者要重跑，后者要先解析。
+        //
+        // 判据用 checkedAt 而不是 domainStatus：/domain-review 的行里没有
+        // domainStatus 这个键（后端没给行加），拿不到；而 researchDomain 在
+        // plan.candidates.length === 0 时提前 return，不写 domainStatus，这类
+        // 账户身上的 domainStatus 是上一轮留下的旧值，用它判「本轮跑过」会误判。
+        // checkedAt 只有真正落盘时才写，没跑过的账户是空的。
+        //
+        // 行本身不在清单里（row 为空）说明后端没把这个账户当成待复核，
+        // 那种情况只能按「没有候选」说，也走 domainNoCandidate。
+        const ranWithoutCandidates = typeof row?.checkedAt === 'string' && row.checkedAt !== ''
         return h('div', { className: 'tl-domain-review' },
           h('div', { className: 'tl-lead-sect-t' }, t('domainCandidates')),
-          h('div', { className: 'tl-lead-note' }, t('domainNoCandidate')))
+          h('div', { className: 'tl-lead-note' },
+            t(ranWithoutCandidates ? 'domainRanNoCandidate' : 'domainNoCandidate')))
       }
 
       return h('div', { className: 'tl-domain-review' },

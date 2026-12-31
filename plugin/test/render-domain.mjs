@@ -9,6 +9,7 @@
 //   2. 抽屉的域名一行在未确认时可点开候选表，三个动作的提交载荷形状对；
 //   3. 没有简介时整节保留并写明缺失，不是整节消失；
 //   4. 一键补全走 /jobs 转后台任务，三档结果分开数；一键开发保持只打日志。
+//   5. 域名候选表的空态按「跑过没有」分两种说法，有候选的失败行不能被当成没候选。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -598,6 +599,95 @@ await test('接线：界面读的就是后端给的字段名', () => {
   }
   // 筛选必须有「字段缺失」这条退路，否则老后端上会一直筛出空表
   assert.match(src, /'domainNeedsReview' in row/, '缺「字段是否存在」的判断')
+})
+
+// ===========================================================================
+// 六、域名候选表的空态：有候选的失败行、没留下候选的两条路
+// ===========================================================================
+
+// 后端把 verdict=none 且有候选的账户也放进复核清单（reviewKind='failure'），
+// 这类行必须能展开候选表。这里另造三个账户，不动上面 Aurora 那套 likely 种子。
+const extra = await service.importRows(batch.id, [
+  { name: 'Cobalt Logic', hsCode: '85235111', description: 'SATA SSD 1TB', shipmentCount: 3 },
+  { name: 'Echo Metals', hsCode: '85235111', description: 'SSD MODULE', shipmentCount: 2 },
+  { name: 'Foxtrot Bits', hsCode: '85235111', description: 'SSD MODULE', shipmentCount: 2 },
+])
+const idOf = (name) => extra.accounts.find((a) => a.name === name).id
+
+await service.store.mutate((s) => {
+  // C10：判 none 但有三个候选，basis 是后端按类汇总出来的新文案。
+  const cobalt = s.accounts[idOf('Cobalt Logic')]
+  cobalt.domainStatus = {
+    verdict: 'none',
+    basis: '3 个候选：2 个连接失败、1 个服务器拒绝（HTTP 403）',
+    basisCounts: { network_failed: 2, blocked: 1 },
+    checkedAt: '2026-12-30T04:00:00.000Z',
+  }
+  cobalt.domainCandidates = [
+    {
+      domain: 'cobaltlogic.com', tier: 5, reason: 'pattern_guess', verdict: 'none',
+      basis: '连接失败', pageTitle: '', pageStatus: 0, pageError: '连接失败：ETIMEDOUT',
+      bodyLength: 0, signals: { parked: false, countryMismatch: false },
+    },
+    {
+      domain: 'cobalt-logic.com', tier: 5, reason: 'pattern_guess', verdict: 'none',
+      basis: '服务器拒绝（HTTP 403）', pageTitle: 'Forbidden', pageStatus: 403, pageError: '',
+      bodyLength: 120, signals: { parked: false, countryMismatch: false },
+    },
+    {
+      domain: 'cobaltlogic.example', tier: 1, reason: 'email_domain', verdict: 'none',
+      basis: '连接失败', pageTitle: '', pageStatus: 0, pageError: '连接失败：ENOTFOUND',
+      bodyLength: 0, signals: { parked: false, countryMismatch: false },
+    },
+  ]
+
+  // C11 第一条：候选为空、checkedAt 也空，无法判断跑没跑过，按「没有候选」说。
+  const echo = s.accounts[idOf('Echo Metals')]
+  echo.domainStatus = { verdict: 'likely', basis: '标题命中公司名，证据不够确认' }
+  echo.domainCandidates = []
+
+  // C11 第二条：候选为空但 checkedAt 非空，说明本轮跑过、只是没留下候选。
+  const foxtrot = s.accounts[idOf('Foxtrot Bits')]
+  foxtrot.domainStatus = {
+    verdict: 'likely',
+    basis: '标题命中公司名，候选未落盘',
+    checkedAt: '2026-12-30T04:10:00.000Z',
+  }
+  foxtrot.domainCandidates = []
+})
+await clickLabel('刷新')
+
+// 展开某个账户的候选面板。前面的用例可能已经把面板留在展开态（面板的 state 在
+// 同一槽位上跨账户保留），所以按 aria-expanded 判断要不要点，避免点成收起。
+const openDomainPanel = async (name) => {
+  await openDrawer(name)
+  const button = findAll((n) => n.type === 'button'
+    && String(n.props.className || '') === 'tl-lead-domain-btn')[0] || null
+  assert.ok(button, `${name} 缺域名复核入口`)
+  if (button.props['aria-expanded'] !== 'true') button.props.onClick()
+  return settle(6)
+}
+
+await test('候选表：判 none 但有候选的账户列出全部候选，不报「没有候选」', async () => {
+  const html = await openDomainPanel('Cobalt Logic')
+  assert.ok(!html.includes('这个账户还没有候选域名'), '有三个候选却说这个账户没有候选')
+  assert.ok(!html.includes('重跑一次域名解析'), '候选还在，不该提示重跑')
+  const rows = findAll((n) => n.type === 'tr' && n.props
+    && n.props.role === 'button' && 'aria-pressed' in n.props)
+  assert.equal(rows.length, 3, `候选行数应与种子一致，实际 ${rows.length} 行`)
+  for (const domain of ['cobaltlogic.com', 'cobalt-logic.com', 'cobaltlogic.example']) {
+    assert.ok(html.includes(domain), `候选 ${domain} 没列出来`)
+  }
+  assert.ok(html.includes('2 个连接失败'), 'basis 的分类汇总没显示出来')
+})
+
+await test('候选表：候选为空时仍说没有候选，跑过但没留下候选则提示重跑', async () => {
+  const empty = await openDomainPanel('Echo Metals')
+  assert.ok(empty.includes('这个账户还没有候选域名，先跑一次域名解析。'), '空候选时缺提示')
+  assert.ok(!empty.includes('重跑一次域名解析'), '没有跑过的账户不该提示重跑')
+
+  const ran = await openDomainPanel('Foxtrot Bits')
+  assert.ok(ran.includes('重跑一次域名解析'), 'checkedAt 非空说明跑过，应提示重跑而不是说没候选')
 })
 
 await rm(home, { recursive: true, force: true })

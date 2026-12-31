@@ -561,3 +561,87 @@ function normaliseWordList(value, fallback) {
   const cleaned = unique(list)
   return cleaned.length > 0 ? cleaned : fallback
 }
+
+// ---------------------------------------------------------------------------
+// 抓取结果分类
+// ---------------------------------------------------------------------------
+//
+// 这一段回答「判定为 none 之后，到底是哪种失败」，给 domainStatus.basis 用。
+// 它只描述抓取发生了什么，不参与 verdict：同一个页面判成 none 还是 likely，
+// 分类前后必须逐字相同。
+//
+// 为什么不能只看 http.js 的 fetched：它的定义是 ok && html.length > 0，
+// 403 也是 fetched: false，但响应体里有站点自己返回的错误页，正文非空。
+// 「域名不存在」和「域名存在但拒绝了这个请求」在诊断上是两件事。
+
+/** 类名顺序固定。汇总文案按这个顺序拼，与数量大小无关：顺序固定才能写断言。 */
+export const DOMAIN_ATTEMPT_KINDS = [
+  'dns_failed', 'network_failed', 'blocked', 'js_shell', 'content', 'other',
+]
+
+const ATTEMPT_KIND_LABELS = {
+  dns_failed: '域名解析失败',
+  network_failed: '连接失败',
+  blocked: '服务器拒绝（HTTP 403）',
+  js_shell: '返回空壳页（JS 跳转）',
+  content: '抓到正文但判定不成立',
+  other: '抓到响应但不可用',
+}
+
+/**
+ * 把一条候选域名抓取记录分到六类之一。
+ *
+ * 判据顺序不能改。全库 12 个 403 候选的正文长度从 16 到 778，全部非空，
+ * 若先判「正文非空」，这 12 个会被归成 content，正好把最需要区分的一类吃掉。
+ * 所以先看 fetched，再看 pageStatus。
+ *
+ * @param {object} attempt service.js 组装的候选记录，读 fetched / pageStatus /
+ *   bodyLength / pageError 四个字段。缺字段不抛错。
+ * @returns {'dns_failed'|'network_failed'|'blocked'|'js_shell'|'content'|'other'}
+ */
+export function classifyDomainAttempt(attempt) {
+  const item = attempt !== null && typeof attempt === 'object' ? attempt : {}
+  const fetched = item.fetched === true
+  const bodyLength = Number.isFinite(item.bodyLength) ? Number(item.bodyLength) : 0
+  const status = Number.isFinite(item.pageStatus) ? Number(item.pageStatus) : null
+
+  // 抓到 HTML 但正文为 0：页面是一句跳转脚本，正文由 JavaScript 渲染。
+  if (fetched && bodyLength === 0) return 'js_shell'
+  if (fetched) return 'content'
+  // 非 2xx 但服务器给了响应体。403 是最常见的一种，500 同样算这一类。
+  if (status !== null && status >= 400) return 'blocked'
+
+  const error = String(item.pageError || '')
+  if (error.startsWith('域名解析失败')) return 'dns_failed'
+  // 状态为 0、null 或整个字段缺失都算这一档：没有任何抓取信息的合理默认是没抓到，
+  // 不是「抓到了但不可用」。
+  if (status === null || status === 0) return 'network_failed'
+  return 'other'
+}
+
+/**
+ * 按类汇总一个账户的全部候选。
+ *
+ * 必须逐条分类再汇总计数，不能取「占比最大的一类」：账户级别几乎都是混合的，
+ * 只报一类会漏掉真正的动作。实测 A00049 的四个候选分属三类。
+ *
+ * @param {Array<object>} attempts
+ * @returns {{counts: object, text: string}} counts 只放非零的键，按类名固定顺序插入
+ */
+export function summarizeDomainAttempts(attempts) {
+  const list = Array.isArray(attempts) ? attempts : []
+  const tally = {}
+  for (const item of list) {
+    const kind = classifyDomainAttempt(item)
+    tally[kind] = (tally[kind] || 0) + 1
+  }
+
+  const counts = {}
+  const parts = []
+  for (const kind of DOMAIN_ATTEMPT_KINDS) {
+    if (!tally[kind]) continue
+    counts[kind] = tally[kind]
+    parts.push(`${tally[kind]} 个${ATTEMPT_KIND_LABELS[kind]}`)
+  }
+  return { counts, text: `${list.length} 个候选：${parts.join('、')}` }
+}

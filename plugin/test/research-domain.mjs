@@ -5,10 +5,13 @@ import assert from 'node:assert/strict'
 import {
   COUNTRY_WORDS,
   DOMAIN_VERDICTS,
+  DOMAIN_ATTEMPT_KINDS,
   GENERIC_WORDS,
   PLACE_WORDS,
+  classifyDomainAttempt,
   generateDomainCandidates,
   judgeDomainIdentity,
+  summarizeDomainAttempts,
 } from '../lib/research/domain.js'
 
 const results = []
@@ -543,6 +546,116 @@ test('业务词两两命中不给 confirmed', () => {
     },
   })
   assert.equal(out.verdict, 'likely', '单个长词无简称佐证不能确认')
+})
+
+// ===========================================================================
+// 五、抓取结果分类（34 号文 A 组）
+//
+// 这一段只测记录层：抓取发生了什么，不参与 verdict。分类改了不影响任何判定。
+// 断言里的数字全来自 2026-12-31 实测的全库 143 个候选。
+// ===========================================================================
+
+test('A1 两个函数都是具名导出', () => {
+  assert.equal(typeof classifyDomainAttempt, 'function')
+  assert.equal(typeof summarizeDomainAttempts, 'function')
+  assert.deepEqual(
+    DOMAIN_ATTEMPT_KINDS,
+    ['dns_failed', 'network_failed', 'blocked', 'js_shell', 'content', 'other'],
+    '类名顺序固定，汇总文案按它拼',
+  )
+})
+
+test('A2 200 且有正文判 content', () => {
+  assert.equal(classifyDomainAttempt({ fetched: true, pageStatus: 200, bodyLength: 112 }), 'content')
+})
+
+test('A3 200 且正文 0 判 js_shell', () => {
+  // fetched 判的是 html.length > 0，不是 bodyText.length > 0。
+  // JS 跳转壳的 HTML 有内容，所以 fetched 是 true，而正文是 0。
+  assert.equal(classifyDomainAttempt({ fetched: true, pageStatus: 200, bodyLength: 0 }), 'js_shell')
+})
+
+test('A4 403 且有正文判 blocked 而不是 content', () => {
+  // 顺序判据。全库 12 个 403 候选正文长度 16 到 778，全部非空；
+  // 先判「正文非空」就会把它们归成 content，正好吃掉最需要区分的一类。
+  assert.equal(classifyDomainAttempt({ fetched: false, pageStatus: 403, bodyLength: 212 }), 'blocked')
+})
+
+test('A5 状态 0 且错误原文是 DNS 失败判 dns_failed', () => {
+  assert.equal(
+    classifyDomainAttempt({ fetched: false, pageStatus: 0, pageError: '域名解析失败：acme.vn（ENOTFOUND）' }),
+    'dns_failed',
+  )
+})
+
+test('A6 状态 0 且错误原文是网络错误判 network_failed', () => {
+  assert.equal(
+    classifyDomainAttempt({ fetched: false, pageStatus: 0, pageError: '网络错误：fetch failed' }),
+    'network_failed',
+  )
+})
+
+test('A7 状态 0 且无错误原文判 network_failed，不抛错', () => {
+  assert.equal(classifyDomainAttempt({ fetched: false, pageStatus: 0 }), 'network_failed')
+})
+
+test('A8 pageStatus 为 null 时按状态 0 处理', () => {
+  assert.equal(
+    classifyDomainAttempt({ fetched: false, pageStatus: null, pageError: '超时 15000ms' }),
+    'network_failed',
+  )
+})
+
+test('A9 入参为空对象或 undefined 时不抛错', () => {
+  // 「没有任何抓取信息」的合理默认是没抓到，不是「抓到了但不可用」。
+  assert.equal(classifyDomainAttempt({}), 'network_failed')
+  assert.equal(classifyDomainAttempt(undefined), 'network_failed')
+})
+
+test('A10 状态码 500 也算 blocked，不只认 403', () => {
+  assert.equal(classifyDomainAttempt({ fetched: false, pageStatus: 500, bodyLength: 20 }), 'blocked')
+})
+
+test('A11 汇总文案的类名顺序固定，与数量无关', () => {
+  const out = summarizeDomainAttempts([
+    { fetched: true, pageStatus: 200, bodyLength: 40 },
+    { fetched: true, pageStatus: 200, bodyLength: 40 },
+    { fetched: false, pageStatus: 403, bodyLength: 20 },
+  ])
+  assert.equal(out.text, '3 个候选：1 个服务器拒绝（HTTP 403）、2 个抓到正文但判定不成立')
+  // blocked 排在 content 之前，尽管它的数量更少。
+  assert.ok(out.text.indexOf('服务器拒绝') < out.text.indexOf('抓到正文'))
+})
+
+test('A12 counts 只放非零的键', () => {
+  const out = summarizeDomainAttempts([
+    { fetched: true, pageStatus: 200, bodyLength: 40 },
+    { fetched: true, pageStatus: 200, bodyLength: 40 },
+    { fetched: true, pageStatus: 200, bodyLength: 40 },
+  ])
+  assert.deepEqual(out.counts, { content: 3 })
+  assert.equal('blocked' in out.counts, false, '零值键不该写进去')
+})
+
+test('A13 空数组返回 0 个候选，不抛错', () => {
+  // 这个形状不会写进库（attempts 必非空），但要能安全调用。
+  const out = summarizeDomainAttempts([])
+  assert.deepEqual(out.counts, {})
+  assert.equal(out.text, '0 个候选：')
+})
+
+test('A14 A00049 的真实四候选能复现出三类', () => {
+  // 四个候选的 fetched / pageStatus / bodyLength 用的是库里原值。
+  const out = summarizeDomainAttempts([
+    { fetched: false, pageStatus: 403, bodyLength: 34 },
+    { fetched: true, pageStatus: 200, bodyLength: 19408 },
+    { fetched: false, pageStatus: 0, bodyLength: 0 },
+    { fetched: false, pageStatus: 0, bodyLength: 0 },
+  ])
+  assert.deepEqual(out.counts, { network_failed: 2, blocked: 1, content: 1 })
+  assert.ok(out.text.includes('连接失败'))
+  assert.ok(out.text.includes('服务器拒绝'))
+  assert.ok(out.text.includes('抓到正文'))
 })
 
 // ---------- 报告 ----------
