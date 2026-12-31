@@ -223,6 +223,22 @@ await test('工具描述不含占位符残留', () => {
   }
 })
 
+// 32 号文 C 组：环球搜工具不只做联系人，还顺带补账户官网。
+await test('C1-C3 环球搜工具描述写明写 website，参数不变', () => {
+  const tool = tools.find((t) => t.name === 'trade_lead_harvest_qhs')
+  assert.ok(tool, '缺环球搜工具')
+  // C1：出现 website，且说清「不覆盖已有值」
+  assert.ok(tool.description.includes('website'), '描述里没提 website')
+  assert.ok(tool.description.includes('never overwrites'), '描述里没说不覆盖已有值')
+  assert.ok(tool.description.includes('not as domain'), '描述里没说写的是 website 不是 domain')
+  // C2：不能再让人以为它只做联系人
+  assert.ok(tool.description.includes('company profile'), '描述里没提它同时读公司画像')
+  // C3：参数五项不变，前两项必填
+  assert.deepEqual(Object.keys(tool.parameters.properties).sort(),
+    ['accountId', 'country', 'dryRun', 'onlyPool', 'token'], '参数集合不该变')
+  assert.deepEqual(tool.parameters.required, ['accountId', 'token'], '必填项不该变')
+})
+
 // 真跑一条：建批次 → 导入 → 打分 → 看板
 await test('工具端到端：批次→导入→打分→看板', async () => {
   const byName = Object.fromEntries(tools.map((t) => [t.name, t]))

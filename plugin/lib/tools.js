@@ -804,7 +804,11 @@ export function buildToolDefinitions(service) {
         'Harvest contacts for one account from 环球搜 (HQS) and merge them into the contact table: LinkedIn people, '
         + 'official contact persons and internet emails. People are merged by name plus department, so the same name '
         + 'in two departments stays two people; a nameless mailbox is kept as a mailbox. Department is passed through, '
-        + 'which is what drives the function tags. Needs the browser session token '
+        + 'which is what drives the function tags. It also reads the company profile out of the same response: the '
+        + 'official website (data.www, falling back to site.www) is written to account.website when that field is '
+        + 'still empty, and never overwrites an existing value; it is written as website, not as domain, because one '
+        + 'query is not enough evidence to confirm a domain. The site and aidata blocks come back in the result as '
+        + 'read-only context. Needs the browser session token '
         + '(sessionStorage Admin-Token, valid about 12 hours); without it the call reports skipped instead of failing. '
         + 'Only people carrying the purchasing or decision tag are written by default: a single account can return '
         + 'hundreds of technical and sales rows, and the pool only mails purchasing and decision makers.',

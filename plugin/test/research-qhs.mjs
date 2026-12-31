@@ -1,6 +1,9 @@
 // 环球搜客户端与联系人映射的回归测试。
 // 网络访问全部走假 fetchImpl，不连网。
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import {
   createQhsClient,
@@ -508,7 +511,7 @@ await test('posts 返回 200 行时给出接口上限警告', async () => {
   const small = mapToContactInputs({
     posts: { items: items.slice(0, 199) },
   }, MAP_OPTIONS)
-  A.equal(small.warnings.length, 0, '未到 200 行不给警告')
+  A.ok(!small.warnings.some((w) => w.includes('命中接口上限')), '未到 200 行不给接口上限警告')
 })
 
 await test('输出不含 functionTags 与 isDecisionMaker', async () => {
@@ -601,7 +604,7 @@ await test('stats 各计数字段齐备且自洽', async () => {
   A.equal(result.stats.totalContacts, 4, 'totalContacts')
   A.equal(result.stats.mergedEmails, 4, 'mergedEmails')
   A.equal(result.stats.droppedNoIdentifier, 0, 'droppedNoIdentifier')
-  A.deepEqual(result.warnings, [], '未触顶时无警告')
+  A.ok(!result.warnings.some((w) => w.includes('命中接口上限')), '未触顶时不报接口上限')
 })
 
 await test('传整包回包也能映射（自动解出 data）', async () => {
@@ -619,7 +622,8 @@ await test('空数据不抛，返回空联系人列表', async () => {
   const result = mapToContactInputs({}, MAP_OPTIONS)
   A.deepEqual(result.contacts, [], '空数据得到空列表')
   A.equal(result.stats.totalContacts, 0, 'totalContacts 为 0')
-  A.deepEqual(result.warnings, [], '空数据无警告')
+  // 空数据也报「没有官网域名」：A9 的判据是 www 为空，不看回包有没有内容。
+  A.ok(result.warnings.some((w) => w.includes('官网域名')), '空数据也报没有官网')
 
   const broken = mapToContactInputs(null)
   A.deepEqual(broken.contacts, [], 'null 也不抛')
@@ -645,6 +649,191 @@ await test('映射结果可直接喂给 upsert_contact：字段类型正确', as
   A.ok(contact.emails.every((e) => typeof e === 'string' && e.includes('@')), 'emails 每项都应是地址')
   for (const key of ['name', 'title', 'department', 'channel', 'method', 'sourceUrl', 'linkedin']) {
     A.equal(typeof contact[key], 'string', `${key} 应是字符串`)
+  }
+})
+
+// ===========================================================================
+// 五、账户画像：site 与 aidata
+// 依据 32 号文 A 组 13 条。回包形态取自 26-实测数据/环球搜-原始回包.json。
+// ===========================================================================
+
+const EMPTY_SITE = {
+  www: '', title: '', desc: '', areaName: '', isImporter: '', isLogistic: '',
+}
+const EMPTY_AIDATA = { stName: '', stIndustry: '', stAddress: '', stCompanySize: '' }
+
+await test('A1 返回值有 site 与 aidata 两个键，恒为对象', async () => {
+  const result = mapToContactInputs({}, MAP_OPTIONS)
+  A.ok(result.site && typeof result.site === 'object', 'site 应是对象')
+  A.ok(result.aidata && typeof result.aidata === 'object', 'aidata 应是对象')
+  A.deepEqual(result.site, EMPTY_SITE, '空回包的 site 应全是空串')
+  A.deepEqual(result.aidata, EMPTY_AIDATA, '空回包的 aidata 应全是空串')
+})
+
+await test('A2 site.www 取到 data.www', async () => {
+  const result = mapToContactInputs({ www: 'acme.com.vn' }, MAP_OPTIONS)
+  A.equal(result.site.www, 'acme.com.vn')
+})
+
+await test('A3 data.www 缺失时退到 data.site.www', async () => {
+  const result = mapToContactInputs({ site: { www: 'acme.com.vn' } }, MAP_OPTIONS)
+  A.equal(result.site.www, 'acme.com.vn')
+})
+
+await test('A4 两者都给时 data.www 优先', async () => {
+  const result = mapToContactInputs({ www: 'a.com', site: { www: 'b.com' } }, MAP_OPTIONS)
+  A.equal(result.site.www, 'a.com')
+})
+
+await test('A5 www 归一：去协议、去尾部斜杠、转小写、去首尾空白', async () => {
+  const result = mapToContactInputs({ www: '  HTTPS://ACME.com.vn/  ' }, MAP_OPTIONS)
+  A.equal(result.site.www, 'acme.com.vn')
+})
+
+await test('A6 子域与无标准后缀原样保留', async () => {
+  for (const value of ['en.luxshare-ict.com', 'bivn.brother.com.vn', 'vn.sharp']) {
+    const result = mapToContactInputs({ www: value }, MAP_OPTIONS)
+    A.equal(result.site.www, value, `${value} 应原样保留`)
+  }
+})
+
+await test('A7 空值一律是空串，不是 undefined', async () => {
+  const result = mapToContactInputs({ site: { title: 'Home' } }, MAP_OPTIONS)
+  // JSON.stringify 会丢掉值为 undefined 的键，往返一次再比对就能验出来。
+  const siteRoundTrip = JSON.parse(JSON.stringify(result.site))
+  for (const key of Object.keys(EMPTY_SITE)) {
+    A.ok(Object.prototype.hasOwnProperty.call(siteRoundTrip, key), `site.${key} 序列化后仍应在`)
+    A.equal(typeof siteRoundTrip[key], 'string', `site.${key} 应是字符串`)
+  }
+  const aidataRoundTrip = JSON.parse(JSON.stringify(result.aidata))
+  for (const key of Object.keys(EMPTY_AIDATA)) {
+    A.ok(Object.prototype.hasOwnProperty.call(aidataRoundTrip, key), `aidata.${key} 序列化后仍应在`)
+    A.equal(typeof aidataRoundTrip[key], 'string', `aidata.${key} 应是字符串`)
+  }
+})
+
+await test('A8 site 或 aidata 为 null 时不抛错', async () => {
+  // A00021 的真实形态：六段全 null，posts 是对象但 total 为 0。
+  const result = mapToContactInputs({
+    www: '',
+    site: null,
+    aidata: null,
+    posts: { total: 0, isLike: 'Y', items: [] },
+    officialcontacts: null,
+    otherworkmail: null,
+    lkOther: null,
+    mail: null,
+  }, MAP_OPTIONS)
+  A.deepEqual(result.site, EMPTY_SITE, 'site 为 null 时给全空串对象')
+  A.deepEqual(result.aidata, EMPTY_AIDATA, 'aidata 为 null 时给全空串对象')
+  A.deepEqual(result.contacts, [], '没有可写的联系人')
+})
+
+await test('A9 没有域名时 warnings 多一条', async () => {
+  const result = mapToContactInputs({ posts: { items: [] } }, MAP_OPTIONS)
+  A.ok(result.warnings.some((w) => w.includes('官网域名')), '应提示回包没有官网域名')
+
+  const hasDomain = mapToContactInputs({ www: 'acme.com.vn' }, MAP_OPTIONS)
+  A.ok(!hasDomain.warnings.some((w) => w.includes('官网域名')), '有域名时不报')
+})
+
+await test('A10 stats 8 项与 contacts 语义不变', async () => {
+  // 这一条靠全量既有用例守，这里只锁「加了 site 与 aidata 之后 stats 没被改形状」。
+  const result = mapToContactInputs({
+    www: 'acme.com.vn',
+    posts: { items: [{ pn: 'A One', title: 'Buyer', dept: '采购部', mail: 'a@example.com', url: '***' }] },
+  }, MAP_OPTIONS)
+  A.deepEqual(Object.keys(result.stats).sort(), [
+    'droppedNoIdentifier', 'linkedinRows', 'linkedinWithEmail', 'mailRows',
+    'mergedEmails', 'officialNamed', 'officialRows', 'totalContacts',
+  ], 'stats 键集合不应变化')
+  A.equal(result.contacts[0].method, 'qhs_api', '联系人方法名不变')
+})
+
+await test('A11 aidata 四个字段原样带出', async () => {
+  const result = mapToContactInputs({
+    aidata: {
+      st_name: 'CÔNG TY TNHH ĐIỆN MÁY LANH DUNG',
+      st_industry: 'Consumer Electronics',
+      st_address: 'Ho Chi Minh City',
+      st_companySize: '100-499',
+      st_product: '不读这一段',
+    },
+  }, MAP_OPTIONS)
+  A.equal(result.aidata.stName, 'CÔNG TY TNHH ĐIỆN MÁY LANH DUNG')
+  A.equal(result.aidata.stIndustry, 'Consumer Electronics')
+  A.equal(result.aidata.stAddress, 'Ho Chi Minh City')
+  A.equal(result.aidata.stCompanySize, '100-499')
+  A.deepEqual(Object.keys(result.aidata).sort(), ['stAddress', 'stCompanySize', 'stIndustry', 'stName'],
+    'aidata 只带四项，其余键不读')
+})
+
+await test('A12 不读 data.name 对象', async () => {
+  const result = mapToContactInputs({
+    name: { original: 'LANH DUNG ELECTRONICS COMPANY LIMITED', items: null },
+  }, MAP_OPTIONS)
+  const text = JSON.stringify(result)
+  A.ok(!text.includes('LANH DUNG'), 'data.name 的 original 不该出现在返回值里')
+  A.deepEqual(result.contacts, [], '不该因此多出联系人')
+})
+
+await test('A13 不读 posts.isLike 与 officialcontacts.cnt', async () => {
+  // posts.isLike === 'Y' 时 items 可能是别家公司的人；现状照 items 写，这一步不改。
+  const result = mapToContactInputs({
+    posts: {
+      isLike: 'Y',
+      total: 0,
+      items: [{ pn: 'Like Person', title: 'Supplier Quality Engineer', dept: '', mail: 'like@example.com', url: '***' }],
+    },
+    officialcontacts: {
+      cnt: '4',
+      persons: [{ st_name: 'Only Person', st_title: 'Director', st_mail: 'only@example.com' }],
+    },
+  }, MAP_OPTIONS)
+  A.equal(result.contacts.length, 2, 'isLike 为 Y 也照 items 写，人数是 2')
+  A.equal(result.stats.linkedinRows, 1, 'linkedinRows 按 items 行数算')
+  A.equal(result.stats.officialRows, 1, 'officialRows 按 persons 实际条数算，不按 cnt 截断')
+})
+
+// ===========================================================================
+// 六、真实回包回放（32 号文 E1、E2 的离线等价物）
+// 数据取自 26-实测数据/环球搜-原始回包.json，两次真实调用，不联网。
+// ===========================================================================
+
+const RAW_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '26-实测数据', '环球搜-原始回包.json')
+let rawCalls = []
+try {
+  rawCalls = JSON.parse(readFileSync(RAW_FILE, 'utf8')).calls || []
+} catch {
+  rawCalls = []
+}
+
+await test('E1 真实回包 A00012：site.www 取到 maytinhlanhdung.com', async () => {
+  const call = rawCalls.find((c) => c.accountId === 'A00012')
+  A.ok(call, '回放文件里应有 A00012')
+  const parsed = JSON.parse(call.raw)
+  const result = mapToContactInputs(parsed.data, MAP_OPTIONS)
+  A.equal(result.site.www, 'maytinhlanhdung.com', '正向对照')
+  A.equal(result.site.areaName, 'Vietnam')
+  A.equal(result.aidata.stName, 'CÔNG TY TNHH ĐIỆN MÁY LANH DUNG', 'aidata 原样带出')
+  A.ok(!result.warnings.some((w) => w.includes('官网域名')), '有域名时不报警告')
+})
+
+await test('E2 真实回包 A00021：site 全 null 不抛，www 为空串，警告一条', async () => {
+  const call = rawCalls.find((c) => c.accountId === 'A00021')
+  A.ok(call, '回放文件里应有 A00021')
+  const parsed = JSON.parse(call.raw)
+  A.equal(parsed.data.site, null, '该账户真实回包里 site 是 null')
+  const result = mapToContactInputs(parsed.data, MAP_OPTIONS)
+  A.equal(result.site.www, '', '反向对照')
+  A.ok(result.warnings.some((w) => w.includes('官网域名')), '要能看出这家没有官网')
+  A.equal(result.contacts.length, 1, 'isLike 为 Y 的那 1 行照写，行为与改动前一致')
+})
+
+await test('E1 / E2 两份真实回包的映射结果都是无损 JSON', async () => {
+  for (const call of rawCalls) {
+    const out = mapToContactInputs(JSON.parse(call.raw).data, MAP_OPTIONS)
+    A.equal(JSON.stringify(JSON.parse(JSON.stringify(out))), JSON.stringify(out), `${call.accountId} 应无损`)
   }
 })
 

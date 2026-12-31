@@ -11,6 +11,8 @@
 //
 // 网络访问只经注入的 fetchImpl。模块内不调用全局 fetch 拉数据，测试传假实现即可离线。
 
+import { normalizeDomain } from '../model.js'
+
 export const QHS_BASE_URL = 'https://g6.globalwits.cn/api'
 /** token 过期时接口返回的业务码。 */
 export const QHS_RELOGIN_CODE = 50018
@@ -519,6 +521,41 @@ function nameCompatible(a, b) {
 }
 
 /**
+ * 官网域名归一：去协议、去首尾空白、去尾部斜杠、转小写。
+ * 不裁剪子域，也不补后缀：实测有 en.luxshare-ict.com、bivn.brother.com.vn 两个子域，
+ * 还有 vn.sharp 这种少于一段后缀的值，三种都要原样过。
+ */
+function normalizeSiteDomain(value) {
+  return normalizeDomain(cleanText(value))
+}
+
+/** 站点段：只取六项，其余（wwwInvalid、logoimg、sns 等）这一步不读。 */
+function mapSite(data) {
+  const site = data?.site && typeof data.site === 'object' ? data.site : {}
+  // data.www 优先，取不到退到 site.www。
+  const www = normalizeSiteDomain(data?.www) || normalizeSiteDomain(site.www)
+  return {
+    www,
+    title: cleanText(site.title),
+    desc: cleanText(site.desc),
+    areaName: cleanText(site.areaName),
+    isImporter: cleanText(site.isImporter),
+    isLogistic: cleanText(site.isLogistic),
+  }
+}
+
+/** 企业信息段。原始键名是 st_name / st_industry / st_address / st_companySize。 */
+function mapAidata(data) {
+  const aidata = data?.aidata && typeof data.aidata === 'object' ? data.aidata : {}
+  return {
+    stName: cleanText(aidata.st_name),
+    stIndustry: cleanText(aidata.st_industry),
+    stAddress: cleanText(aidata.st_address),
+    stCompanySize: cleanText(aidata.st_companySize),
+  }
+}
+
+/**
  * 把 HQS_CompanyBaseInfo 的 data 映射成 upsert_contact 入参数组。
  * 纯函数，无 I/O。
  *
@@ -528,11 +565,24 @@ function nameCompatible(a, b) {
  *
  * 输出不写 functionTags 和 isDecisionMaker。
  * 这两项由 service.js 用既有规则判定，映射层给值会覆盖人工判断。
+ *
+ * 除联系人外还带出两段账户画像：
+ *   site   官网域名与站点元信息，www 是唯一按硬标准验收的一项；
+ *   aidata 企业信息摘要，原样带出，落库要等取值样本。
+ * 两段恒为对象、字段恒为字符串。工具返回值要过无损 JSON 校验，带 undefined 的键
+ * 序列化后会被丢掉，往返就不是无损的。
+ *
+ * 实测形态（26-实测数据/环球搜-原始回包.json，2026-12-31）：
+ *   site、aidata、posts、officialcontacts、otherworkmail、lkOther 都可以是 null，
+ *   取值一律走可选链；data.name 是 { original, items } 对象，不是公司名，不读。
  */
 export function mapToContactInputs(rawData, options = {}) {
   const data = unwrapResearchData(rawData)
   const accountId = cleanText(options.accountId)
   const sourceUrl = cleanText(options.sourceUrl)
+
+  const site = mapSite(data)
+  const aidata = mapAidata(data)
 
   const posts = Array.isArray(data.posts?.items) ? data.posts.items : []
   const persons = Array.isArray(data.officialcontacts?.persons) ? data.officialcontacts.persons : []
@@ -653,6 +703,11 @@ export function mapToContactInputs(rawData, options = {}) {
   if (posts.length >= QHS_POSTS_CAP) {
     warnings.push(`posts 返回 ${posts.length} 行，命中接口上限，实际人数更多`)
   }
+  // 分清两件事：这家真的没有官网，与映射读错了键名。
+  // 按 32 号文 A9：data.www 与 site.www 都为空就记一条，不管键在不在。
+  if (!site.www) {
+    warnings.push('回包没有官网域名：data.www 与 site.www 都为空')
+  }
 
   return {
     contacts,
@@ -666,6 +721,8 @@ export function mapToContactInputs(rawData, options = {}) {
       totalContacts: contacts.length,
       droppedNoIdentifier,
     },
+    site,
+    aidata,
     warnings,
   }
 }

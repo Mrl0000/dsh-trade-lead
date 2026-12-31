@@ -2018,11 +2018,21 @@ export class TradeLeadService {
         name: account.name,
         dryRun: true,
         stats: { ...mapped.stats, poolKept: keep.length, poolFiltered: mapped.contacts.length - keep.length },
+        site: mapped.site,
+        aidata: mapped.aidata,
+        website: '',
         warnings: [...mapped.warnings, ...extraWarnings],
         filteredTags,
         contacts: keep,
       }
     }
+
+    // 回包里的官网域名写进 account.website，只在这一格为空时写。
+    // 不写 account.domain：scoring.js 只读 domain，写了就可能改分层，
+    // 而同一家公司在两次查询里给出过不同 www（26 号文记了 6 例错配），
+    // 它不足以当判定结论用。要保持这一步可回滚，就不碰 domain。
+    const wwwSite = mapped.site.www ? `https://${mapped.site.www}` : ''
+    let websiteWritten = ''
 
     const write = await this.store.mutate((state) => {
       let created = 0
@@ -2033,6 +2043,27 @@ export class TradeLeadService {
         if (Object.keys(state.contacts).length > before) created += 1
         else updated += 1
       }
+
+      // 官网只补空，不覆盖已有值，口径同导入时的 `if (!account.website && row.website)`。
+      // 证据一条 qhs_api / medium：它是溯源，不是判定，所以不带 claim。
+      // confidence.js 把 qhs_api 归 OTHER，不进任何 claim、不进覆盖率；
+      // researchDomain 撤 website 时会找独立来源撑腰，这条算一份。
+      const target = state.accounts[accountId]
+      if (target && wwwSite && !target.website) {
+        target.website = wwwSite
+        websiteWritten = wwwSite
+        target.evidence = Array.isArray(target.evidence) ? target.evidence : []
+        const dup = target.evidence.some((e) => e && e.method === 'qhs_api' && e.source === wwwSite)
+        if (!dup) {
+          target.evidence.push({
+            source: wwwSite,
+            at: isoNow(),
+            method: 'qhs_api',
+            strength: 'medium',
+            note: '环球搜 companyBaseInfo 的 www',
+          })
+        }
+      }
       return { created, updated }
     })
 
@@ -2041,6 +2072,9 @@ export class TradeLeadService {
       name: account.name,
       stats: { ...mapped.stats, poolKept: keep.length, poolFiltered: mapped.contacts.length - keep.length },
       written: write,
+      site: mapped.site,
+      aidata: mapped.aidata,
+      website: websiteWritten,
       warnings: [...mapped.warnings, ...extraWarnings],
       filteredTags,
     }

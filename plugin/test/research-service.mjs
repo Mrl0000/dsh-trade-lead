@@ -681,6 +681,168 @@ await test('接口失败时把原因带回来，不写联系人', async () => {
 })
 
 // ---------------------------------------------------------------------------
+// 三之二、环球搜带出的官网域名（32 号文 B 组）
+// 假数据另写，不动上面的 QHS_DATA：改它会影响 5 条既有用例。
+// ---------------------------------------------------------------------------
+
+const QHS_SITE_DATA = {
+  www: 'acme.com.vn',
+  site: { www: 'acme.com.vn', title: 'Home - Acme', areaName: 'Vietnam', isImporter: '', isLogistic: '' },
+  aidata: { st_name: 'CONG TY ACME', st_industry: 'Electronics', st_address: 'HCMC', st_companySize: '' },
+  posts: { total: 0, items: [] },
+}
+
+await test('B1 website 为空时写入 https://<www>', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_SITE_DATA }) }
+    const out = await service.harvestFromQhs(account.id, { client })
+    assert.equal(out.website, 'https://acme.com.vn', '返回值应报本轮写入的 website')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.website, 'https://acme.com.vn')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B2 website 已有值时不覆盖', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam', website: 'https://keep.example' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_SITE_DATA }) }
+    const out = await service.harvestFromQhs(account.id, { client })
+    assert.equal(out.website, '', '没写入就该报空串')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.website, 'https://keep.example', '已有官网不能被覆盖')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B3 绝不写 domain', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_SITE_DATA }) }
+    await service.harvestFromQhs(account.id, { client })
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.domain, '', 'domain 必须仍为空')
+    assert.equal(after.domainStatus, undefined, '不该创建 domainStatus')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B4 证据一条 qhs_api / medium，source 是 https://<www>', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_SITE_DATA }) }
+    await service.harvestFromQhs(account.id, { client })
+    const after = (await service.state()).accounts[account.id]
+    const rows = after.evidence.filter((e) => e.method === 'qhs_api')
+    assert.equal(rows.length, 1, '应有一条 qhs_api 证据')
+    assert.equal(rows[0].strength, 'medium')
+    assert.equal(rows[0].source, 'https://acme.com.vn')
+    assert.ok(rows[0].note.includes('环球搜'), 'note 要能认出是环球搜写的')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B5 重复跑不重复加证据', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_SITE_DATA }) }
+    await service.harvestFromQhs(account.id, { client })
+    await service.harvestFromQhs(account.id, { client })
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.evidence.filter((e) => e.method === 'qhs_api').length, 1)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B6 dryRun 不写任何账户字段，但返回值带 site', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_SITE_DATA }) }
+    const out = await service.harvestFromQhs(account.id, { client, dryRun: true })
+    assert.equal(out.site.www, 'acme.com.vn', 'dryRun 也要把 www 带回来')
+    assert.equal(out.aidata.stName, 'CONG TY ACME', 'dryRun 也带 aidata')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.website, '')
+    assert.ok(!(after.evidence || []).some((e) => e.method === 'qhs_api'), 'dryRun 不写证据')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B7 回包没有 www 时不报错、不写', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam' })
+    const client = {
+      companyBaseInfo: async () => ({ ok: true, data: { posts: { items: [] } } }),
+    }
+    const out = await service.harvestFromQhs(account.id, { client })
+    assert.equal(out.error, undefined, '不该报错')
+    assert.equal(out.website, '')
+    const after = (await service.state()).accounts[account.id]
+    assert.equal(after.website || '', '')
+    assert.ok(out.warnings.some((w) => w.includes('官网域名')), '要能看出回包没给域名')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B8 返回值只多不少：追加 site、aidata、website', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: QHS_SITE_DATA }) }
+    const out = await service.harvestFromQhs(account.id, { client })
+    for (const key of ['accountId', 'name', 'stats', 'written', 'warnings', 'filteredTags']) {
+      assert.ok(Object.prototype.hasOwnProperty.call(out, key), `原有键 ${key} 不能少`)
+    }
+    for (const key of ['site', 'aidata', 'website']) {
+      assert.ok(Object.prototype.hasOwnProperty.call(out, key), `新键 ${key} 应在`)
+    }
+    assert.deepEqual(Object.keys(out.stats).sort(), [
+      'droppedNoIdentifier', 'linkedinRows', 'linkedinWithEmail', 'mailRows',
+      'mergedEmails', 'officialNamed', 'officialRows', 'poolFiltered', 'poolKept', 'totalContacts',
+    ], 'stats 键集合不应变化')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+await test('B9 返回值仍是无损 JSON：不带 undefined', async () => {
+  const { service, dir } = await makeService()
+  try {
+    const account = await seedAccount(service, { name: 'Acme Vietnam' })
+    const client = { companyBaseInfo: async () => ({ ok: true, data: { posts: { items: [] } } }) }
+    const out = await service.harvestFromQhs(account.id, { client })
+    const roundTrip = JSON.parse(JSON.stringify(out))
+    assert.deepEqual(roundTrip, out, '序列化往返应一致')
+    // 逐层找 undefined：JSON.stringify 会丢键，往返后键少了就说明有 undefined。
+    const walk = (value, path) => {
+      if (value === null || typeof value !== 'object') return
+      for (const [key, inner] of Object.entries(value)) {
+        assert.notEqual(inner, undefined, `${path}.${key} 是 undefined`)
+        walk(inner, `${path}.${key}`)
+      }
+    }
+    walk(out, 'out')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// ---------------------------------------------------------------------------
 // 四、官网收割
 // ---------------------------------------------------------------------------
 
